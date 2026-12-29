@@ -777,6 +777,32 @@
                                                                    }
                                                     }
                                                 ]
+                                  },
+                                  {
+                                      "name":  "List Unsettled Transfers (?isSettled=false)",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/transfers?isSettled=false\u0026page=1\u0026limit=25"
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Every returned transfer has isSettled === false\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  const items = pm.response.json().data.items;",
+                                                                                    "  pm.expect(items.length).to.be.above(0);",
+                                                                                    "  items.forEach(t =\u003e pm.expect(t.isSettled).to.eql(false));",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
                                   }
                               ]
                  },
@@ -864,7 +890,7 @@
                      "name":  "08 - Settlements (DFD 6.0)",
                      "item":  [
                                   {
-                                      "name":  "Create Settlement",
+                                      "name":  "Create Settlement (Draft)",
                                       "request":  {
                                                       "method":  "POST",
                                                       "header":  [
@@ -876,7 +902,7 @@
                                                       "url":  "{{baseUrl}}/settlements",
                                                       "body":  {
                                                                    "mode":  "raw",
-                                                                   "raw":  "{\"partyId\":\"{{receiverPartyId}}\",\"currencyId\":\"{{usdCurrencyId}}\",\"notes\":\"Automated reconciliation\",\"items\":[{\"transferId\":\"{{transferId}}\",\"settledAmount\":400},{\"paymentId\":\"{{paymentId}}\",\"settledAmount\":400}]}"
+                                                                   "raw":  "{\"partyId\":\"{{receiverPartyId}}\",\"currencyId\":\"{{usdCurrencyId}}\",\"submitForApproval\":false,\"notes\":\"Draft reconciliation\",\"items\":[{\"transferId\":\"{{transferId}}\",\"settledAmount\":400},{\"paymentId\":\"{{paymentId}}\",\"settledAmount\":400}]}"
                                                                }
                                                   },
                                       "event":  [
@@ -885,12 +911,118 @@
                                                         "script":  {
                                                                        "type":  "text/javascript",
                                                                        "exec":  [
-                                                                                    "pm.test(\u0027Settlement POSTED with totalAmount 800\u0027, () =\u003e {",
+                                                                                    "pm.test(\u0027Settlement created as DRAFT with totalAmount 800\u0027, () =\u003e {",
                                                                                     "  pm.response.to.have.status(201);",
                                                                                     "  const d = pm.response.json().data;",
                                                                                     "  pm.environment.set(\u0027settlementId\u0027, d.id);",
-                                                                                    "  pm.expect(d.status).to.eql(\u0027POSTED\u0027);",
+                                                                                    "  pm.expect(d.status).to.eql(\u0027DRAFT\u0027);",
                                                                                     "  pm.expect(Number(d.totalAmount)).to.eql(800);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Verify Transfer Pending (Not Yet Settled)",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/transfers/{{transferId}}"
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Draft reserves capacity without marking settled\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  const d = pm.response.json().data;",
+                                                                                    "  pm.expect(d.isSettled).to.eql(false);",
+                                                                                    "  pm.expect(d.settlementSummary.receiverSettled).to.eql(\u00270.0000\u0027);",
+                                                                                    "  pm.expect(d.settlementSummary.receiverPending).to.eql(\u0027400.0000\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Submit Settlement For Approval",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/settlements/{{settlementId}}/submit"
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status moved to PENDING_APPROVAL\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  const d = pm.response.json().data;",
+                                                                                    "  pm.expect(d.status).to.eql(\u0027PENDING_APPROVAL\u0027);",
+                                                                                    "  pm.expect(d.submittedAt).to.be.a(\u0027string\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Approve Settlement (Admin)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/settlements/{{settlementId}}/approve"
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status moved to POSTED with reviewer stamped\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  const d = pm.response.json().data;",
+                                                                                    "  pm.expect(d.status).to.eql(\u0027POSTED\u0027);",
+                                                                                    "  pm.expect(d.reviewedById).to.be.a(\u0027string\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Verify Transfer Partially Settled",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/transfers/{{transferId}}"
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Approved settlement updates derived summary to PARTIALLY_SETTLED\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  const s = pm.response.json().data.settlementSummary;",
+                                                                                    "  pm.expect(s.isSettled).to.eql(false);",
+                                                                                    "  pm.expect(s.settlementState).to.eql(\u0027PARTIALLY_SETTLED\u0027);",
+                                                                                    "  pm.expect(s.receiverSettled).to.eql(\u0027400.0000\u0027);",
                                                                                     "});"
                                                                                 ]
                                                                    }
@@ -933,14 +1065,17 @@
                                                         "script":  {
                                                                        "type":  "text/javascript",
                                                                        "exec":  [
-                                                                                    "pm.test(\u0027Settlement details returned\u0027, () =\u003e pm.response.to.have.status(200));"
+                                                                                    "pm.test(\u0027Settlement details include reviewedBy\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  pm.expect(pm.response.json().data.reviewedBy).to.be.an(\u0027object\u0027);",
+                                                                                    "});"
                                                                                 ]
                                                                    }
                                                     }
                                                 ]
                                   },
                                   {
-                                      "name":  "Void Settlement",
+                                      "name":  "Void Approved Settlement",
                                       "request":  {
                                                       "method":  "POST",
                                                       "header":  [
@@ -961,9 +1096,75 @@
                                                         "script":  {
                                                                        "type":  "text/javascript",
                                                                        "exec":  [
-                                                                                    "pm.test(\u0027Settlement status is VOIDED\u0027, () =\u003e {",
+                                                                                    "pm.test(\u0027Approved settlement voided cleanly\u0027, () =\u003e {",
                                                                                     "  pm.response.to.have.status(200);",
                                                                                     "  pm.expect(pm.response.json().data.status).to.eql(\u0027VOIDED\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Create Proposal (For Reject Test)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/settlements",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\"partyId\":\"{{receiverPartyId}}\",\"currencyId\":\"{{usdCurrencyId}}\",\"submitForApproval\":true,\"notes\":\"To be rejected\",\"items\":[{\"transferId\":\"{{transferId}}\",\"settledAmount\":100}]}"
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Proposal created as PENDING_APPROVAL\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(201);",
+                                                                                    "  const d = pm.response.json().data;",
+                                                                                    "  pm.environment.set(\u0027rejectSettlementId\u0027, d.id);",
+                                                                                    "  pm.expect(d.status).to.eql(\u0027PENDING_APPROVAL\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Reject Settlement Proposal",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/settlements/{{rejectSettlementId}}/reject",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\"reason\":\"Automated rejection verification\"}"
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status moved to REJECTED with reason stored\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  const d = pm.response.json().data;",
+                                                                                    "  pm.expect(d.status).to.eql(\u0027REJECTED\u0027);",
+                                                                                    "  pm.expect(d.rejectionReason).to.be.a(\u0027string\u0027);",
                                                                                     "});"
                                                                                 ]
                                                                    }
@@ -1166,6 +1367,63 @@
                                                                                     "  const r = pm.response.json().data.results[0];",
                                                                                     "  pm.expect(r.status).to.eql(\u0027ALREADY_APPLIED\u0027);",
                                                                                     "  pm.expect(r.entityId).to.eql(pm.environment.get(\u0027offlineTransferId\u0027));",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Push Offline Settlement (Forced PENDING_APPROVAL)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/sync/push",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\"deviceKey\":\"{{deviceKey}}\",\"mutations\":[{\"clientMutationId\":\"mut-{{runId}}-002\",\"entityType\":\"SETTLEMENT\",\"payload\":{\"partyId\":\"{{receiverPartyId}}\",\"currencyId\":\"{{usdCurrencyId}}\",\"submitForApproval\":false,\"notes\":\"Offline settlement proposal\",\"items\":[{\"transferId\":\"{{transferId}}\",\"settledAmount\":50}]}}]}"
+                                                               }
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Offline settlement applied \u0026 ID saved\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  const r = pm.response.json().data.results[0];",
+                                                                                    "  pm.expect(r.status).to.eql(\u0027APPLIED\u0027);",
+                                                                                    "  pm.environment.set(\u0027offlineSettlementId\u0027, r.entityId);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Verify Offline Settlement Is PENDING_APPROVAL",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{baseUrl}}/settlements/{{offlineSettlementId}}"
+                                                  },
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Offline settlement cannot self-post (status is PENDING_APPROVAL)\u0027, () =\u003e {",
+                                                                                    "  pm.response.to.have.status(200);",
+                                                                                    "  pm.expect(pm.response.json().data.status).to.eql(\u0027PENDING_APPROVAL\u0027);",
                                                                                     "});"
                                                                                 ]
                                                                    }
