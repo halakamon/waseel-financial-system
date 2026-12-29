@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: waseel_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-waseel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-waseel_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-waseel_db}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18+ mounts the parent directory (/var/lib/postgresql)
+      - waseel_pg_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - waseel_net
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+      target: dev
+    container_name: waseel_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      # Bound to 0.0.0.0 so another laptop on the same LAN can reach it
+      - "0.0.0.0:${API_PORT:-3000}:3000"
+    volumes:
+      - ./api:/app
+      - api_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - waseel_net
+
+volumes:
+  waseel_pg_data:
+  api_node_modules:
+
+networks:
+  waseel_net:
+    driver: bridge

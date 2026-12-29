@@ -1,0 +1,39 @@
+{
+  "info": {
+    "name": "Waseel Financial System API",
+    "description": "Synced collection for mobile & web clients. Import alongside waseel-lan.postman_environment.json.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 - Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Verifies API reachability over LAN and PostgreSQL 18 connectivity."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
