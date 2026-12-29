@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Waseel Financial System API",
-    "description": "Synced collection for mobile & web clients. Import alongside waseel-lan.postman_environment.json.",
+    "description": "Synced collection (Phases 0-4). Import alongside waseel-lan.postman_environment.json.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -21,17 +21,274 @@
         {
           "name": "Health Check",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/health",
               "host": ["{{baseUrl}}"],
               "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.success \u0026\u0026 json?.data?.accessToken) {",
+                  "  pm.environment.set(\u0027accessToken\u0027, json.data.accessToken);",
+                  "  pm.environment.set(\u0027refreshToken\u0027, json.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
             },
-            "description": "Verifies API reachability over LAN and PostgreSQL 18 connectivity."
-          },
-          "response": []
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@waseel.local\",\n  \"password\": \"Admin@123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.success \u0026\u0026 json?.data?.accessToken) {",
+                  "  pm.environment.set(\u0027accessToken\u0027, json.data.accessToken);",
+                  "  pm.environment.set(\u0027refreshToken\u0027, json.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User (Me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Users \u0026 Roles (DFD 1.0)",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "List Roles \u0026 Permissions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const op = json?.data?.find(r =\u003e r.name === \u0027OPERATOR\u0027);",
+                  "if (op?.id) pm.environment.set(\u0027operatorRoleId\u0027, op.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.success \u0026\u0026 json?.data?.id) {",
+                  "  pm.environment.set(\u0027userId\u0027, json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Branch Operator\",\n  \"email\": \"operator@waseel.local\",\n  \"phone\": \"+963900000001\",\n  \"password\": \"Operator@123\",\n  \"roleId\": \"{{operatorRoleId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Branch Operator Updated\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{userId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Audit Logs",
+      "item": [
+        {
+          "name": "Query Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit-logs?page=1\u0026limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-logs"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "entityType",
+                  "value": "User",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "LOGIN",
+                  "disabled": true
+                }
+              ]
+            }
+          }
         }
       ]
     },
@@ -44,19 +301,36 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/parties?page=1&limit=25",
+              "raw": "{{baseUrl}}/parties?page=1\u0026limit=25",
               "host": ["{{baseUrl}}"],
               "path": ["parties"],
               "query": [
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "25" },
-                { "key": "search", "value": "Sham", "disabled": true },
-                { "key": "type", "value": "COMPANY", "disabled": true },
-                { "key": "isActive", "value": "true", "disabled": true }
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "search",
+                  "value": "Sham",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "COMPANY",
+                  "disabled": true
+                },
+                {
+                  "key": "isActive",
+                  "value": "true",
+                  "disabled": true
+                }
               ]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Get Party By ID (With Balances)",
@@ -67,10 +341,14 @@
               "raw": "{{baseUrl}}/parties/:id",
               "host": ["{{baseUrl}}"],
               "path": ["parties", ":id"],
-              "variable": [{ "key": "id", "value": "{{partyId}}" }]
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{partyId}}"
+                }
+              ]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Create Party",
@@ -81,8 +359,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "if (json?.success && json?.data?.id) {",
-                  "  pm.environment.set('partyId', json.data.id);",
+                  "if (json?.success \u0026\u0026 json?.data?.id) {",
+                  "  pm.environment.set(\u0027partyId\u0027, json.data.id);",
                   "}"
                 ]
               }
@@ -90,7 +368,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Al-Sham Trading Co.\",\n  \"type\": \"COMPANY\",\n  \"phone\": \"+963944112233\",\n  \"address\": \"Damascus, Al-Harika\",\n  \"notes\": \"Main wholesale partner\"\n}"
@@ -100,14 +383,18 @@
               "host": ["{{baseUrl}}"],
               "path": ["parties"]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Update Party",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"phone\": \"+963944998877\",\n  \"isActive\": true\n}"
@@ -116,18 +403,37 @@
               "raw": "{{baseUrl}}/parties/:id",
               "host": ["{{baseUrl}}"],
               "path": ["parties", ":id"],
-              "variable": [{ "key": "id", "value": "{{partyId}}" }]
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{partyId}}"
+                }
+              ]
             }
-          },
-          "response": []
+          }
         }
       ]
     },
     {
-      "name": "05 - Currencies & Rates (DFD 3.0)",
+      "name": "05 - Currencies \u0026 Rates (DFD 3.0)",
       "item": [
         {
           "name": "List Currencies (With Latest Rates)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const syp = json?.data?.find(c =\u003e c.code === \u0027SYP\u0027);",
+                  "const usd = json?.data?.find(c =\u003e c.code === \u0027USD\u0027);",
+                  "if (syp?.id) pm.environment.set(\u0027sypCurrencyId\u0027, syp.id);",
+                  "if (usd?.id) pm.environment.set(\u0027usdCurrencyId\u0027, usd.id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -136,17 +442,25 @@
               "host": ["{{baseUrl}}"],
               "path": ["currencies"],
               "query": [
-                { "key": "onlyActive", "value": "true", "disabled": true }
+                {
+                  "key": "onlyActive",
+                  "value": "true",
+                  "disabled": true
+                }
               ]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Create Currency",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": \"SAR\",\n  \"name\": \"Saudi Riyal\",\n  \"symbol\": \"SAR\",\n  \"decimalPlaces\": 2\n}"
@@ -156,14 +470,18 @@
               "host": ["{{baseUrl}}"],
               "path": ["currencies"]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Update Currency",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isActive\": true\n}"
@@ -172,10 +490,14 @@
               "raw": "{{baseUrl}}/currencies/:id",
               "host": ["{{baseUrl}}"],
               "path": ["currencies", ":id"],
-              "variable": [{ "key": "id", "value": "<CURRENCY_UUID>" }]
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sypCurrencyId}}"
+                }
+              ]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Sync Rates From External API",
@@ -187,25 +509,28 @@
               "host": ["{{baseUrl}}"],
               "path": ["currencies", "rates", "sync"]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Record Manual Exchange Rate",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"quoteCurrencyId\": \"<SYP_CURRENCY_UUID>\",\n  \"rate\": 13500\n}"
+              "raw": "{\n  \"quoteCurrencyId\": \"{{sypCurrencyId}}\",\n  \"rate\": 13500\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/currencies/rates/manual",
               "host": ["{{baseUrl}}"],
               "path": ["currencies", "rates", "manual"]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Get Latest Exchange Rates",
@@ -217,8 +542,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["currencies", "rates", "latest"]
             }
-          },
-          "response": []
+          }
         },
         {
           "name": "Get Exchange Rate History",
@@ -226,18 +550,350 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/currencies/rates/history?page=1&limit=25",
+              "raw": "{{baseUrl}}/currencies/rates/history?page=1\u0026limit=25",
               "host": ["{{baseUrl}}"],
               "path": ["currencies", "rates", "history"],
               "query": [
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "25" },
-                { "key": "quoteCurrencyId", "value": "", "disabled": true },
-                { "key": "source", "value": "MANUAL", "disabled": true }
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "quoteCurrencyId",
+                  "value": "{{sypCurrencyId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "MANUAL",
+                  "disabled": true
+                }
               ]
             }
-          },
-          "response": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Transfers (DFD 4.0)",
+      "item": [
+        {
+          "name": "Create Transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.success \u0026\u0026 json?.data?.id) {",
+                  "  pm.environment.set(\u0027transferId\u0027, json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senderPartyId\": \"{{senderPartyId}}\",\n  \"receiverPartyId\": \"{{receiverPartyId}}\",\n  \"currencyId\": \"{{usdCurrencyId}}\",\n  \"amount\": 1000,\n  \"feeAmount\": 15,\n  \"notes\": \"Damascus to Aleppo settlement transfer\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers"]
+            }
+          }
+        },
+        {
+          "name": "List Transfers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transfers?page=1\u0026limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true
+                },
+                {
+                  "key": "partyId",
+                  "value": "{{senderPartyId}}",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Transfer By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transfers/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{transferId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel Transfer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Entered in error by operator\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transfers/:id/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers", ":id", "cancel"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{transferId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Payments (DFD 5.0)",
+      "item": [
+        {
+          "name": "Create Payment (With Allocation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.success \u0026\u0026 json?.data?.id) {",
+                  "  pm.environment.set(\u0027paymentId\u0027, json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partyId\": \"{{receiverPartyId}}\",\n  \"currencyId\": \"{{usdCurrencyId}}\",\n  \"direction\": \"PAYOUT\",\n  \"method\": \"CASH\",\n  \"amount\": 400,\n  \"notes\": \"Partial cash payout to receiver\",\n  \"allocations\": [\n    {\n      \"transferId\": \"{{transferId}}\",\n      \"allocatedAmount\": 400\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments",
+              "host": ["{{baseUrl}}"],
+              "path": ["payments"]
+            }
+          }
+        },
+        {
+          "name": "List Payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments?page=1\u0026limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["payments"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "direction",
+                  "value": "PAYOUT",
+                  "disabled": true
+                },
+                {
+                  "key": "partyId",
+                  "value": "{{receiverPartyId}}",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Payment By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["payments", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{paymentId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Settlements (DFD 6.0)",
+      "item": [
+        {
+          "name": "Create Settlement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.success \u0026\u0026 json?.data?.id) {",
+                  "  pm.environment.set(\u0027settlementId\u0027, json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partyId\": \"{{receiverPartyId}}\",\n  \"currencyId\": \"{{usdCurrencyId}}\",\n  \"notes\": \"Reconcile payout against transfer\",\n  \"items\": [\n    {\n      \"transferId\": \"{{transferId}}\",\n      \"settledAmount\": 400\n    },\n    {\n      \"paymentId\": \"{{paymentId}}\",\n      \"settledAmount\": 400\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/settlements",
+              "host": ["{{baseUrl}}"],
+              "path": ["settlements"]
+            }
+          }
+        },
+        {
+          "name": "List Settlements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/settlements?page=1\u0026limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["settlements"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "status",
+                  "value": "POSTED",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Settlement By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/settlements/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["settlements", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{settlementId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Void Settlement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Reconciling under monthly batch instead\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/settlements/:id/void",
+              "host": ["{{baseUrl}}"],
+              "path": ["settlements", ":id", "void"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{settlementId}}"
+                }
+              ]
+            }
+          }
         }
       ]
     }
