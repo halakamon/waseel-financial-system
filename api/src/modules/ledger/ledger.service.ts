@@ -1,0 +1,438 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../database/prisma.service';
+import { QueryBalancesDto } from './dto/query-balances.dto';
+import { QueryStatementDto } from './dto/query-statement.dto';
+import { QuerySummaryDto } from './dto/query-summary.dto';
+
+interface BalanceViewRow {
+  party_id: string;
+  party_code: string;
+  party_name: string;
+  party_type: string;
+  currency_id: string;
+  currency_code: string;
+  currency_symbol: string;
+  net_balance: string;
+}
+
+interface StatementRawRow {
+  id: string;
+  entry_date: Date;
+  entry_type: string;
+  reference_no: string;
+  debit: string;
+  credit: string;
+  delta: string;
+  status: string;
+  counterparty_name: string | null;
+  notes: string | null;
+}
+
+interface OpeningBalanceRow {
+  opening_balance: string;
+}
+
+interface CurrencyBalanceTotalsRow {
+  currency_id: string;
+  currency_code: string;
+  currency_symbol: string;
+  total_receivables: string;
+  total_payables: string;
+  net_position: string;
+}
+
+interface TransferSummaryRow {
+  currency_id: string;
+  transfer_count: number;
+  pending_count: number;
+  transfer_volume: string;
+  total_fees: string;
+}
+
+interface PaymentSummaryRow {
+  currency_id: string;
+  receipt_count: number;
+  receipt_volume: string;
+  payout_count: number;
+  payout_volume: string;
+}
+
+@Injectable()
+export class LedgerService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getBalances(query: QueryBalancesDto) {
+    const conditions: Prisma.Sql[] = [Prisma.sql`1 = 1`];
+
+    if (query.partyId) {
+      conditions.push(Prisma.sql`v.party_id = ${query.partyId}::uuid`);
+    }
+    if (query.currencyId) {
+      conditions.push(Prisma.sql`v.currency_id = ${query.currencyId}::uuid`);
+    }
+    if (query.nonZeroOnly !== false) {
+      conditions.push(Prisma.sql`v.net_balance <> 0`);
+    }
+    if (query.search?.trim()) {
+      const pattern = `%${query.search.trim()}%`;
+      conditions.push(
+        Prisma.sql`(v.party_name ILIKE ${pattern} OR v.party_code ILIKE ${pattern})`,
+      );
+    }
+
+    const whereClause = Prisma.join(conditions, ' AND ');
+
+    const rows = await this.prisma.$queryRaw<BalanceViewRow[]>`
+      SELECT
+        v.party_id,
+        v.party_code,
+        v.party_name,
+        p.type::text AS party_type,
+        v.currency_id,
+        v.currency_code,
+        c.symbol AS currency_symbol,
+        v.net_balance::text AS net_balance
+      FROM v_party_balances v
+      JOIN parties p ON p.id = v.party_id
+      JOIN currencies c ON c.id = v.currency_id
+      WHERE ${whereClause}
+      ORDER BY v.currency_code ASC, ABS(v.net_balance) DESC, v.party_name ASC
+    `;
+
+    const totalsMap = new Map<
+      string,
+      {
+        currencyId: string;
+        currencyCode: string;
+        currencySymbol: string;
+        receivables: Prisma.Decimal;
+        payables: Prisma.Decimal;
+        net: Prisma.Decimal;
+      }
+    >();
+
+    const items = rows.map((row) => {
+      const bal = new Prisma.Decimal(row.net_balance);
+      let agg = totalsMap.get(row.currency_id);
+      if (!agg) {
+        agg = {
+          currencyId: row.currency_id,
+          currencyCode: row.currency_code,
+          currencySymbol: row.currency_symbol,
+          receivables: new Prisma.Decimal(0),
+          payables: new Prisma.Decimal(0),
+          net: new Prisma.Decimal(0),
+        };
+        totalsMap.set(row.currency_id, agg);
+      }
+
+      if (bal.gt(0)) {
+        agg.receivables = agg.receivables.plus(bal);
+      } else if (bal.lt(0)) {
+        agg.payables = agg.payables.plus(bal.abs());
+      }
+      agg.net = agg.net.plus(bal);
+
+      return {
+        partyId: row.party_id,
+        partyCode: row.party_code,
+        partyName: row.party_name,
+        partyType: row.party_type,
+        currencyId: row.currency_id,
+        currencyCode: row.currency_code,
+        currencySymbol: row.currency_symbol,
+        netBalance: bal.toFixed(4),
+        position: bal.gt(0) ? 'RECEIVABLE' : bal.lt(0) ? 'PAYABLE' : 'SETTLED',
+      };
+    });
+
+    const totalsByCurrency = Array.from(totalsMap.values()).map((t) => ({
+      currencyId: t.currencyId,
+      currencyCode: t.currencyCode,
+      currencySymbol: t.currencySymbol,
+      totalReceivables: t.receivables.toFixed(4),
+      totalPayables: t.payables.toFixed(4),
+      netPosition: t.net.toFixed(4),
+    }));
+
+    return { items, totalsByCurrency };
+  }
+
+  /**
+   * Account Statement (كشف الحساب):
+   *   Positive balance => Receivable (Party owes us / مدين لنا)
+   *   Negative balance => Payable    (We owe party  / دائن لنا)
+   */
+  async getPartyStatement(partyId: string, query: QueryStatementDto) {
+    const [party, currency] = await Promise.all([
+      this.prisma.party.findUnique({ where: { id: partyId } }),
+      this.prisma.currency.findUnique({ where: { id: query.currencyId } }),
+    ]);
+
+    if (!party) {
+      throw new NotFoundException('Party not found');
+    }
+    if (!currency) {
+      throw new NotFoundException('Currency not found');
+    }
+
+    const fromDate = query.from ? new Date(query.from) : null;
+    const toDate = query.to ? new Date(query.to) : null;
+
+    let openingBalance = new Prisma.Decimal(0);
+    if (fromDate) {
+      const openingRows = await this.prisma.$queryRaw<OpeningBalanceRow[]>`
+        WITH prior_entries AS (
+          SELECT (amount + fee_amount) AS delta
+          FROM transfers
+          WHERE sender_party_id = ${partyId}::uuid
+            AND currency_id = ${query.currencyId}::uuid
+            AND status <> 'CANCELLED'
+            AND recorded_at < ${fromDate}::timestamptz
+
+          UNION ALL
+
+          SELECT -amount AS delta
+          FROM transfers
+          WHERE receiver_party_id = ${partyId}::uuid
+            AND currency_id = ${query.currencyId}::uuid
+            AND status <> 'CANCELLED'
+            AND recorded_at < ${fromDate}::timestamptz
+
+          UNION ALL
+
+          SELECT CASE WHEN direction = 'PAYOUT' THEN amount ELSE -amount END AS delta
+          FROM payments
+          WHERE party_id = ${partyId}::uuid
+            AND currency_id = ${query.currencyId}::uuid
+            AND paid_at < ${fromDate}::timestamptz
+        )
+        SELECT COALESCE(SUM(delta), 0)::numeric(18,4)::text AS opening_balance
+        FROM prior_entries
+      `;
+      openingBalance = new Prisma.Decimal(openingRows[0]?.opening_balance ?? '0');
+    }
+
+    const dateConditions: Prisma.Sql[] = [Prisma.sql`1 = 1`];
+    if (fromDate) {
+      dateConditions.push(Prisma.sql`entry_date >= ${fromDate}::timestamptz`);
+    }
+    if (toDate) {
+      dateConditions.push(Prisma.sql`entry_date <= ${toDate}::timestamptz`);
+    }
+    const dateWhere = Prisma.join(dateConditions, ' AND ');
+
+    const rawEntries = await this.prisma.$queryRaw<StatementRawRow[]>`
+      WITH raw_entries AS (
+        SELECT
+          t.id,
+          t.recorded_at AS entry_date,
+          'TRANSFER_SENT'::text AS entry_type,
+          t.reference_no,
+          (t.amount + t.fee_amount) AS debit,
+          0::numeric(18,4) AS credit,
+          (t.amount + t.fee_amount) AS delta,
+          t.status::text AS status,
+          rp.name AS counterparty_name,
+          t.notes
+        FROM transfers t
+        JOIN parties rp ON rp.id = t.receiver_party_id
+        WHERE t.sender_party_id = ${partyId}::uuid
+          AND t.currency_id = ${query.currencyId}::uuid
+          AND t.status <> 'CANCELLED'
+
+        UNION ALL
+
+        SELECT
+          t.id,
+          t.recorded_at AS entry_date,
+          'TRANSFER_RECEIVED'::text AS entry_type,
+          t.reference_no,
+          0::numeric(18,4) AS debit,
+          t.amount AS credit,
+          -t.amount AS delta,
+          t.status::text AS status,
+          sp.name AS counterparty_name,
+          t.notes
+        FROM transfers t
+        JOIN parties sp ON sp.id = t.sender_party_id
+        WHERE t.receiver_party_id = ${partyId}::uuid
+          AND t.currency_id = ${query.currencyId}::uuid
+          AND t.status <> 'CANCELLED'
+
+        UNION ALL
+
+        SELECT
+          p.id,
+          p.paid_at AS entry_date,
+          CASE WHEN p.direction = 'RECEIPT' THEN 'PAYMENT_RECEIPT' ELSE 'PAYMENT_PAYOUT' END AS entry_type,
+          p.reference_no,
+          CASE WHEN p.direction = 'PAYOUT' THEN p.amount ELSE 0::numeric(18,4) END AS debit,
+          CASE WHEN p.direction = 'RECEIPT' THEN p.amount ELSE 0::numeric(18,4) END AS credit,
+          CASE WHEN p.direction = 'PAYOUT' THEN p.amount ELSE -p.amount END AS delta,
+          p.method::text AS status,
+          NULL::text AS counterparty_name,
+          p.notes
+        FROM payments p
+        WHERE p.party_id = ${partyId}::uuid
+          AND p.currency_id = ${query.currencyId}::uuid
+      )
+      SELECT
+        id,
+        entry_date,
+        entry_type,
+        reference_no,
+        debit::text,
+        credit::text,
+        delta::text,
+        status,
+        counterparty_name,
+        notes
+      FROM raw_entries
+      WHERE ${dateWhere}
+      ORDER BY entry_date ASC, id ASC
+    `;
+
+    let running = openingBalance;
+    let totalDebit = new Prisma.Decimal(0);
+    let totalCredit = new Prisma.Decimal(0);
+
+    const entries = rawEntries.map((row) => {
+      const debit = new Prisma.Decimal(row.debit);
+      const credit = new Prisma.Decimal(row.credit);
+      const delta = new Prisma.Decimal(row.delta);
+
+      totalDebit = totalDebit.plus(debit);
+      totalCredit = totalCredit.plus(credit);
+      running = running.plus(delta);
+
+      return {
+        id: row.id,
+        date: row.entry_date,
+        type: row.entry_type,
+        referenceNo: row.reference_no,
+        counterpartyName: row.counterparty_name,
+        status: row.status,
+        debit: debit.toFixed(4),
+        credit: credit.toFixed(4),
+        runningBalance: running.toFixed(4),
+        notes: row.notes,
+      };
+    });
+
+    return {
+      party: { id: party.id, code: party.code, name: party.name, type: party.type },
+      currency: { id: currency.id, code: currency.code, name: currency.name, symbol: currency.symbol },
+      period: { from: query.from ?? null, to: query.to ?? null },
+      openingBalance: openingBalance.toFixed(4),
+      totalDebit: totalDebit.toFixed(4),
+      totalCredit: totalCredit.toFixed(4),
+      closingBalance: running.toFixed(4),
+      position: running.gt(0) ? 'RECEIVABLE' : running.lt(0) ? 'PAYABLE' : 'SETTLED',
+      entryCount: entries.length,
+      entries,
+    };
+  }
+
+  async getSummary(query: QuerySummaryDto) {
+    const currencies = await this.prisma.currency.findMany({
+      where: {
+        isActive: true,
+        ...(query.currencyId ? { id: query.currencyId } : {}),
+      },
+      orderBy: [{ isBase: 'desc' }, { code: 'asc' }],
+    });
+
+    const trfConditions: Prisma.Sql[] = [Prisma.sql`status <> 'CANCELLED'`];
+    const payConditions: Prisma.Sql[] = [Prisma.sql`1 = 1`];
+    const balConditions: Prisma.Sql[] = [Prisma.sql`1 = 1`];
+
+    if (query.currencyId) {
+      trfConditions.push(Prisma.sql`currency_id = ${query.currencyId}::uuid`);
+      payConditions.push(Prisma.sql`currency_id = ${query.currencyId}::uuid`);
+      balConditions.push(Prisma.sql`v.currency_id = ${query.currencyId}::uuid`);
+    }
+    if (query.from) {
+      const fromDate = new Date(query.from);
+      trfConditions.push(Prisma.sql`recorded_at >= ${fromDate}::timestamptz`);
+      payConditions.push(Prisma.sql`paid_at >= ${fromDate}::timestamptz`);
+    }
+    if (query.to) {
+      const toDate = new Date(query.to);
+      trfConditions.push(Prisma.sql`recorded_at <= ${toDate}::timestamptz`);
+      payConditions.push(Prisma.sql`paid_at <= ${toDate}::timestamptz`);
+    }
+
+    const [transferRows, paymentRows, balanceRows] = await Promise.all([
+      this.prisma.$queryRaw<TransferSummaryRow[]>`
+        SELECT
+          currency_id,
+          COUNT(*)::int AS transfer_count,
+          COUNT(*) FILTER (WHERE status IN ('PENDING', 'PARTIALLY_PAID'))::int AS pending_count,
+          COALESCE(SUM(amount), 0)::numeric(18,4)::text AS transfer_volume,
+          COALESCE(SUM(fee_amount), 0)::numeric(18,4)::text AS total_fees
+        FROM transfers
+        WHERE ${Prisma.join(trfConditions, ' AND ')}
+        GROUP BY currency_id
+      `,
+      this.prisma.$queryRaw<PaymentSummaryRow[]>`
+        SELECT
+          currency_id,
+          COUNT(*) FILTER (WHERE direction = 'RECEIPT')::int AS receipt_count,
+          COALESCE(SUM(amount) FILTER (WHERE direction = 'RECEIPT'), 0)::numeric(18,4)::text AS receipt_volume,
+          COUNT(*) FILTER (WHERE direction = 'PAYOUT')::int AS payout_count,
+          COALESCE(SUM(amount) FILTER (WHERE direction = 'PAYOUT'), 0)::numeric(18,4)::text AS payout_volume
+        FROM payments
+        WHERE ${Prisma.join(payConditions, ' AND ')}
+        GROUP BY currency_id
+      `,
+      this.prisma.$queryRaw<CurrencyBalanceTotalsRow[]>`
+        SELECT
+          v.currency_id,
+          v.currency_code,
+          c.symbol AS currency_symbol,
+          COALESCE(SUM(v.net_balance) FILTER (WHERE v.net_balance > 0), 0)::numeric(18,4)::text AS total_receivables,
+          COALESCE(SUM(ABS(v.net_balance)) FILTER (WHERE v.net_balance < 0), 0)::numeric(18,4)::text AS total_payables,
+          COALESCE(SUM(v.net_balance), 0)::numeric(18,4)::text AS net_position
+        FROM v_party_balances v
+        JOIN currencies c ON c.id = v.currency_id
+        WHERE ${Prisma.join(balConditions, ' AND ')}
+        GROUP BY v.currency_id, v.currency_code, c.symbol
+      `,
+    ]);
+
+    const trfMap = new Map(transferRows.map((r) => [r.currency_id, r]));
+    const payMap = new Map(paymentRows.map((r) => [r.currency_id, r]));
+    const balMap = new Map(balanceRows.map((r) => [r.currency_id, r]));
+
+    return {
+      period: { from: query.from ?? null, to: query.to ?? null },
+      byCurrency: currencies.map((c) => {
+        const t = trfMap.get(c.id);
+        const p = payMap.get(c.id);
+        const b = balMap.get(c.id);
+        return {
+          currency: { id: c.id, code: c.code, name: c.name, symbol: c.symbol, isBase: c.isBase },
+          transfers: {
+            count: t?.transfer_count ?? 0,
+            openCount: t?.pending_count ?? 0,
+            volume: t?.transfer_volume ?? '0.0000',
+            totalFees: t?.total_fees ?? '0.0000',
+          },
+          payments: {
+            receiptCount: p?.receipt_count ?? 0,
+            receiptVolume: p?.receipt_volume ?? '0.0000',
+            payoutCount: p?.payout_count ?? 0,
+            payoutVolume: p?.payout_volume ?? '0.0000',
+          },
+          balances: {
+            totalReceivables: b?.total_receivables ?? '0.0000',
+            totalPayables: b?.total_payables ?? '0.0000',
+            netPosition: b?.net_position ?? '0.0000',
+          },
+        };
+      }),
+    };
+  }
+}

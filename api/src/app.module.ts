@@ -13,9 +13,11 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CurrenciesModule } from './modules/currencies/currencies.module';
 import { HealthModule } from './modules/health/health.module';
+import { LedgerModule } from './modules/ledger/ledger.module';
 import { PartiesModule } from './modules/parties/parties.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { SettlementsModule } from './modules/settlements/settlements.module';
+import { SyncModule } from './modules/sync/sync.module';
 import { TransfersModule } from './modules/transfers/transfers.module';
 import { UsersModule } from './modules/users/users.module';
 
@@ -37,6 +39,8 @@ import { UsersModule } from './modules/users/users.module';
     TransfersModule,
     PaymentsModule,
     SettlementsModule,
+    LedgerModule,
+    SyncModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
