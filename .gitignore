@@ -5,3 +5,4 @@ api/.env
 # API dependencies & build output
 api/node_modules/
 api/dist/
+mobile/node_modules/
