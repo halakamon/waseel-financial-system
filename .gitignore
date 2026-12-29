@@ -6,3 +6,5 @@ api/.env
 api/node_modules/
 api/dist/
 mobile/node_modules/
+# Expo local cache
+mobile/.expo/
