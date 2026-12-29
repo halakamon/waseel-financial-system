@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsNumber,
   IsOptional,
@@ -48,6 +49,14 @@ export class CreateSettlementDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional({
+    default: false,
+    description: 'If true, saves directly as PENDING_APPROVAL instead of DRAFT',
+  })
+  @IsOptional()
+  @IsBoolean()
+  submitForApproval?: boolean = false;
 
   @ApiProperty({ type: [SettlementItemInputDto] })
   @IsArray()

@@ -241,8 +241,8 @@ export class SyncService {
           include: { allocations: true },
         }),
         this.prisma.settlement.findMany({
-          where: sinceDate ? { createdAt: { gte: sinceDate } } : undefined,
-          orderBy: { createdAt: 'asc' },
+          where: sinceDate ? { updatedAt: { gte: sinceDate } } : undefined,
+          orderBy: { updatedAt: 'asc' },
           take: 500,
           include: { items: true },
         }),
@@ -293,7 +293,12 @@ export class SyncService {
       return this.paymentsService.create(dto, actorId, ipAddress, deviceId);
     }
 
-    const dto = await this.validatePayload(CreateSettlementDto, withIdempotency);
+    // Offline devices can only propose settlements (PENDING_APPROVAL), never self-post
+    const dto = await this.validatePayload(CreateSettlementDto, {
+      ...withIdempotency,
+      submitForApproval: true,
+    });
+    dto.submitForApproval = true;
     return this.settlementsService.create(dto, actorId, ipAddress, deviceId);
   }
 

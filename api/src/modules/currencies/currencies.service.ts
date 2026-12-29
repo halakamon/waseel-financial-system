@@ -1,4 +1,4 @@
-import {
+import { ConflictException,
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -51,6 +51,11 @@ export class CurrenciesService {
 
   async create(dto: CreateCurrencyDto, actorId: string, ipAddress?: string) {
     const code = dto.code.trim().toUpperCase();
+
+    const existing = await this.prisma.currency.findUnique({ where: { code } });
+    if (existing) {
+      throw new ConflictException(`Currency with code "${code}" already exists`);
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.currency.create({

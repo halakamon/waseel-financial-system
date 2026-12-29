@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PaymentDirection, Prisma, TransferStatus } from '@prisma/client';
+import { PaymentDirection, Prisma, SettlementStatus, TransferStatus } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -7,6 +7,26 @@ import { ExchangeRatesService } from '../currencies/exchange-rates.service';
 import { CancelTransferDto } from './dto/cancel-transfer.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { QueryTransfersDto } from './dto/query-transfers.dto';
+
+export interface TransferSettlementSummary {
+  isSettled: boolean;
+  settlementState: 'UNSETTLED' | 'PARTIALLY_SETTLED' | 'SETTLED';
+  senderTotalDue: string;
+  senderSettled: string;
+  senderPending: string;
+  senderRemainingToSettle: string;
+  receiverTotalDue: string;
+  receiverSettled: string;
+  receiverPending: string;
+  receiverRemainingToSettle: string;
+}
+
+interface TransferSettlementAggRow {
+  transfer_id: string;
+  party_id: string;
+  status: string;
+  sum_amount: string;
+}
 
 @Injectable()
 export class TransfersService {
@@ -110,7 +130,21 @@ export class TransfersService {
     const limit = query.limit ?? 25;
     const skip = (page - 1) * limit;
 
+    let settledFilter: Prisma.StringFilter | undefined;
+    if (query.isSettled !== undefined) {
+      const settledIds = await this.getFullySettledTransferIds();
+      if (query.isSettled) {
+        if (settledIds.length === 0) {
+          return { items: [], meta: { total: 0, page, limit, totalPages: 0 } };
+        }
+        settledFilter = { in: settledIds };
+      } else if (settledIds.length > 0) {
+        settledFilter = { notIn: settledIds };
+      }
+    }
+
     const where: Prisma.TransferWhereInput = {
+      ...(settledFilter ? { id: settledFilter } : {}),
       ...(query.partyId
         ? { OR: [{ senderPartyId: query.partyId }, { receiverPartyId: query.partyId }] }
         : {}),
@@ -131,7 +165,7 @@ export class TransfersService {
         : {}),
     };
 
-    const [items, total] = await this.prisma.$transaction([
+    const [rows, total] = await this.prisma.$transaction([
       this.prisma.transfer.findMany({
         where,
         skip,
@@ -146,6 +180,16 @@ export class TransfersService {
       }),
       this.prisma.transfer.count({ where }),
     ]);
+
+    const summaryMap = await this.buildSettlementSummaries(rows);
+    const items = rows.map((row) => {
+      const settlementSummary = summaryMap.get(row.id)!;
+      return {
+        ...row,
+        isSettled: settlementSummary.isSettled,
+        settlementSummary,
+      };
+    });
 
     return {
       items,
@@ -192,9 +236,12 @@ export class TransfersService {
     }
 
     const senderTotalDue = transfer.amount.plus(transfer.feeAmount);
+    const summaryMap = await this.buildSettlementSummaries([transfer]);
+    const settlementSummary = summaryMap.get(transfer.id)!;
 
     return {
       ...transfer,
+      isSettled: settlementSummary.isSettled,
       allocationSummary: {
         senderTotalDue: senderTotalDue.toFixed(4),
         receivedFromSender: totalReceivedFromSender.toFixed(4),
@@ -203,6 +250,7 @@ export class TransfersService {
         paidToReceiver: totalPaidToReceiver.toFixed(4),
         remainingToReceiver: transfer.amount.minus(totalPaidToReceiver).toFixed(4),
       },
+      settlementSummary,
     };
   }
 
@@ -229,7 +277,12 @@ export class TransfersService {
       const [allocationCount, activeSettlementItemCount] = await Promise.all([
         tx.paymentAllocation.count({ where: { transferId: id } }),
         tx.settlementItem.count({
-          where: { transferId: id, settlement: { status: { not: 'VOIDED' } } },
+          where: {
+            transferId: id,
+            settlement: {
+              status: { notIn: [SettlementStatus.REJECTED, SettlementStatus.VOIDED] },
+            },
+          },
         }),
       ]);
 
@@ -270,6 +323,119 @@ export class TransfersService {
 
       return updated;
     });
+  }
+
+  private async getFullySettledTransferIds(): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      WITH posted_sums AS (
+        SELECT
+          si.transfer_id,
+          s.party_id,
+          SUM(si.settled_amount) AS total_settled
+        FROM settlement_items si
+        JOIN settlements s ON s.id = si.settlement_id
+        WHERE si.transfer_id IS NOT NULL
+          AND s.status = 'POSTED'
+        GROUP BY si.transfer_id, s.party_id
+      )
+      SELECT t.id
+      FROM transfers t
+      LEFT JOIN posted_sums ps_s
+        ON ps_s.transfer_id = t.id AND ps_s.party_id = t.sender_party_id
+      LEFT JOIN posted_sums ps_r
+        ON ps_r.transfer_id = t.id AND ps_r.party_id = t.receiver_party_id
+      WHERE t.status <> 'CANCELLED'
+        AND COALESCE(ps_s.total_settled, 0) >= (t.amount + t.fee_amount)
+        AND COALESCE(ps_r.total_settled, 0) >= t.amount
+    `;
+    return rows.map((r) => r.id);
+  }
+
+  private async buildSettlementSummaries(
+    transfers: Array<{
+      id: string;
+      senderPartyId: string;
+      receiverPartyId: string;
+      amount: Prisma.Decimal;
+      feeAmount: Prisma.Decimal;
+      status: TransferStatus;
+    }>,
+  ): Promise<Map<string, TransferSettlementSummary>> {
+    const result = new Map<string, TransferSettlementSummary>();
+    if (transfers.length === 0) return result;
+
+    const ids = transfers.map((t) => t.id);
+    const aggRows = await this.prisma.$queryRaw<TransferSettlementAggRow[]>`
+      SELECT
+        si.transfer_id,
+        s.party_id,
+        s.status::text AS status,
+        COALESCE(SUM(si.settled_amount), 0)::numeric(18,4)::text AS sum_amount
+      FROM settlement_items si
+      JOIN settlements s ON s.id = si.settlement_id
+      WHERE si.transfer_id = ANY(${ids}::uuid[])
+        AND s.status NOT IN ('REJECTED', 'VOIDED')
+      GROUP BY si.transfer_id, s.party_id, s.status
+    `;
+
+    const grouped = new Map<string, TransferSettlementAggRow[]>();
+    for (const row of aggRows) {
+      const list = grouped.get(row.transfer_id) ?? [];
+      list.push(row);
+      grouped.set(row.transfer_id, list);
+    }
+
+    const zero = new Prisma.Decimal(0);
+    for (const t of transfers) {
+      let senderPosted = zero;
+      let senderPending = zero;
+      let receiverPosted = zero;
+      let receiverPending = zero;
+
+      for (const row of grouped.get(t.id) ?? []) {
+        const amt = new Prisma.Decimal(row.sum_amount);
+        if (row.party_id === t.senderPartyId) {
+          if (row.status === 'POSTED') senderPosted = senderPosted.plus(amt);
+          else senderPending = senderPending.plus(amt);
+        } else if (row.party_id === t.receiverPartyId) {
+          if (row.status === 'POSTED') receiverPosted = receiverPosted.plus(amt);
+          else receiverPending = receiverPending.plus(amt);
+        }
+      }
+
+      const senderDue = t.amount.plus(t.feeAmount);
+      const receiverDue = t.amount;
+      const isSettled =
+        t.status !== TransferStatus.CANCELLED &&
+        senderPosted.gte(senderDue) &&
+        receiverPosted.gte(receiverDue);
+      const settlementState = isSettled
+        ? 'SETTLED'
+        : senderPosted.gt(0) || receiverPosted.gt(0)
+          ? 'PARTIALLY_SETTLED'
+          : 'UNSETTLED';
+
+      result.set(t.id, {
+        isSettled,
+        settlementState,
+        senderTotalDue: senderDue.toFixed(4),
+        senderSettled: senderPosted.toFixed(4),
+        senderPending: senderPending.toFixed(4),
+        senderRemainingToSettle: Prisma.Decimal.max(
+          zero,
+          senderDue.minus(senderPosted).minus(senderPending),
+        ).toFixed(4),
+        receiverTotalDue: receiverDue.toFixed(4),
+        receiverSettled: receiverPosted.toFixed(4),
+        receiverPending: receiverPending.toFixed(4),
+        receiverRemainingToSettle: Prisma.Decimal.max(
+          zero,
+          receiverDue.minus(receiverPosted).minus(receiverPending),
+        ).toFixed(4),
+      });
+    }
+
+    return result;
   }
 
   private generateReferenceNo(prefix: string): string {

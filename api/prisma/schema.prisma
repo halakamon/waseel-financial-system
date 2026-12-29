@@ -42,7 +42,9 @@ enum PaymentMethod {
 
 enum SettlementStatus {
   DRAFT
+  PENDING_APPROVAL
   POSTED
+  REJECTED
   VOIDED
 }
 
@@ -76,6 +78,8 @@ model User {
   createdSettlements   Settlement[]            @relation("SettlementCreator")
   syncDevices          SyncDevice[]
   auditLogs            AuditLog[]
+  reviewedSettlements Settlement[] @relation("SettlementReviewer")
+
 
   @@map("users")
 }
@@ -296,12 +300,18 @@ model Settlement {
   partyId          String           @map("party_id") @db.Uuid
   currencyId       String           @map("currency_id") @db.Uuid
   totalAmount      Decimal          @map("total_amount") @db.Decimal(18, 4)
-  status           SettlementStatus @default(POSTED)
+  status           SettlementStatus @default(DRAFT)
   settledAt        DateTime         @default(now()) @map("settled_at") @db.Timestamptz()
   notes            String?
   createdById      String           @map("created_by_id") @db.Uuid
   syncDeviceId     String?          @map("sync_device_id") @db.Uuid
   clientMutationId String?          @map("client_mutation_id") @db.VarChar(80)
+  submittedAt     DateTime?        @map("submitted_at") @db.Timestamptz
+  reviewedById    String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?        @map("reviewed_at") @db.Timestamptz
+  rejectionReason String?          @map("rejection_reason") @db.VarChar(255)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  reviewedBy      User?            @relation("SettlementReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz()
 
   party      Party            @relation(fields: [partyId], references: [id])

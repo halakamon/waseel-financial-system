@@ -16,6 +16,7 @@ import { RequirePermissions } from '../../common/decorators/require-permissions.
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { CreateSettlementDto } from './dto/create-settlement.dto';
 import { QuerySettlementsDto } from './dto/query-settlements.dto';
+import { RejectSettlementDto } from './dto/reject-settlement.dto';
 import { VoidSettlementDto } from './dto/void-settlement.dto';
 import { SettlementsService } from './settlements.service';
 
@@ -27,7 +28,7 @@ export class SettlementsController {
 
   @Post()
   @RequirePermissions('settlements:create')
-  @ApiOperation({ summary: 'Create a posted settlement reconciling transfers and/or payments' })
+  @ApiOperation({ summary: 'Create a settlement proposal (DRAFT or PENDING_APPROVAL)' })
   create(
     @Body() dto: CreateSettlementDto,
     @CurrentUser() actor: AuthenticatedUser,
@@ -50,16 +51,55 @@ export class SettlementsController {
     return this.settlementsService.findOne(id);
   }
 
+  @Post(':id/submit')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('settlements:create')
+  @ApiOperation({ summary: 'Submit a DRAFT settlement for approval' })
+  submit(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    return this.settlementsService.submit(id, actor.id, ip);
+  }
+
+  @Post(':id/approve')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('settlements:approve')
+  @ApiOperation({ summary: 'Approve a PENDING_APPROVAL settlement (moves to POSTED)' })
+  approve(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    return this.settlementsService.approve(id, actor.id, ip);
+  }
+
+  @Post(':id/reject')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('settlements:approve')
+  @ApiOperation({ summary: 'Reject a PENDING_APPROVAL settlement and release reserved capacity' })
+  reject(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: RejectSettlementDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    return this.settlementsService.reject(id, dto, actor.id, ip);
+  }
+
   @Post(':id/void')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('settlements:create')
-  @ApiOperation({ summary: 'Void a posted settlement without deleting historical records' })
+  @ApiOperation({
+    summary: 'Void a settlement (requires settlements:approve when status is POSTED)',
+  })
   voidSettlement(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: VoidSettlementDto,
     @CurrentUser() actor: AuthenticatedUser,
     @Ip() ip: string,
   ) {
-    return this.settlementsService.voidSettlement(id, dto, actor.id, ip);
+    return this.settlementsService.voidSettlement(id, dto, actor, ip);
   }
 }

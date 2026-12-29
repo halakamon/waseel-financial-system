@@ -1,7 +1,17 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TransferStatus } from '@prisma/client';
-import { Type } from 'class-transformer';
-import { IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class QueryTransfersDto {
   @ApiPropertyOptional({ description: 'Filter by sender OR receiver party UUID' })
@@ -28,6 +38,14 @@ export class QueryTransfersDto {
   @IsOptional()
   @IsEnum(TransferStatus)
   status?: TransferStatus;
+
+  @ApiPropertyOptional({
+    description: 'Derived settlement filter (true = fully POSTED-settled on both sides)',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  isSettled?: boolean;
 
   @ApiPropertyOptional({ description: 'Search by reference number' })
   @IsOptional()

@@ -1,10 +1,17 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, SettlementStatus, TransferStatus } from '@prisma/client';
 import { randomBytes } from 'crypto';
+import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateSettlementDto } from './dto/create-settlement.dto';
 import { QuerySettlementsDto } from './dto/query-settlements.dto';
+import { RejectSettlementDto } from './dto/reject-settlement.dto';
 import { VoidSettlementDto } from './dto/void-settlement.dto';
 
 interface LockedTransferRow {
@@ -25,6 +32,11 @@ interface LockedPaymentRow {
   currency_id: string;
   amount: string;
 }
+
+const RELEASED_STATUSES: SettlementStatus[] = [
+  SettlementStatus.REJECTED,
+  SettlementStatus.VOIDED,
+];
 
 @Injectable()
 export class SettlementsService {
@@ -80,13 +92,16 @@ export class SettlementsService {
       totalAmount = totalAmount.plus(new Prisma.Decimal(item.settledAmount.toString()));
     }
 
+    const initialStatus = dto.submitForApproval
+      ? SettlementStatus.PENDING_APPROVAL
+      : SettlementStatus.DRAFT;
+    const submittedAt = dto.submitForApproval ? new Date() : null;
     const referenceNo = this.generateReferenceNo('STL');
 
     return this.prisma.$transaction(async (tx) => {
       const transferMap = new Map<string, LockedTransferRow>();
       const paymentMap = new Map<string, LockedPaymentRow>();
 
-      // Lock referenced transfers in deterministic UUID order
       if (transferIds.size > 0) {
         const sortedTransferIds = Array.from(transferIds).sort();
         const rows = await tx.$queryRaw<LockedTransferRow[]>`
@@ -106,7 +121,6 @@ export class SettlementsService {
         }
       }
 
-      // Lock referenced payments in deterministic UUID order
       if (paymentIds.size > 0) {
         const sortedPaymentIds = Array.from(paymentIds).sort();
         const rows = await tx.$queryRaw<LockedPaymentRow[]>`
@@ -125,7 +139,6 @@ export class SettlementsService {
         }
       }
 
-      // Validate ownership, currency, status, and remaining settleable cap
       for (const item of dto.items) {
         const settledAmount = new Prisma.Decimal(item.settledAmount.toString());
 
@@ -151,19 +164,22 @@ export class SettlementsService {
           const existingSum = await tx.settlementItem.aggregate({
             where: {
               transferId: transfer.id,
-              settlement: { partyId: dto.partyId, status: { not: SettlementStatus.VOIDED } },
+              settlement: {
+                partyId: dto.partyId,
+                status: { notIn: RELEASED_STATUSES },
+              },
             },
             _sum: { settledAmount: true },
           });
 
-          const alreadySettled = existingSum._sum.settledAmount ?? new Prisma.Decimal(0);
+          const alreadyReserved = existingSum._sum.settledAmount ?? new Prisma.Decimal(0);
           const cap = isSender
             ? new Prisma.Decimal(transfer.amount).plus(new Prisma.Decimal(transfer.fee_amount))
             : new Prisma.Decimal(transfer.amount);
 
-          if (alreadySettled.plus(settledAmount).gt(cap)) {
+          if (alreadyReserved.plus(settledAmount).gt(cap)) {
             throw new BadRequestException(
-              `Settled amount for transfer ${transfer.reference_no} exceeds remaining settleable amount (${cap.minus(alreadySettled).toFixed(4)})`,
+              `Settled amount for transfer ${transfer.reference_no} exceeds remaining settleable amount (${cap.minus(alreadyReserved).toFixed(4)})`,
             );
           }
         } else if (item.paymentId) {
@@ -182,17 +198,17 @@ export class SettlementsService {
           const existingSum = await tx.settlementItem.aggregate({
             where: {
               paymentId: payment.id,
-              settlement: { status: { not: SettlementStatus.VOIDED } },
+              settlement: { status: { notIn: RELEASED_STATUSES } },
             },
             _sum: { settledAmount: true },
           });
 
-          const alreadySettled = existingSum._sum.settledAmount ?? new Prisma.Decimal(0);
+          const alreadyReserved = existingSum._sum.settledAmount ?? new Prisma.Decimal(0);
           const cap = new Prisma.Decimal(payment.amount);
 
-          if (alreadySettled.plus(settledAmount).gt(cap)) {
+          if (alreadyReserved.plus(settledAmount).gt(cap)) {
             throw new BadRequestException(
-              `Settled amount for payment ${payment.reference_no} exceeds remaining settleable amount (${cap.minus(alreadySettled).toFixed(4)})`,
+              `Settled amount for payment ${payment.reference_no} exceeds remaining settleable amount (${cap.minus(alreadyReserved).toFixed(4)})`,
             );
           }
         }
@@ -204,7 +220,8 @@ export class SettlementsService {
           partyId: dto.partyId,
           currencyId: dto.currencyId,
           totalAmount,
-          status: SettlementStatus.POSTED,
+          status: initialStatus,
+          submittedAt,
           settledAt: dto.settledAt ? new Date(dto.settledAt) : new Date(),
           notes: dto.notes?.trim() || null,
           createdById: actorId,
@@ -235,9 +252,11 @@ export class SettlementsService {
           actorId,
           entityType: 'Settlement',
           entityId: settlement.id,
-          action: 'CREATE',
+          action:
+            initialStatus === SettlementStatus.PENDING_APPROVAL ? 'CREATE_AND_SUBMIT' : 'CREATE',
           afterData: {
             referenceNo: settlement.referenceNo,
+            status: settlement.status,
             partyId: settlement.partyId,
             currencyId: settlement.currencyId,
             totalAmount: settlement.totalAmount.toString(),
@@ -249,6 +268,157 @@ export class SettlementsService {
       );
 
       return settlement;
+    });
+  }
+
+  async submit(id: string, actorId: string, ipAddress?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string; status: SettlementStatus }>>`
+        SELECT id, status FROM settlements WHERE id = ${id}::uuid FOR UPDATE
+      `;
+
+      if (locked.length === 0) {
+        throw new NotFoundException('Settlement not found');
+      }
+      if (locked[0].status !== SettlementStatus.DRAFT) {
+        throw new BadRequestException(
+          `Only DRAFT settlements can be submitted (current status: ${locked[0].status})`,
+        );
+      }
+
+      const updated = await tx.settlement.update({
+        where: { id },
+        data: {
+          status: SettlementStatus.PENDING_APPROVAL,
+          submittedAt: new Date(),
+        },
+      });
+
+      await this.auditService.record(
+        {
+          actorId,
+          entityType: 'Settlement',
+          entityId: id,
+          action: 'SUBMIT',
+          beforeData: { status: SettlementStatus.DRAFT },
+          afterData: { status: SettlementStatus.PENDING_APPROVAL },
+          ipAddress,
+        },
+        tx,
+      );
+
+      return updated;
+    });
+  }
+
+  async approve(id: string, actorId: string, ipAddress?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string; status: SettlementStatus }>>`
+        SELECT id, status FROM settlements WHERE id = ${id}::uuid FOR UPDATE
+      `;
+
+      if (locked.length === 0) {
+        throw new NotFoundException('Settlement not found');
+      }
+      if (locked[0].status !== SettlementStatus.PENDING_APPROVAL) {
+        throw new BadRequestException(
+          `Only PENDING_APPROVAL settlements can be approved (current status: ${locked[0].status})`,
+        );
+      }
+
+      const items = await tx.settlementItem.findMany({
+        where: { settlementId: id, transferId: { not: null } },
+        select: { transferId: true },
+      });
+
+      const transferIds = Array.from(
+        new Set(items.map((i) => i.transferId).filter((v): v is string => Boolean(v))),
+      ).sort();
+
+      if (transferIds.length > 0) {
+        const lockedTransfers = await tx.$queryRaw<
+          Array<{ id: string; reference_no: string; status: TransferStatus }>
+        >`
+          SELECT id, reference_no, status
+          FROM transfers
+          WHERE id = ANY(${transferIds}::uuid[])
+          ORDER BY id ASC
+          FOR UPDATE
+        `;
+        for (const t of lockedTransfers) {
+          if (t.status === TransferStatus.CANCELLED) {
+            throw new BadRequestException(`Cannot approve: transfer ${t.reference_no} is cancelled`);
+          }
+        }
+      }
+
+      const updated = await tx.settlement.update({
+        where: { id },
+        data: {
+          status: SettlementStatus.POSTED,
+          reviewedById: actorId,
+          reviewedAt: new Date(),
+          rejectionReason: null,
+        },
+      });
+
+      await this.auditService.record(
+        {
+          actorId,
+          entityType: 'Settlement',
+          entityId: id,
+          action: 'APPROVE',
+          beforeData: { status: SettlementStatus.PENDING_APPROVAL },
+          afterData: { status: SettlementStatus.POSTED },
+          ipAddress,
+        },
+        tx,
+      );
+
+      return updated;
+    });
+  }
+
+  async reject(id: string, dto: RejectSettlementDto, actorId: string, ipAddress?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string; status: SettlementStatus }>>`
+        SELECT id, status FROM settlements WHERE id = ${id}::uuid FOR UPDATE
+      `;
+
+      if (locked.length === 0) {
+        throw new NotFoundException('Settlement not found');
+      }
+      if (locked[0].status !== SettlementStatus.PENDING_APPROVAL) {
+        throw new BadRequestException(
+          `Only PENDING_APPROVAL settlements can be rejected (current status: ${locked[0].status})`,
+        );
+      }
+
+      const reason = dto.reason.trim();
+      const updated = await tx.settlement.update({
+        where: { id },
+        data: {
+          status: SettlementStatus.REJECTED,
+          reviewedById: actorId,
+          reviewedAt: new Date(),
+          rejectionReason: reason,
+        },
+      });
+
+      await this.auditService.record(
+        {
+          actorId,
+          entityType: 'Settlement',
+          entityId: id,
+          action: 'REJECT',
+          beforeData: { status: SettlementStatus.PENDING_APPROVAL },
+          afterData: { status: SettlementStatus.REJECTED, reason },
+          ipAddress,
+        },
+        tx,
+      );
+
+      return updated;
     });
   }
 
@@ -284,6 +454,7 @@ export class SettlementsService {
           party: { select: { id: true, code: true, name: true } },
           currency: { select: { id: true, code: true, symbol: true } },
           createdBy: { select: { id: true, fullName: true } },
+          reviewedBy: { select: { id: true, fullName: true } },
           _count: { select: { items: true } },
         },
       }),
@@ -303,6 +474,7 @@ export class SettlementsService {
         party: { select: { id: true, code: true, name: true, type: true } },
         currency: { select: { id: true, code: true, name: true, symbol: true } },
         createdBy: { select: { id: true, fullName: true, email: true } },
+        reviewedBy: { select: { id: true, fullName: true, email: true } },
         items: {
           include: {
             transfer: {
@@ -323,7 +495,12 @@ export class SettlementsService {
     return settlement;
   }
 
-  async voidSettlement(id: string, dto: VoidSettlementDto, actorId: string, ipAddress?: string) {
+  async voidSettlement(
+    id: string,
+    dto: VoidSettlementDto,
+    actor: AuthenticatedUser,
+    ipAddress?: string,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<Array<{ id: string; status: SettlementStatus }>>`
         SELECT id, status FROM settlements WHERE id = ${id}::uuid FOR UPDATE
@@ -337,7 +514,19 @@ export class SettlementsService {
       if (currentStatus === SettlementStatus.VOIDED) {
         throw new BadRequestException('Settlement is already voided');
       }
+      if (currentStatus === SettlementStatus.REJECTED) {
+        throw new BadRequestException('Rejected settlements cannot be voided');
+      }
+      if (
+        currentStatus === SettlementStatus.POSTED &&
+        !actor.permissions.includes('settlements:approve')
+      ) {
+        throw new ForbiddenException(
+          'Missing required permission(s): settlements:approve to void a posted settlement',
+        );
+      }
 
+      const reason = dto.reason.trim();
       const updated = await tx.settlement.update({
         where: { id },
         data: { status: SettlementStatus.VOIDED },
@@ -345,12 +534,12 @@ export class SettlementsService {
 
       await this.auditService.record(
         {
-          actorId,
+          actorId: actor.id,
           entityType: 'Settlement',
           entityId: id,
           action: 'VOID',
           beforeData: { status: currentStatus },
-          afterData: { status: SettlementStatus.VOIDED, reason: dto.reason.trim() },
+          afterData: { status: SettlementStatus.VOIDED, reason },
           ipAddress,
         },
         tx,
