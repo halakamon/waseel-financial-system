@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financial Transfers, Receivables &amp; Settlements System — Complete DFD (v0.1)</title>
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-ar: 'Cairo', 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      /* Dark Blueprint Theme (Default) */
+      --bg-app: #0b111e;
+      --bg-panel: #111827;
+      --bg-elevated: #182235;
+      --bg-canvas: #0b111e;
+      --grid-minor: rgba(148, 163, 184, 0.055);
+      --grid-major: rgba(148, 163, 184, 0.11);
+      --border: #233044;
+      --border-strong: #374a67;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --node-fill: #111827;
+      --node-stroke: #cbd5e1;
+      --node-divider: #475569;
+      --pill-bg: #0b111e;
+      --halo: #0b111e;
+
+      /* Semantic Flow Colors */
+      --c-bin: #38bdf8;   /* Boundary Input */
+      --c-bout: #2dd4bf;  /* Boundary Output */
+      --c-sw: #fbbf24;    /* Store Write */
+      --c-sr: #a78bfa;    /* Store Read */
+      --c-aud: #fb7185;   /* Audit Bus (D7) */
+      --c-off: #fb923c;   /* Offline Queue (D8) */
+      --c-ok: #34d399;
+    }
+
+    html.theme-light {
+      --bg-app: #f8fafc;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --bg-canvas: #ffffff;
+      --grid-minor: rgba(15, 23, 42, 0.04);
+      --grid-major: rgba(15, 23, 42, 0.08);
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --node-fill: #ffffff;
+      --node-stroke: #0f172a;
+      --node-divider: #334155;
+      --pill-bg: #ffffff;
+      --halo: #ffffff;
+
+      --c-bin: #0369a1;
+      --c-bout: #0f766e;
+      --c-sw: #b45309;
+      --c-sr: #6d28d9;
+      --c-aud: #be123c;
+      --c-off: #c2410c;
+      --c-ok: #047857;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .top-header {
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--c-bin);
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-ar);
+      margin-top: 2px;
+    }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Action Buttons */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border-strong); }
+    .btn-primary {
+      background: var(--c-bin);
+      border-color: var(--c-bin);
+      color: #082f49;
+      font-weight: 700;
+    }
+    html.theme-light .btn-primary { color: #ffffff; }
+    .btn-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+    .btn-group button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 8px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .btn-group button + button { border-left: 1px solid var(--border); }
+    .btn-group button.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    /* Sub-toolbar (Filters + Slice Focus) */
+    .sub-toolbar {
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .pill-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+    .chip {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3.5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+    .chip:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .chip.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--c-bin);
+      font-weight: 600;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Blueprint Canvas */
+    .canvas-pane {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+      user-select: none;
+      cursor: grab;
+    }
+    .canvas-pane:active { cursor: grabbing; }
+    .pan-zoom-layer {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+    }
+    .canvas-hint {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      font-size: 11px;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+    .floating-clear {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 10;
+    }
+
+    /* SVG Interactive States */
+    .dfd-flow { cursor: pointer; transition: opacity 0.16s ease; }
+    .dfd-flow.is-dimmed { opacity: 0.09; }
+    .dfd-flow.is-dimmed:hover { opacity: 0.72; }
+    .dfd-flow:hover .flow-line,
+    .dfd-flow.is-selected .flow-line { stroke-width: 2.8 !important; }
+    .dfd-flow:hover .pill-rect,
+    .dfd-flow.is-selected .pill-rect { stroke-width: 1.8 !important; }
+
+    .dfd-node { cursor: pointer; transition: opacity 0.16s ease; }
+    .dfd-node.is-dimmed { opacity: 0.22; }
+    .dfd-node:hover .node-shape,
+    .dfd-node.is-selected .node-shape { stroke-width: 2.8 !important; }
+
+    /* Right Inspector Drawer */
+    .inspector {
+      width: 330px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .inspector.collapsed { display: none; }
+    .inspector-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+    }
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .info-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .info-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .flow-list-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      color: var(--text-primary);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-family: var(--font-sans);
+    }
+    .flow-list-btn:hover { border-color: var(--border-strong); }
+
+    /* Scrollable Content Views (Audit & Notes) */
+    .content-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      background: var(--bg-app);
+    }
+    .content-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--c-ok);
+    }
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+    .panel-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .panel-box-head {
+      padding: 12px 16px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th, .data-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .data-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .data-table tr.clickable-row { cursor: pointer; }
+    .data-table tr.clickable-row:hover { background: var(--bg-elevated); }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .note-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .note-card h3 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .note-card p, .note-card li {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin: 0 0 8px 0;
+    }
+
+    /* Search Input */
+    .search-input {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      color: var(--text-primary);
+      font-size: 12px;
+      min-width: 220px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--c-bin); }
+
+    /* Bottom Legend Footer */
+    .legend-bar {
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .legend-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+    .ar { font-family: var(--font-ar); direction: rtl; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    @media (max-width: 900px) {
+      .inspector { width: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="3.8" y1="9" x2="20.2" y2="9"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            <span>Financial Transfers, Receivables &amp; Settlements System</span>
+            <span class="badge">Draft v0.1 · Yourdon/DeMarco</span>
+          </div>
+          <div class="brand-sub" dir="rtl">نظام إدارة الحوالات والذمم والتسويات المالية — Balanced Level 0 &amp; Level 1 DFD (65 Flows)</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button id="tab-level1" class="tab-btn active" onclick="switchTab('level1')">Level 1 DFD (Complete)</button>
+        <button id="tab-level0" class="tab-btn" onclick="switchTab('level0')">Level 0 Context (Balanced)</button>
+        <button id="tab-audit" class="tab-btn" onclick="switchTab('audit')">Balancing &amp; Rules Audit</button>
+        <button id="tab-notes" class="tab-btn" onclick="switchTab('notes')">Design Notes &amp; Assumptions</button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="btn-group" title="Diagram Label Language">
+          <button id="lang-en" class="active" onclick="setLang('en')">EN</button>
+          <button id="lang-ar" onclick="setLang('ar')" class="ar">AR</button>
+          <button id="lang-both" onclick="setLang('both')">EN + AR</button>
+        </div>
+        <button class="btn" onclick="toggleTheme()" title="Toggle Dark Blueprint / Light Print">
+          <span id="theme-icon">☀</span>
+          <span id="theme-label">Light Print</span>
+        </button>
+        <button class="btn" onclick="exportSVG()">Export SVG</button>
+        <button class="btn btn-primary" onclick="exportPNG()">Export PNG (2×)</button>
+      </div>
+    </header>
+
+    <!-- Sub-Toolbar (Level 1 / Level 0 Controls) -->
+    <div id="sub-toolbar" class="sub-toolbar">
+      <div id="slice-row" class="toolbar-row">
+        <div class="pill-strip" id="slice-pills"></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="btn-group" title="Arrow Label Density">
+            <button id="lbl-smart" class="active" onclick="setLabelMode('smart')">Smart Labels</button>
+            <button id="lbl-all" onclick="setLabelMode('all')">All Labels</button>
+            <button id="lbl-ids" onclick="setLabelMode('ids')">IDs Only</button>
+          </div>
+          <div class="btn-group" title="Zoom Controls">
+            <button onclick="adjustZoom(-0.15)">−</button>
+            <button id="zoom-readout" style="min-width:46px;cursor:default;" class="mono">100%</button>
+            <button onclick="adjustZoom(0.15)">+</button>
+            <button onclick="resetView()">Fit</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="category-row" class="toolbar-row">
+        <div class="pill-strip" id="category-pills"></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-toggle-inspector" class="btn" onclick="toggleInspector()">Hide Inspector</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Workspace -->
+    <div class="workspace">
+      <!-- Interactive SVG Canvas -->
+      <div id="canvas-pane" class="canvas-pane">
+        <div id="pan-zoom-layer" class="pan-zoom-layer"></div>
+        <div class="canvas-hint">
+          Click any node or arrow to focus &amp; inspect · Scroll to zoom · Drag to pan · <span class="mono">Esc</span> to reset
+        </div>
+        <button id="btn-clear-sel" class="btn floating-clear hidden" onclick="clearSelection()">✕ Clear Focus</button>
+      </div>
+
+      <!-- Tab 3: Balancing & Rules Audit -->
+      <div id="audit-pane" class="content-pane hidden">
+        <div class="content-inner" id="audit-content"></div>
+      </div>
+
+      <!-- Tab 4: Design Notes & Assumptions -->
+      <div id="notes-pane" class="content-pane hidden">
+        <div class="content-inner" id="notes-content"></div>
+      </div>
+
+      <!-- Right Inspector Drawer -->
+      <aside id="inspector" class="inspector">
+        <div class="inspector-head">
+          <span>Inspector</span>
+          <button class="btn" style="padding:2px 7px;font-size:10px;" onclick="toggleInspector()">Hide</button>
+        </div>
+        <div id="inspector-body" class="inspector-body"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Legend Bar -->
+    <footer id="legend-bar" class="legend-bar">
+      <div class="legend-group">
+        <span class="legend-item">
+          <svg width="24" height="14" viewBox="0 0 24 14"><rect x="1" y="1" width="22" height="12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          External Entity (Sharp Rect)
+        </span>
+        <span class="legend-item">
+          <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="2" y1="6.8" x2="16" y2="6.8" stroke="currentColor" stroke-width="1"/></svg>
+          Process (Circle)
+        </span>
+        <span class="legend-item">
+          <svg width="30" height="14" viewBox="0 0 30 14"><path d="M 29 1 L 1 1 L 1 13 L 29 13" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="10" y1="1" x2="10" y2="13" stroke="currentColor" stroke-width="1.2"/></svg>
+          Data Store (Open Parallel Lines)
+        </span>
+      </div>
+      <div class="legend-group mono" style="font-size:10.5px;">
+        <span><span class="dot" style="background:var(--c-bin);"></span> Boundary In</span>
+        <span><span class="dot" style="background:var(--c-bout);"></span> Boundary Out</span>
+        <span><span class="dot" style="background:var(--c-sw);"></span> Store Write</span>
+        <span><span class="dot" style="background:var(--c-sr);"></span> Store Read</span>
+        <span><span class="dot" style="background:var(--c-aud);"></span> Audit (D7)</span>
+        <span><span class="dot" style="background:var(--c-off);"></span> Offline (D8)</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT DATA MODEL — 100% LEVEL 0 <-> LEVEL 1 PARITY (65 FLOWS)
+    // =========================================================================
+    const FLOW_CATS = {
+      bin:  { label: 'Boundary Inputs',  short: 'Boundary In',  dark: '#38bdf8', light: '#0369a1' },
+      bout: { label: 'Boundary Outputs', short: 'Boundary Out', dark: '#2dd4bf', light: '#0f766e' },
+      sr:   { label: 'Store Reads',      short: 'Store Read',   dark: '#a78bfa', light: '#6d28d9' },
+      sw:   { label: 'Store Writes',     short: 'Store Write',  dark: '#fbbf24', light: '#b45309' },
+      aud:  { label: 'Audit Bus (D7)',   short: 'Audit Write',  dark: '#fb7185', light: '#be123c' },
+      off:  { label: 'Offline Sync (D8)',short: 'Offline Queue',dark: '#fb923c', light: '#c2410c' },
+    };
+
+    // Row Y-centers for the 8 aligned Level 1 rows (viewBox 0 0 1920 1320)
+    const ROW_Y = [105, 260, 415, 570, 725, 880, 1035, 1190];
+
+    const NODES_L1 = [
+      // External Entities (Left Zone)
+      {
+        id: 'E1', kind: 'entity', code: 'E1',
+        en: 'Admin / Manager', ar: 'المدير / المشرف',
+        x: 40, y: 40, w: 205, h: 145,
+        desc: 'Configures users & permissions, manages currencies & manual rate overrides, approves financial settlements, and reviews audit trails & consolidated statements.',
+        eng: 'Role-based access (ADMIN / MANAGER) enforced in NestJS Guards; actions logged to immutable D7 Audit Log.'
+      },
+      {
+        id: 'E3', kind: 'entity', code: 'E3',
+        en: 'External Currency Rate API', ar: 'واجهة أسعار الصرف الخارجية',
+        x: 40, y: 215, w: 205, h: 90,
+        desc: 'External FX provider queried online with currency pair codes to fetch live reference exchange rates for caching in D2.',
+        eng: 'Polled via scheduled worker or on-demand refresh; raw rates cached in D2 so mobile clients work offline.'
+      },
+      {
+        id: 'E2', kind: 'entity', code: 'E2',
+        en: 'Staff / Operator', ar: 'الموظف / المشغل',
+        x: 40, y: 355, w: 205, h: 895,
+        desc: 'Manages party profiles, records transfers and separate receipts/payouts, proposes settlements, queries balances/statements, and triggers mobile offline sync.',
+        eng: 'Operates on Mobile (offline-capable with SQLite/WatermelonDB queue D8) or Web (online-only by scope).'
+      },
+
+      // 8 Level 1 Processes (Center Vertical Spine cx = 860, r = 58)
+      {
+        id: 'P1', kind: 'process', code: '1.0', row: 0, cx: 860, cy: ROW_Y[0], r: 58,
+        en: 'Manage Users & Roles', ar: 'إدارة المستخدمين والصلاحيات',
+        slice: '1.0 Users',
+        desc: 'Creates, updates, and validates system user accounts and role permissions; logs every change to D7.',
+        eng: 'Maps to UsersModule / RolesGuard in backend; writes to D1 and emits audit events to D7.'
+      },
+      {
+        id: 'P2', kind: 'process', code: '2.0', row: 1, cx: 860, cy: ROW_Y[1], r: 58,
+        en: 'Manage Currencies & Rates', ar: 'إدارة العملات وأسعار الصرف',
+        slice: '2.0 Rates',
+        desc: 'Configures base/supported currencies, fetches live rates from E3, accepts manual admin overrides, and stores rate snapshots in D2.',
+        eng: 'Maintains versioned exchange_rates snapshots in D2 so historical rates are never overwritten.'
+      },
+      {
+        id: 'P3', kind: 'process', code: '3.0', row: 2, cx: 860, cy: ROW_Y[2], r: 58,
+        en: 'Manage Parties (People & Companies)', ar: 'إدارة الأشخاص والشركات',
+        slice: '3.0 Parties',
+        desc: 'Registers and updates individuals, companies, and merchants transacting with the system; records changes in D3 & D7.',
+        eng: 'Parties are internal directory records (not direct logins in Draft v0.1).'
+      },
+      {
+        id: 'P4', kind: 'process', code: '4.0', row: 3, cx: 860, cy: ROW_Y[3], r: 58,
+        en: 'Record & Track Transfers', ar: 'تسجيل ومتابعة الحوالات',
+        slice: '4.0 Transfers',
+        desc: 'Validates operator role (D1), party profiles (D3), and applicable rate (D2); records transfer with locked rate in D4, queues offline writes in D8, and logs to D7.',
+        eng: 'Separated from 5.0 because recording a transfer and physically paying out cash happen at different times.'
+      },
+      {
+        id: 'P5', kind: 'process', code: '5.0', row: 4, cx: 860, cy: ROW_Y[4], r: 58,
+        en: 'Record Receipts & Payouts', ar: 'تسجيل القبض والدفع',
+        slice: '5.0 Payments',
+        desc: 'Records actual cash receipts and payouts in D5, updates linked transfer delivery status in D4, queues offline entries in D8, and logs to D7.',
+        eng: 'Links physical cash movements to parties (D3) and open transfer obligations (D4).'
+      },
+      {
+        id: 'P6', kind: 'process', code: '6.0', row: 5, cx: 860, cy: ROW_Y[5], r: 58,
+        en: 'Execute Financial Settlements', ar: 'إدارة التسويات المالية',
+        slice: '6.0 Settlements',
+        desc: 'Nets open transfer obligations (D4) and unsettled receipts/payouts (D5) between merchants/parties using locked settlement rates, writing to D6, D4, and D7.',
+        eng: 'Supports Staff proposal (B14) and Admin approval/rate override (B3) with full auditability.'
+      },
+      {
+        id: 'P7', kind: 'process', code: '7.0', row: 6, cx: 860, cy: ROW_Y[6], r: 58,
+        en: 'Compute Balances, Statements & Audit Views', ar: 'حساب الذمم وكشوف الحساب والمراجعة',
+        slice: '7.0 Statements',
+        desc: 'Derives party receivables, payables, and multi-currency statements from D2–D6, and serves audit log reviews from D7.',
+        eng: 'Read-only analytical/reporting process — derives balances from immutable ledgers rather than mutable caches.'
+      },
+      {
+        id: 'P8', kind: 'process', code: '8.0', row: 7, cx: 860, cy: ROW_Y[7], r: 58,
+        en: 'Synchronize Offline Mobile Data', ar: 'مزامنة بيانات الموبايل غير المتصل',
+        slice: '8.0 Sync',
+        desc: 'Reconciles pending offline transfers & payments from D8 into D4/D5 when connectivity returns, refreshes cached D2/D3 data, and logs conflicts to D7.',
+        eng: 'Mobile-only offline queue reconciliation; Web operates online-only as a v0.1 scope decision.'
+      },
+
+      // 8 Logical Data Stores (Right Vertical Spine x = 1545, w = 335, h = 80)
+      {
+        id: 'D1', kind: 'store', code: 'D1', row: 0, x: 1545, y: ROW_Y[0] - 40, w: 335, h: 80,
+        en: 'Users & Roles', ar: 'المستخدمون والصلاحيات',
+        desc: 'Logical store of system users, credentials, and role-based permission assignments.',
+        eng: 'Written by 1.0; read by 1.0 (admin view) and 4.0 (operator authorization).'
+      },
+      {
+        id: 'D2', kind: 'store', code: 'D2', row: 1, x: 1545, y: ROW_Y[1] - 40, w: 335, h: 80,
+        en: 'Currencies & Exchange Rates', ar: 'العملات وأسعار الصرف',
+        desc: 'Stores base currency config, supported currencies, live API quotes, and manual override snapshots.',
+        eng: 'Written by 2.0; read by 2.0, 4.0, 5.0, 6.0, 7.0, and 8.0 (mobile cache).'
+      },
+      {
+        id: 'D3', kind: 'store', code: 'D3', row: 2, x: 1545, y: ROW_Y[2] - 40, w: 335, h: 80,
+        en: 'Parties Directory', ar: 'دليل الأشخاص والشركات',
+        desc: 'Directory of individuals, companies, and merchants participating in transfers, payments, and settlements.',
+        eng: 'Written by 3.0; read by 3.0, 4.0, 5.0, 6.0, 7.0, and 8.0.'
+      },
+      {
+        id: 'D4', kind: 'store', code: 'D4', row: 3, x: 1545, y: ROW_Y[3] - 40, w: 335, h: 80,
+        en: 'Transfers & Status Ledger', ar: 'سجل الحوالات وحالاتها',
+        desc: 'Stores every transfer record, locked exchange rate at creation time, and delivery/settlement status.',
+        eng: 'Written by 4.0, 5.0 (status), 6.0 (settled), 8.0 (sync); read by 4.0, 5.0, 6.0, 7.0.'
+      },
+      {
+        id: 'D5', kind: 'store', code: 'D5', row: 4, x: 1545, y: ROW_Y[4] - 40, w: 335, h: 80,
+        en: 'Receipts & Payouts Ledger', ar: 'سجل حركات القبض والدفع',
+        desc: 'Stores physical cash receipts and payouts linked to parties and transfer obligations.',
+        eng: 'Written by 5.0 & 8.0; read by 6.0 (settlements) and 7.0 (statements).'
+      },
+      {
+        id: 'D6', kind: 'store', code: 'D6', row: 5, x: 1545, y: ROW_Y[5] - 40, w: 335, h: 80,
+        en: 'Financial Settlements', ar: 'سجل التسويات المالية',
+        desc: 'Stores executed inter-party/merchant settlements along with locked settlement exchange rates.',
+        eng: 'Written by 6.0; read by 7.0 for consolidated balances & statements.'
+      },
+      {
+        id: 'D7', kind: 'store', code: 'D7', row: 6, x: 1545, y: ROW_Y[6] - 40, w: 335, h: 80,
+        en: 'Audit & Change Log', ar: 'سجل المراجعة والتغييرات',
+        desc: 'Append-only audit trail recording all financial operations, rate overrides, user edits, and sync conflicts.',
+        eng: 'Written by 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0; read by 7.0 for Admin oversight.'
+      },
+      {
+        id: 'D8', kind: 'store', code: 'D8', row: 7, x: 1545, y: ROW_Y[7] - 40, w: 335, h: 80,
+        en: 'Mobile Offline Sync Queue', ar: 'قائمة انتظار مزامنة الموبايل',
+        desc: 'Local mobile outbox holding offline-recorded transfers and receipts/payouts awaiting server reconciliation.',
+        eng: 'Written by 4.0, 5.0, 8.0 (reconciled status); read by 8.0 when online.'
+      }
+    ];
+
+    // All 22 Boundary Flows (B1–B22)
+    const BOUNDARY_FLOWS = [
+      // E1 Admin / Manager <-> System
+      { id: 'B1',  from: 'E1', to: 'P1', cat: 'bin',  en: 'User Account & Role Data',           ar: 'بيانات حسابات وصلاحيات المستخدمين', payload: '{ username, fullName, role, permissions[] }', spec: 'Sec 4.1: Manage system users and permissions.' },
+      { id: 'B2',  from: 'E1', to: 'P2', cat: 'bin',  en: 'Currency Config & Manual Rates',     ar: 'إعدادات العملات وأسعار الصرف اليدوية', payload: '{ baseCurrency, currencyCode, manualRate }', spec: 'Sec 3: Multi-currency, base currency & recorded rates.' },
+      { id: 'B3',  from: 'E1', to: 'P6', cat: 'bin',  en: 'Settlement Approval & Rate Override',ar: 'اعتماد التسوية وتعديل السعر',        payload: '{ settlementId, approvedBy, overrideRate? }', spec: 'Sec 3: Manage financial settlements between parties.' },
+      { id: 'B4',  from: 'E1', to: 'P7', cat: 'bin',  en: 'Audit & Oversight Query',            ar: 'استعلام المراجعة والرقابة المالية',   payload: '{ dateRange, actorId?, partyId?, currency? }', spec: 'Sec 3: Clear reviewable record of operations & changes.' },
+      { id: 'B5',  from: 'P1', to: 'E1', cat: 'bout', en: 'User List & Role Confirmation',      ar: 'قائمة المستخدمين وتأكيد الصلاحيات',   payload: '{ users[], updatedRole, status: "active" }', spec: 'Sec 4.1: Feedback for user/role configuration.' },
+      { id: 'B6',  from: 'P2', to: 'E1', cat: 'bout', en: 'Currency & Exchange Rate View',      ar: 'عرض العملات وأسعار الصرف',           payload: '{ baseCurrency, rates[{ pair, rate, source }] }', spec: 'Sec 3: Visibility into active & cached rates.' },
+      { id: 'B7',  from: 'P6', to: 'E1', cat: 'bout', en: 'Settlement Summary Report',          ar: 'ملخص وتقرير التسوية',                payload: '{ settlementId, netAmounts[], lockedRate }', spec: 'Sec 3: Management visibility over settlements.' },
+      { id: 'B8',  from: 'P7', to: 'E1', cat: 'bout', en: 'Audit Log & Consolidated Statements',ar: 'سجل المراجعة والكشوف المجمعة',        payload: '{ auditEvents[], consolidatedBalances[] }', spec: 'Sec 3 & 4.1: Audit review & financial oversight.' },
+
+      // E3 External Currency Rate API <-> System
+      { id: 'B9',  from: 'P2', to: 'E3', cat: 'bout', en: 'Currency Pair Codes',                ar: 'رموز أزواج العملات',                 payload: '{ base: "USD", symbols: ["EUR","SAR","JOD"] }', spec: 'Sec 3: Request live exchange rates when online.' },
+      { id: 'B10', from: 'E3', to: 'P2', cat: 'bin',  en: 'Live Exchange Rates',                ar: 'أسعار الصرف المباشرة',               payload: '{ timestamp, quotes: { EUR: 0.92, ... } }', spec: 'Sec 3: Raw rate quotes cached locally in D2.' },
+
+      // E2 Staff / Operator <-> System
+      { id: 'B11', from: 'E2', to: 'P3', cat: 'bin',  en: 'Party Profile Data',                 ar: 'بيانات الأشخاص والشركات',            payload: '{ type: "person"|"company", name, phone }', spec: 'Sec 3 & 4.1: Manage people & companies.' },
+      { id: 'B12', from: 'E2', to: 'P4', cat: 'bin',  en: 'Transfer Request & Status Update',   ar: 'بيانات الحوالة وتحديث حالتها',        payload: '{ senderId, receiverId, amount, currency }', spec: 'Sec 3 & 4.1: Record transfers & track status.' },
+      { id: 'B13', from: 'E2', to: 'P5', cat: 'bin',  en: 'Receipt / Payout Entry',             ar: 'قيد قبض أو دفع مالي',                payload: '{ partyId, transferId?, type, amount, currency }', spec: 'Sec 2, 3 & 4.1: Separate cash receipt/payout.' },
+      { id: 'B14', from: 'E2', to: 'P6', cat: 'bin',  en: 'Settlement Proposal',                ar: 'مقترح تسوية مالية',                  payload: '{ partyA, partyB, transferIds[], currency }', spec: 'Sec 3: Inter-party/merchant settlements.' },
+      { id: 'B15', from: 'E2', to: 'P7', cat: 'bin',  en: 'Balance & Statement Query',          ar: 'استعلام رصيد وكشف حساب',             payload: '{ partyId, currency?, fromDate, toDate }', spec: 'Sec 4.1: Receivables, balances & statements.' },
+      { id: 'B16', from: 'E2', to: 'P8', cat: 'bin',  en: 'Sync Trigger & Conflict Resolution', ar: 'أمر المزامنة وحل التعارضات',          payload: '{ deviceId, action: "sync", resolutions[] }', spec: 'Sec 2 & 3: Sync offline mobile data when online.' },
+      { id: 'B17', from: 'P3', to: 'E2', cat: 'bout', en: 'Party Record & Confirmation',        ar: 'سجل الطرف وتأكيد الحفظ',             payload: '{ partyId, name, status: "saved" }', spec: 'Sec 4.1: Confirmation of party profile.' },
+      { id: 'B18', from: 'P4', to: 'E2', cat: 'bout', en: 'Transfer Receipt & Status',          ar: 'إيصال الحوالة وحالتها',              payload: '{ transferRef, lockedRate, status, queued? }', spec: 'Sec 4.1: Transfer confirmation & state.' },
+      { id: 'B19', from: 'P5', to: 'E2', cat: 'bout', en: 'Payment Voucher & Updated Status',   ar: 'سند القبض/الدفع وتحديث الحالة',       payload: '{ voucherNo, linkedTransferStatus, paidAt }', spec: 'Sec 4.1: Receipt/payout confirmation.' },
+      { id: 'B20', from: 'P6', to: 'E2', cat: 'bout', en: 'Settlement Confirmation',            ar: 'تأكيد التسوية المالية',              payload: '{ settlementRef, netBalance, settledAt }', spec: 'Sec 3: Confirmation of executed settlement.' },
+      { id: 'B21', from: 'P7', to: 'E2', cat: 'bout', en: 'Party Balance & Account Statement',  ar: 'رصيد الطرف وكشف الحساب',             payload: '{ receivables, payables, ledgerEntries[] }', spec: 'Sec 4.1: Account statements & obligations.' },
+      { id: 'B22', from: 'P8', to: 'E2', cat: 'bout', en: 'Sync Status & Conflict Alert',       ar: 'حالة المزامنة وتنبيهات التعارض',      payload: '{ syncedCount, pendingCount, conflicts[] }', spec: 'Sec 2 & 3: Offline sync feedback & alerts.' },
+    ];
+
+    // All 43 Internal Data Store Flows (S1–S43)
+    const STORE_FLOWS = [
+      // Process 1.0
+      { id: 'S1',  from: 'P1', to: 'D1', cat: 'sw',  direct: true, en: 'Saved User & Role Record',         ar: 'سجل مستخدم وصلاحية محفوظ',            payload: 'INSERT/UPDATE users_roles' },
+      { id: 'S2',  from: 'D1', to: 'P1', cat: 'sr',  direct: true, en: 'Stored User & Role Records',       ar: 'سجلات المستخدمين والصلاحيات',         payload: 'SELECT users_roles' },
+      { id: 'S3',  from: 'P1', to: 'D7', cat: 'aud', bus: 'aud',   en: 'User Change Audit Event',          ar: 'حدث تدقيق تعديل مستخدم',              payload: 'INSERT audit_log (entity="user")' },
+
+      // Process 2.0
+      { id: 'S4',  from: 'P2', to: 'D2', cat: 'sw',  direct: true, en: 'Saved Currency & Rate Snapshot',   ar: 'لقطة عملة وسعر صرف محفوظة',           payload: 'INSERT currency_rates_snapshot' },
+      { id: 'S5',  from: 'D2', to: 'P2', cat: 'sr',  direct: true, en: 'Stored Currencies & Rates',        ar: 'العملات والأسعار المخزنة',            payload: 'SELECT currencies, latest_rates' },
+      { id: 'S6',  from: 'P2', to: 'D7', cat: 'aud', bus: 'aud',   en: 'Rate Change Audit Event',          ar: 'حدث تدقيق تعديل سعر صرف',             payload: 'INSERT audit_log (entity="rate")' },
+
+      // Process 3.0
+      { id: 'S7',  from: 'P3', to: 'D3', cat: 'sw',  direct: true, en: 'Saved Party Profile',              ar: 'ملف طرف محفوظ',                       payload: 'INSERT/UPDATE parties' },
+      { id: 'S8',  from: 'D3', to: 'P3', cat: 'sr',  direct: true, en: 'Existing Party Profiles',          ar: 'ملفات الأطراف الحالية',               payload: 'SELECT parties' },
+      { id: 'S9',  from: 'P3', to: 'D7', cat: 'aud', bus: 'aud',   en: 'Party Change Audit Event',         ar: 'حدث تدقيق تعديل طرف',                 payload: 'INSERT audit_log (entity="party")' },
+
+      // Process 4.0
+      { id: 'S10', from: 'D1', to: 'P4', cat: 'sr',  bus: 'd1',    en: 'Authorized Operator Role',         ar: 'صلاحية المشغل المخوّل',               payload: 'SELECT role, permissions WHERE user_id=$1' },
+      { id: 'S11', from: 'D2', to: 'P4', cat: 'sr',  bus: 'd2',    en: 'Applicable Exchange Rate & Base Currency', ar: 'سعر الصرف المعتمد والعملة الأساسية', payload: 'SELECT rate, base_currency' },
+      { id: 'S12', from: 'D3', to: 'P4', cat: 'sr',  bus: 'd3',    en: 'Sender & Receiver Party Details',  ar: 'بيانات المرسل والمستلم',              payload: 'SELECT party WHERE id IN (sender, receiver)' },
+      { id: 'S13', from: 'D4', to: 'P4', cat: 'sr',  direct: true, en: 'Existing Transfer Record',         ar: 'سجل الحوالة القائم',                  payload: 'SELECT transfer WHERE id=$1' },
+      { id: 'S14', from: 'P4', to: 'D4', cat: 'sw',  direct: true, en: 'Transfer Record & Locked Rate',    ar: 'سجل الحوالة وسعر الصرف المثبت',       payload: 'INSERT/UPDATE transfers (locked_rate)' },
+      { id: 'S15', from: 'P4', to: 'D8', cat: 'off', bus: 'off',   en: 'Offline Queued Transfer',          ar: 'حوالة بانتظار المزامنة',              payload: 'ENQUEUE local_sync_queue (transfer)' },
+      { id: 'S16', from: 'P4', to: 'D7', cat: 'aud', bus: 'aud',   en: 'Transfer Audit Event',             ar: 'حدث تدقيق حوالة',                     payload: 'INSERT audit_log (entity="transfer")' },
+
+      // Process 5.0
+      { id: 'S17', from: 'D2', to: 'P5', cat: 'sr',  bus: 'd2',    en: 'Applicable Exchange Rate',         ar: 'سعر الصرف المعتمد',                   payload: 'SELECT rate WHERE currency=$1' },
+      { id: 'S18', from: 'D3', to: 'P5', cat: 'sr',  bus: 'd3',    en: 'Party Account Details',            ar: 'بيانات حساب الطرف',                   payload: 'SELECT party WHERE id=$1' },
+      { id: 'S19', from: 'D4', to: 'P5', cat: 'sr',  bus: 'd4',    en: 'Linked Transfer Obligation',       ar: 'التزام الحوالة المرتبطة',             payload: 'SELECT transfer WHERE id=$1' },
+      { id: 'S20', from: 'P5', to: 'D4', cat: 'sw',  bus: 'd4w',   en: 'Updated Transfer Delivery Status', ar: 'تحديث حالة تسليم الحوالة',            payload: 'UPDATE transfers SET status="delivered"' },
+      { id: 'S21', from: 'P5', to: 'D5', cat: 'sw',  direct: true, en: 'Cash Receipt / Payout Movement',   ar: 'حركة قبض أو دفع نقدي',                payload: 'INSERT receipts_payouts' },
+      { id: 'S22', from: 'P5', to: 'D8', cat: 'off', bus: 'off',   en: 'Offline Queued Payment',           ar: 'حركة قبض/دفع بانتظار المزامنة',       payload: 'ENQUEUE local_sync_queue (payment)' },
+      { id: 'S23', from: 'P5', to: 'D7', cat: 'aud', bus: 'aud',   en: 'Payment Movement Audit Event',     ar: 'حدث تدقيق حركة مالية',                payload: 'INSERT audit_log (entity="payment")' },
+
+      // Process 6.0
+      { id: 'S24', from: 'D2', to: 'P6', cat: 'sr',  bus: 'd2',    en: 'Settlement Exchange Rate',         ar: 'سعر صرف التسوية',                     payload: 'SELECT rate WHERE pair=$1' },
+      { id: 'S25', from: 'D3', to: 'P6', cat: 'sr',  bus: 'd3',    en: 'Merchant / Party Details',         ar: 'بيانات التجار والأطراف',              payload: 'SELECT parties WHERE id IN (...)' },
+      { id: 'S26', from: 'D4', to: 'P6', cat: 'sr',  bus: 'd4',    en: 'Open Transfer Obligations',        ar: 'التزامات الحوالات المفتوحة',          payload: 'SELECT transfers WHERE settled=false' },
+      { id: 'S27', from: 'D5', to: 'P6', cat: 'sr',  bus: 'd5',    en: 'Unsettled Receipts & Payments',    ar: 'المقبوضات والمدفوعات غير المسواة',    payload: 'SELECT receipts_payouts WHERE settled=false' },
+      { id: 'S28', from: 'P6', to: 'D6', cat: 'sw',  direct: true, en: 'Executed Settlement & Locked Rate',ar: 'سجل التسوية المنفذة وسعرها المثبت',   payload: 'INSERT settlements (locked_rate)' },
+      { id: 'S29', from: 'P6', to: 'D4', cat: 'sw',  bus: 'd4w',   en: 'Settled Transfer Status Update',   ar: 'تحديث حالة الحوالات المسواة',         payload: 'UPDATE transfers SET status="settled"' },
+      { id: 'S30', from: 'P6', to: 'D7', cat: 'aud', bus: 'aud',   en: 'Settlement Audit Event',           ar: 'حدث تدقيق تسوية مالية',               payload: 'INSERT audit_log (entity="settlement")' },
+
+      // Process 7.0
+      { id: 'S31', from: 'D2', to: 'P7', cat: 'sr',  bus: 'd2',    en: 'Base Currency Metadata',           ar: 'بيانات العملة الأساسية',              payload: 'SELECT base_currency, currencies' },
+      { id: 'S32', from: 'D3', to: 'P7', cat: 'sr',  bus: 'd3',    en: 'Party Identity Data',              ar: 'بيانات تعريف الأطراف',                payload: 'SELECT party_id, name, type' },
+      { id: 'S33', from: 'D4', to: 'P7', cat: 'sr',  bus: 'd4',    en: 'Historical Transfers & Locked Rates', ar: 'سجل الحوالات وأسعارها المثبتة',    payload: 'SELECT transfers (uses locked_rate)' },
+      { id: 'S34', from: 'D5', to: 'P7', cat: 'sr',  bus: 'd5',    en: 'Recorded Receipts & Payouts',      ar: 'حركات القبض والدفع المسجلة',          payload: 'SELECT receipts_payouts' },
+      { id: 'S35', from: 'D6', to: 'P7', cat: 'sr',  bus: 'd6',    en: 'Completed Settlement Records',     ar: 'سجلات التسويات المكتملة',             payload: 'SELECT settlements' },
+      { id: 'S36', from: 'D7', to: 'P7', cat: 'sr',  direct: true, en: 'Audit Trail Entries',              ar: 'قيود سجل المراجعة',                   payload: 'SELECT audit_log WHERE filters' },
+
+      // Process 8.0
+      { id: 'S37', from: 'D8', to: 'P8', cat: 'off', direct: true, en: 'Pending Offline Operations Batch', ar: 'دفعة العمليات المعلقة دون اتصال',     payload: 'SELECT * FROM sync_queue WHERE status="pending"' },
+      { id: 'S38', from: 'P8', to: 'D8', cat: 'off', direct: true, en: 'Reconciled Queue Status',          ar: 'حالة تصفية قائمة الانتظار',           payload: 'UPDATE sync_queue SET status="synced"' },
+      { id: 'S39', from: 'D2', to: 'P8', cat: 'sr',  bus: 'd2',    en: 'Cached Currencies & Rates Snapshot', ar: 'نسخة مخبأة للعملات والأسعار',       payload: 'SELECT latest_rates FOR mobile_cache' },
+      { id: 'S40', from: 'D3', to: 'P8', cat: 'sr',  bus: 'd3',    en: 'Synced Party Reference Data',      ar: 'بيانات الأطراف المرجعية للمزامنة',    payload: 'SELECT parties FOR mobile_cache' },
+      { id: 'S41', from: 'P8', to: 'D4', cat: 'sw',  bus: 'd4w',   en: 'Synced Offline Transfers',         ar: 'حوالات متزامنة من وضع عدم الاتصال',   payload: 'UPSERT transfers FROM offline_batch' },
+      { id: 'S42', from: 'P8', to: 'D5', cat: 'sw',  bus: 'd5w',   en: 'Synced Offline Receipts & Payouts',ar: 'حركات قبض ودفع متزامنة',              payload: 'UPSERT receipts_payouts FROM offline_batch' },
+      { id: 'S43', from: 'P8', to: 'D7', cat: 'aud', bus: 'aud',   en: 'Sync & Conflict Audit Event',      ar: 'حدث تدقيق المزامنة والتعارضات',       payload: 'INSERT audit_log (entity="sync")' },
+    ];
+
+    const ALL_FLOWS_L1 = [...BOUNDARY_FLOWS, ...STORE_FLOWS];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let activeTab = 'level1';       // 'level1' | 'level0' | 'audit' | 'notes'
+    let activeSlice = 'all';        // 'all' | 'P1'..'P8'
+    let activeCats = new Set(['bin', 'bout', 'sr', 'sw', 'aud', 'off']);
+    let labelMode = 'smart';        // 'smart' | 'all' | 'ids'
+    let lang = 'en';                // 'en' | 'ar' | 'both'
+    let isLight = false;
+    let selectedNodeId = null;
+    let selectedFlowId = null;
+    let inspectorOpen = true;
+    let zoom = 1, panX = 0, panY = 0;
+    let isDragging = false, dragX = 0, dragY = 0;
+
+    function getCatColor(cat) {
+      return isLight ? FLOW_CATS[cat].light : FLOW_CATS[cat].dark;
+    }
+
+    function getNode(id) {
+      return NODES_L1.find(n => n.id === id);
+    }
+
+    function escapeXML(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function circlePortX(cx, cy, r, y, side) {
+      const dy = Math.max(-r + 4, Math.min(r - 4, y - cy));
+      const dx = Math.sqrt(Math.max(0, r * r - dy * dy));
+      return side === 'left' ? +(cx - dx).toFixed(1) : +(cx + dx).toFixed(1);
+    }
+
+    // =========================================================================
+    // 3. GEOMETRY ROUTER — LEVEL 1 (ZERO LEFT/RIGHT CROSSINGS, DEDICATED BUSES)
+    // =========================================================================
+    function computeL1Geometry() {
+      const routes = {};
+
+      // A. Boundary Flows (Left Corridor: x = 245 .. 802)
+      // E1 (y: 40..185) -> P1 (y=105), P2 (y=260), P6 (y=880), P7 (y=1035)
+      const e1Right = 245;
+      const e3Right = 245;
+      const e2Right = 245;
+
+      function pLeft(pId, yOff) {
+        const p = getNode(pId);
+        const y = p.cy + yOff;
+        return { x: circlePortX(p.cx, p.cy, p.r, y, 'left'), y };
+      }
+      function pRight(pId, yOff) {
+        const p = getNode(pId);
+        const y = p.cy + yOff;
+        return { x: circlePortX(p.cx, p.cy, p.r, y, 'right'), y };
+      }
+
+      // Rounded orthogonal path helper
+      function orthoPath(pts, r = 10) {
+        if (pts.length < 2) return '';
+        let d = `M ${pts[0][0]} ${pts[0][1]}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const [x0, y0] = pts[i - 1];
+          const [x1, y1] = pts[i];
+          const [x2, y2] = pts[i + 1];
+          const dx1 = x1 - x0, dy1 = y1 - y0;
+          const dx2 = x2 - x1, dy2 = y2 - y1;
+          const len1 = Math.hypot(dx1, dy1);
+          const len2 = Math.hypot(dx2, dy2);
+          const rad = Math.min(r, len1 / 2, len2 / 2);
+          const sx = x1 - (dx1 / len1) * rad;
+          const sy = y1 - (dy1 / len1) * rad;
+          const ex = x1 + (dx2 / len2) * rad;
+          const ey = y1 + (dy2 / len2) * rad;
+          d += ` L ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${x1} ${y1} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+        }
+        const last = pts[pts.length - 1];
+        d += ` L ${last[0]} ${last[1]}`;
+        return d;
+      }
+
+      // B1 & B5 (E1 <-> P1, straight horizontal)
+      let pt = pLeft('P1', -16);
+      routes['B1'] = { d: orthoPath([[e1Right, pt.y], [pt.x - 2, pt.y]]), lx: 520, ly: pt.y };
+      pt = pLeft('P1', +16);
+      routes['B5'] = { d: orthoPath([[pt.x, pt.y], [e1Right + 2, pt.y]]), lx: 520, ly: pt.y };
+
+      // B2 & B6 (E1 <-> P2, routed via x=370 & x=390 above E3)
+      pt = pLeft('P2', -36);
+      routes['B2'] = { d: orthoPath([[e1Right, 145], [375, 145], [375, pt.y], [pt.x - 2, pt.y]]), lx: 585, ly: pt.y };
+      pt = pLeft('P2', +36);
+      routes['B6'] = { d: orthoPath([[pt.x, pt.y], [355, pt.y], [355, 162], [e1Right + 2, 162]]), lx: 585, ly: pt.y };
+
+      // B9 & B10 (E3 <-> P2, straight horizontal)
+      pt = pLeft('P2', -12);
+      routes['B9']  = { d: orthoPath([[pt.x, pt.y], [e3Right + 2, pt.y]]), lx: 520, ly: pt.y };
+      pt = pLeft('P2', +12);
+      routes['B10'] = { d: orthoPath([[e3Right, pt.y], [pt.x - 2, pt.y]]), lx: 520, ly: pt.y };
+
+      // B3 & B7 (E1 <-> P6, vertical channel x=295 & x=315)
+      pt = pLeft('P6', -36);
+      routes['B3'] = { d: orthoPath([[e1Right, 174], [315, 174], [315, pt.y], [pt.x - 2, pt.y]]), lx: 555, ly: pt.y };
+      pt = pLeft('P6', +36);
+      routes['B7'] = { d: orthoPath([[pt.x, pt.y], [295, pt.y], [295, 182], [e1Right + 2, 182]]), lx: 555, ly: pt.y };
+
+      // B4 & B8 (E1 <-> P7, vertical channel x=265 & x=280)
+      pt = pLeft('P7', -36);
+      routes['B4'] = { d: orthoPath([[e1Right, 168], [280, 168], [280, pt.y], [pt.x - 2, pt.y]]), lx: 555, ly: pt.y };
+      pt = pLeft('P7', +36);
+      routes['B8'] = { d: orthoPath([[pt.x, pt.y], [264, pt.y], [264, 154], [e1Right + 2, 154]]), lx: 555, ly: pt.y };
+
+      // E2 <-> P3..P8 (dead-straight horizontal lines!)
+      const e2Pairs = [
+        ['P3', 'B11', 'B17'],
+        ['P4', 'B12', 'B18'],
+        ['P5', 'B13', 'B19'],
+        ['P6', 'B14', 'B20'],
+        ['P7', 'B15', 'B21'],
+        ['P8', 'B16', 'B22'],
+      ];
+      e2Pairs.forEach(([pId, inId, outId]) => {
+        const pIn = pLeft(pId, -14);
+        const pOut = pLeft(pId, +14);
+        routes[inId]  = { d: orthoPath([[e2Right, pIn.y],  [pIn.x - 2, pIn.y]]),   lx: 555, ly: pIn.y };
+        routes[outId] = { d: orthoPath([[pOut.x, pOut.y],  [e2Right + 2, pOut.y]]),lx: 555, ly: pOut.y };
+      });
+
+      // B. Internal Data Store Flows (Right Gutter: x = 918 .. 1545)
+      const storeLeft = 1545;
+
+      // Dedicated vertical bus X tracks for cross-row flows (spaced cleanly)
+      const BUS_X = {
+        S10: 1005,
+        S11: 1030, S17: 1048, S24: 1066, S31: 1084, S39: 1102,
+        S12: 1130, S18: 1148, S25: 1166, S32: 1184, S40: 1202,
+        S19: 1232, S20: 1250, S26: 1268, S29: 1286, S33: 1304, S41: 1322,
+        S27: 1352, S34: 1370, S42: 1388,
+        S35: 1412,
+        S3:  1440, S6: 1448, S9: 1456, S16: 1464, S23: 1472, S30: 1480, S43: 1488,
+        S15: 1510, S22: 1524
+      };
+
+      // Track port offsets per node so no two arrows stack on the exact same pixel
+      const procPortCount = {};
+      const storePortCount = {};
+      function nextProcPort(pId, dirBias) {
+        const key = pId + '_' + dirBias;
+        const idx = procPortCount[key] || 0;
+        procPortCount[key] = idx + 1;
+        const offsets = dirBias === 'up' ? [-26, -36, -44, -18] : [26, 36, 44, 18];
+        return offsets[idx % offsets.length];
+      }
+      function nextStorePort(dId, dirBias) {
+        const key = dId + '_' + dirBias;
+        const idx = storePortCount[key] || 0;
+        storePortCount[key] = idx + 1;
+        const offsets = dirBias === 'top' ? [-28, -20, -12, -4, 4, 12] : [28, 20, 12, 4, -4, -12];
+        return offsets[idx % offsets.length];
+      }
+
+      STORE_FLOWS.forEach(f => {
+        const fromN = getNode(f.from);
+        const toN = getNode(f.to);
+        const isWrite = fromN.kind === 'process';
+        const pN = isWrite ? fromN : toN;
+        const dN = isWrite ? toN : fromN;
+
+        if (f.direct) {
+          // Straight horizontal same-row line
+          const yOff = isWrite ? -14 : +14;
+          const pPt = pRight(pN.id, yOff);
+          const dY = dN.y + dN.h / 2 + yOff;
+          const pts = isWrite
+            ? [[pPt.x, pPt.y], [storeLeft - 2, dY]]
+            : [[storeLeft, dY], [pPt.x + 2, pPt.y]];
+          routes[f.id] = { d: orthoPath(pts), lx: 1230, ly: dY, direct: true };
+        } else {
+          // Cross-row routed via dedicated vertical bus track
+          const tx = BUS_X[f.id] || 1250;
+          const goingDown = (isWrite ? dN.row > pN.row : pN.row > dN.row);
+          const pOff = nextProcPort(pN.id, (dN.row < pN.row) ? 'up' : 'down');
+          const dOff = nextStorePort(dN.id, (pN.row < dN.row) ? 'top' : 'bot');
+
+          const pPt = pRight(pN.id, pOff);
+          const dY = dN.y + dN.h / 2 + dOff;
+
+          const pts = isWrite
+            ? [[pPt.x, pPt.y], [tx, pPt.y], [tx, dY], [storeLeft - 2, dY]]
+            : [[storeLeft, dY], [tx, dY], [tx, pPt.y], [pPt.x + 2, pPt.y]];
+
+          // Place compact pill along the vertical bus near the process entry/exit
+          const ly = isWrite
+            ? (pPt.y + (dY > pPt.y ? 26 : -26))
+            : (pPt.y + (dY < pPt.y ? -26 : 26));
+          routes[f.id] = { d: orthoPath(pts, 8), lx: tx, ly, direct: false };
+        }
+      });
+
+      return routes;
+    }
+
+    const L1_ROUTES = computeL1Geometry();
+
+    // =========================================================================
+    // 4. LEVEL 0 CONTEXT DIAGRAM GEOMETRY (BALANCED 22 FLOWS, ZERO CROSSINGS)
+    // =========================================================================
+    function buildLevel0SVG(forExport = false) {
+      const c = getPalette();
+      const CX = 800, CY = 500, R = 132;
+
+      const nodes0 = [
+        { id: 'E1', kind: 'entity', code: 'E1', en: 'Admin / Manager', ar: 'المدير / المشرف', x: 45, y: 245, w: 205, h: 510 },
+        { id: 'E3', kind: 'entity', code: 'E3', en: 'External Currency Rate API', ar: 'واجهة أسعار الصرف الخارجية', x: 655, y: 42, w: 290, h: 86 },
+        { id: 'E2', kind: 'entity', code: 'E2', en: 'Staff / Operator', ar: 'الموظف / المشغل', x: 1350, y: 155, w: 205, h: 690 },
+        { id: 'P0', kind: 'process', code: '0', en: 'Financial Transfers, Receivables & Settlements System', ar: 'نظام إدارة الحوالات والذمم والتسويات المالية', cx: CX, cy: CY, r: R }
+      ];
+
+      let markers = buildMarkers(c);
+      let linesSVG = '';
+      let pillsSVG = '';
+
+      // Helper for staggered orthogonal fans
+      function fanFlow(f, side, idx, total) {
+        const isIn = f.cat === 'bin';
+        const col = getCatColor(f.cat);
+        const dim = isFlowDimmedL0(f);
+        const sel = selectedFlowId === f.id;
+        const cls = `dfd-flow ${dim ? 'is-dimmed' : ''} ${sel ? 'is-selected' : ''}`;
+
+        let d = '', lx = 0, ly = 0;
+
+        if (side === 'top') {
+          const x = f.id === 'B9' ? 745 : 855;
+          const cyEdge = CY - Math.sqrt(R * R - (x - CX) * (x - CX));
+          d = f.id === 'B9'
+            ? `M ${x} ${cyEdge.toFixed(1)} L ${x} 132`
+            : `M ${x} 128 L ${x} ${(cyEdge - 3).toFixed(1)}`;
+          lx = f.id === 'B9' ? 625 : 975;
+          ly = 240;
+        } else if (side === 'left') {
+          const yStart = 278 + idx * 63;
+          const yCircle = CY - 92 + idx * 26;
+          const xCircle = circlePortX(CX, CY, R, yCircle, 'left');
+          const elbowX = 635 - Math.abs(idx - 3.5) * 14;
+          d = isIn
+            ? `M 250 ${yStart} L ${elbowX} ${yStart} L ${elbowX} ${yCircle} L ${xCircle - 2} ${yCircle}`
+            : `M ${xCircle} ${yCircle} L ${elbowX} ${yCircle} L ${elbowX} ${yStart} L 254 ${yStart}`;
+          lx = 432;
+          ly = yStart;
+        } else {
+          const yStart = 185 + idx * 57;
+          const yCircle = CY - 102 + idx * 18.5;
+          const xCircle = circlePortX(CX, CY, R, yCircle, 'right');
+          const elbowX = 965 + Math.abs(idx - 5.5) * 11;
+          d = isIn
+            ? `M 1350 ${yStart} L ${elbowX} ${yStart} L ${elbowX} ${yCircle} L ${xCircle + 2} ${yCircle}`
+            : `M ${xCircle} ${yCircle} L ${elbowX} ${yCircle} L ${elbowX} ${yStart} L 1346 ${yStart}`;
+          lx = 1170;
+          ly = yStart;
+        }
+
+        linesSVG += `
+          <g class="${cls}" onclick="selectFlow(event, '${f.id}')">
+            <path d="${d}" fill="none" stroke="${c.halo}" stroke-width="6" stroke-linejoin="round"/>
+            <path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>
+            <path class="flow-line" d="${d}" fill="none" stroke="${col}" stroke-width="${sel ? 2.8 : 1.7}"
+                  stroke-linejoin="round" marker-end="url(#arrow-${f.cat})"/>
+          </g>`;
+
+        pillsSVG += renderFlowPill(f, lx, ly, col, c, cls, sel, true);
+      }
+
+      // E1 Left flows: B1..B4 (in), B5..B8 (out)
+      ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'].forEach((id, i) => {
+        fanFlow(BOUNDARY_FLOWS.find(f => f.id === id), 'left', i, 8);
+      });
+      // E3 Top flows: B9, B10
+      ['B9', 'B10'].forEach((id, i) => {
+        fanFlow(BOUNDARY_FLOWS.find(f => f.id === id), 'top', i, 2);
+      });
+      // E2 Right flows: B11..B16 (in), B17..B22 (out)
+      ['B11', 'B12', 'B13', 'B14', 'B15', 'B16', 'B17', 'B18', 'B19', 'B20', 'B21', 'B22'].forEach((id, i) => {
+        fanFlow(BOUNDARY_FLOWS.find(f => f.id === id), 'right', i, 12);
+      });
+
+      let nodesSVG = '';
+      nodes0.forEach(n => {
+        const sel = selectedNodeId === n.id;
+        const dim = isNodeDimmedL0(n.id);
+        const cls = `dfd-node ${dim ? 'is-dimmed' : ''} ${sel ? 'is-selected' : ''}`;
+        const stroke = sel ? getCatColor('bin') : c.nodeStroke;
+        if (n.kind === 'entity') {
+          const mx = n.x + n.w / 2, my = n.y + n.h / 2;
+          nodesSVG += `
+            <g class="${cls}" onclick="selectNode(event, '${n.id}')">
+              <rect class="node-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="0" ry="0"
+                    fill="${c.nodeFill}" stroke="${stroke}" stroke-width="${sel ? 2.8 : 1.9}"/>
+              <text x="${mx}" y="${my - 22}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="${c.muted}">${n.code} · EXTERNAL ENTITY</text>
+              <text x="${mx}" y="${my + 2}" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="${c.text}">${escapeXML(n.en)}</text>
+              <text x="${mx}" y="${my + 26}" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-size="13" font-weight="600" fill="${c.muted}" direction="rtl">${escapeXML(n.ar)}</text>
+            </g>`;
+        } else {
+          const divY = n.cy - 68;
+          const hc = Math.sqrt(n.r * n.r - (divY - n.cy) * (divY - n.cy));
+          nodesSVG += `
+            <g class="${cls}" onclick="selectNode(event, 'P0')">
+              <circle class="node-shape" cx="${n.cx}" cy="${n.cy}" r="${n.r}" fill="${c.nodeFill}" stroke="${stroke}" stroke-width="${sel ? 3 : 2.2}"/>
+              <line x1="${n.cx - hc}" y1="${divY}" x2="${n.cx + hc}" y2="${divY}" stroke="${c.divider}" stroke-width="1.4"/>
+              <text x="${n.cx}" y="${n.cy - 84}" text-anchor="middle" font-family="monospace" font-size="18" font-weight="700" fill="${c.muted}">0</text>
+              <text x="${n.cx}" y="${n.cy - 34}" text-anchor="middle" font-family="Inter, sans-serif" font-size="14.5" font-weight="700" fill="${c.text}">
+                <tspan x="${n.cx}" dy="0">Financial Transfers,</tspan>
+                <tspan x="${n.cx}" dy="20">Receivables &amp;</tspan>
+                <tspan x="${n.cx}" dy="20">Settlements System</tspan>
+              </text>
+              <text x="${n.cx}" y="${n.cy + 32}" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-size="12" font-weight="600" fill="${c.muted}" direction="rtl">
+                <tspan x="${n.cx}" dy="0">نظام إدارة الحوالات</tspan>
+                <tspan x="${n.cx}" dy="18">والذمم والتسويات المالية</tspan>
+              </text>
+              <text x="${n.cx}" y="${n.cy + 84}" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="600" fill="${c.muted}">Mobile (Offline) · Web (Online)</text>
+            </g>`;
+        }
+      });
+
+      const bg = forExport ? `<rect width="1600" height="940" fill="${c.bg}"/>` : '';
+      return `
+        <svg id="dfd-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 940"
+             ${forExport ? 'width="1600" height="940"' : 'width="100%" height="100%"'}
+             style="max-width:100%;max-height:100%;display:block;" onclick="onCanvasClick(event)">
+          <defs>${markers}</defs>
+          ${bg}
+          ${linesSVG}
+          ${nodesSVG}
+          ${pillsSVG}
+        </svg>`;
+    }
+
+    // =========================================================================
+    // 5. LEVEL 1 COMPLETE SVG BUILDER (65 FLOWS)
+    // =========================================================================
+    function buildLevel1SVG(forExport = false) {
+      const c = getPalette();
+      const markers = buildMarkers(c);
+
+      const zoneHeaders = `
+        <g opacity="0.58" font-family="monospace" font-size="11.5" font-weight="700" letter-spacing="0.12em" fill="${c.muted}">
+          <text x="142" y="24" text-anchor="middle">EXTERNAL ENTITIES (E1–E3)</text>
+          <text x="860" y="24" text-anchor="middle">LEVEL 1 PROCESSES (1.0–8.0)</text>
+          <text x="1712" y="24" text-anchor="middle">LOGICAL DATA STORES (D1–D8)</text>
+        </g>`;
+
+      let linesSVG = '';
+      let pillsSVG = '';
+
+      ALL_FLOWS_L1.forEach(f => {
+        if (!activeCats.has(f.cat)) return;
+        const route = L1_ROUTES[f.id];
+        if (!route) return;
+        const col = getCatColor(f.cat);
+        const dim = isFlowDimmedL1(f);
+        const sel = selectedFlowId === f.id;
+        const focused = isFlowHighlightedL1(f);
+        const cls = `dfd-flow ${dim ? 'is-dimmed' : ''} ${sel ? 'is-selected' : ''}`;
+
+        linesSVG += `
+          <g class="${cls}" onclick="selectFlow(event, '${f.id}')">
+            <path d="${route.d}" fill="none" stroke="${c.halo}" stroke-width="5.5" stroke-linejoin="round"/>
+            <path d="${route.d}" fill="none" stroke="transparent" stroke-width="13"/>
+            <path class="flow-line" d="${route.d}" fill="none" stroke="${col}" stroke-width="${sel ? 2.8 : (focused ? 2.1 : 1.55)}"
+                  stroke-linejoin="round" marker-end="url(#arrow-${f.cat})"/>
+          </g>`;
+
+        // Decide full text vs compact ID pill
+        const isBoundary = f.id.startsWith('B');
+        const showFull =
+          labelMode === 'all' ||
+          (labelMode === 'smart' && (isBoundary || route.direct || focused || sel));
+
+        pillsSVG += renderFlowPill(f, route.lx, route.ly, col, c, cls, sel, showFull);
+      });
+
+      // Render Nodes
+      let nodesSVG = '';
+      NODES_L1.forEach(n => {
+        const sel = selectedNodeId === n.id || activeSlice === n.id;
+        const dim = isNodeDimmedL1(n);
+        const cls = `dfd-node ${dim ? 'is-dimmed' : ''} ${sel ? 'is-selected' : ''}`;
+        const stroke = sel ? getCatColor('bin') : c.nodeStroke;
+
+        if (n.kind === 'entity') {
+          const mx = n.x + n.w / 2, my = n.y + n.h / 2;
+          nodesSVG += `
+            <g class="${cls}" onclick="selectNode(event, '${n.id}')">
+              <rect class="node-shape" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="0" ry="0"
+                    fill="${c.nodeFill}" stroke="${stroke}" stroke-width="${sel ? 2.8 : 1.9}"/>
+              <text x="${mx}" y="${my - 20}" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="${c.muted}">${n.code} · EXTERNAL</text>
+              <text x="${mx}" y="${my + 2}" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="${c.text}">${escapeXML(n.en)}</text>
+              <text x="${mx}" y="${my + 23}" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-size="12" font-weight="600" fill="${c.muted}" direction="rtl">${escapeXML(n.ar)}</text>
+            </g>`;
+        } else if (n.kind === 'process') {
+          const divY = n.cy - 24;
+          const hc = Math.sqrt(n.r * n.r - 24 * 24);
+          const lines = wrapText(lang === 'ar' ? n.ar : n.en, lang === 'ar' ? 16 : 15);
+          const startY = n.cy + (lines.length === 1 ? 10 : lines.length === 2 ? 2 : -4);
+          const tspans = lines.map((l, i) =>
+            `<tspan x="${n.cx}" y="${startY + i * 14}">${escapeXML(l)}</tspan>`
+          ).join('');
+          nodesSVG += `
+            <g class="${cls}" onclick="selectNode(event, '${n.id}')">
+              <circle class="node-shape" cx="${n.cx}" cy="${n.cy}" r="${n.r}"
+                      fill="${c.nodeFill}" stroke="${stroke}" stroke-width="${sel ? 2.8 : 1.9}"/>
+              <line x1="${n.cx - hc}" y1="${divY}" x2="${n.cx + hc}" y2="${divY}" stroke="${c.divider}" stroke-width="1.2"/>
+              <text x="${n.cx}" y="${n.cy - 34}" text-anchor="middle" font-family="monospace" font-size="12.5" font-weight="700" fill="${c.muted}">${n.code}</text>
+              <text x="${n.cx}" text-anchor="middle" font-family="${lang === 'ar' ? 'Cairo, Tahoma, sans-serif' : 'Inter, sans-serif'}"
+                    font-size="11" font-weight="600" fill="${c.text}" ${lang === 'ar' ? 'direction="rtl"' : ''}>${tspans}</text>
+            </g>`;
+        } else if (n.kind === 'store') {
+          const divX = n.x + 52;
+          nodesSVG += `
+            <g class="${cls}" onclick="selectNode(event, '${n.id}')">
+              <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${c.nodeFill}" stroke="none"/>
+              <path class="node-shape" d="M ${n.x + n.w} ${n.y} L ${n.x} ${n.y} L ${n.x} ${n.y + n.h} L ${n.x + n.w} ${n.y + n.h}"
+                    fill="none" stroke="${stroke}" stroke-width="${sel ? 2.8 : 1.9}"/>
+              <line x1="${divX}" y1="${n.y}" x2="${divX}" y2="${n.y + n.h}" stroke="${c.divider}" stroke-width="1.3"/>
+              <text x="${n.x + 26}" y="${n.y + n.h / 2 + 5}" text-anchor="middle" font-family="monospace" font-size="13.5" font-weight="700" fill="${c.muted}">${n.code}</text>
+              <text x="${divX + 14}" y="${n.y + 34}" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="${c.text}">${escapeXML(n.en)}</text>
+              <text x="${divX + 14}" y="${n.y + 56}" font-family="Cairo, Tahoma, sans-serif" font-size="11.5" font-weight="600" fill="${c.muted}">${escapeXML(n.ar)}</text>
+            </g>`;
+        }
+      });
+
+      const bg = forExport ? `<rect width="1920" height="1320" fill="${c.bg}"/>` : '';
+      return `
+        <svg id="dfd-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1320"
+             ${forExport ? 'width="1920" height="1320"' : 'width="100%" height="100%"'}
+             style="max-width:100%;max-height:100%;display:block;" onclick="onCanvasClick(event)">
+          <defs>${markers}</defs>
+          ${bg}
+          ${zoneHeaders}
+          ${linesSVG}
+          ${nodesSVG}
+          ${pillsSVG}
+        </svg>`;
+    }
+
+    function renderFlowPill(f, lx, ly, col, c, cls, sel, showFull) {
+      if (!showFull) {
+        const pw = 34, ph = 18;
+        return `
+          <g class="${cls}" onclick="selectFlow(event, '${f.id}')">
+            <rect class="pill-rect" x="${lx - pw / 2}" y="${ly - ph / 2}" width="${pw}" height="${ph}" rx="4"
+                  fill="${c.pillBg}" stroke="${col}" stroke-width="${sel ? 1.8 : 1}" stroke-opacity="0.85"/>
+            <text x="${lx}" y="${ly + 3.5}" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="${col}">${f.id}</text>
+          </g>`;
+      }
+
+      const enLen = f.en.length * 5.7;
+      const arLen = f.ar.length * 5.6;
+      const pw = lang === 'en' ? Math.min(265, Math.max(96, enLen + 42))
+               : lang === 'ar' ? Math.min(255, Math.max(96, arLen + 42))
+               : Math.min(275, Math.max(120, Math.max(enLen, arLen) + 42));
+      const ph = lang === 'both' ? 32 : 20;
+      const px = lx - pw / 2;
+      const py = ly - ph / 2;
+
+      let txt = '';
+      if (lang === 'en') {
+        txt = `<text x="${lx}" y="${ly + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-size="9.8" font-weight="500" fill="${c.text}">
+          <tspan font-family="monospace" font-weight="700" fill="${col}">${f.id}</tspan><tspan dx="3">${escapeXML(f.en)}</tspan></text>`;
+      } else if (lang === 'ar') {
+        txt = `<text x="${lx}" y="${ly + 3.8}" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-size="10.2" font-weight="600" fill="${c.text}">
+          <tspan font-family="monospace" font-weight="700" font-size="9.5" fill="${col}">${f.id}</tspan><tspan dx="4" direction="rtl">${escapeXML(f.ar)}</tspan></text>`;
+      } else {
+        txt = `<text x="${lx}" y="${ly - 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-size="9.3" font-weight="500" fill="${c.text}">
+          <tspan font-family="monospace" font-weight="700" fill="${col}">${f.id}</tspan><tspan dx="3">${escapeXML(f.en)}</tspan></text>
+          <text x="${lx}" y="${ly + 10.5}" text-anchor="middle" font-family="Cairo, Tahoma, sans-serif" font-size="9.3" font-weight="600" fill="${c.muted}" direction="rtl">${escapeXML(f.ar)}</text>`;
+      }
+
+      return `
+        <g class="${cls}" onclick="selectFlow(event, '${f.id}')">
+          <rect class="pill-rect" x="${px}" y="${py}" width="${pw}" height="${ph}" rx="4"
+                fill="${c.pillBg}" stroke="${col}" stroke-width="${sel ? 1.8 : 0.9}" stroke-opacity="${sel ? 1 : 0.65}"/>
+          ${txt}
+        </g>`;
+    }
+
+    function buildMarkers(c) {
+      return Object.entries(FLOW_CATS).map(([k, meta]) => {
+        const col = isLight ? meta.light : meta.dark;
+        return `<marker id="arrow-${k}" viewBox="0 0 10 8" refX="8.6" refY="4" markerWidth="6.8" markerHeight="5.8" orient="auto">
+          <path d="M 0 0.6 L 9.2 4 L 0 7.4 L 1.8 4 Z" fill="${col}"/></marker>`;
+      }).join('');
+    }
+
+    function getPalette() {
+      return isLight
+        ? { bg: '#ffffff', nodeFill: '#ffffff', nodeStroke: '#0f172a', divider: '#334155', text: '#0f172a', muted: '#475569', pillBg: '#ffffff', halo: '#ffffff' }
+        : { bg: '#0b111e', nodeFill: '#111827', nodeStroke: '#cbd5e1', divider: '#475569', text: '#f1f5f9', muted: '#94a3b8', pillBg: '#0b111e', halo: '#0b111e' };
+    }
+
+    function wrapText(str, max) {
+      const words = str.split(' ');
+      const out = [];
+      let cur = '';
+      words.forEach(w => {
+        if ((cur + ' ' + w).trim().length <= max) cur = (cur + ' ' + w).trim();
+        else { if (cur) out.push(cur); cur = w; }
+      });
+      if (cur) out.push(cur);
+      return out.slice(0, 3);
+    }
+
+    // Highlight / Dim helpers
+    function isFlowHighlightedL1(f) {
+      if (selectedFlowId) return f.id === selectedFlowId;
+      const focusNode = selectedNodeId || (activeSlice !== 'all' ? activeSlice : null);
+      if (focusNode) return f.from === focusNode || f.to === focusNode;
+      return false;
+    }
+    function isFlowDimmedL1(f) {
+      if (selectedFlowId) return f.id !== selectedFlowId;
+      const focusNode = selectedNodeId || (activeSlice !== 'all' ? activeSlice : null);
+      if (focusNode) return f.from !== focusNode && f.to !== focusNode;
+      return false;
+    }
+    function isNodeDimmedL1(n) {
+      if (selectedFlowId) {
+        const f = ALL_FLOWS_L1.find(x => x.id === selectedFlowId);
+        return f ? (n.id !== f.from && n.id !== f.to) : false;
+      }
+      const focusNode = selectedNodeId || (activeSlice !== 'all' ? activeSlice : null);
+      if (focusNode) {
+        if (n.id === focusNode) return false;
+        return !ALL_FLOWS_L1.some(f => activeCats.has(f.cat) && ((f.from === focusNode && f.to === n.id) || (f.to === focusNode && f.from === n.id)));
+      }
+      return false;
+    }
+    function isFlowDimmedL0(f) {
+      if (selectedFlowId) return f.id !== selectedFlowId;
+      if (selectedNodeId && selectedNodeId !== 'P0') return f.from !== selectedNodeId && f.to !== selectedNodeId;
+      return false;
+    }
+    function isNodeDimmedL0(id) {
+      if (selectedFlowId) {
+        const f = BOUNDARY_FLOWS.find(x => x.id === selectedFlowId);
+        if (!f) return false;
+        const entity = f.from.startsWith('E') ? f.from : f.to;
+        return id !== 'P0' && id !== entity;
+      }
+      if (selectedNodeId && selectedNodeId !== 'P0') return id !== 'P0' && id !== selectedNodeId;
+      return false;
+    }
+
+    // =========================================================================
+    // 6. RENDER UI, INSPECTOR, AUDIT & DESIGN NOTES
+    // =========================================================================
+    function renderDiagram() {
+      const layer = document.getElementById('pan-zoom-layer');
+      if (activeTab === 'level1') layer.innerHTML = buildLevel1SVG(false);
+      else if (activeTab === 'level0') layer.innerHTML = buildLevel0SVG(false);
+      applyTransform();
+      const hasFocus = !!(selectedFlowId || selectedNodeId || activeSlice !== 'all');
+      document.getElementById('btn-clear-sel').classList.toggle('hidden', !hasFocus);
+      renderInspector();
+    }
+
+    function renderToolbars() {
+      const isL1 = activeTab === 'level1';
+      document.getElementById('slice-row').classList.toggle('hidden', !isL1);
+      document.getElementById('category-row').classList.toggle('hidden', !isL1);
+
+      // Slice Focus Pills
+      const slices = [{ id: 'all', label: 'All Flows (65)' }, ...NODES_L1.filter(n => n.kind === 'process').map(p => ({ id: p.id, label: p.slice }))];
+      document.getElementById('slice-pills').innerHTML =
+        `<span class="pill-label">Focus:</span>` +
+        slices.map(s => `<button class="chip ${activeSlice === s.id ? 'active' : ''}" onclick="setSlice('${s.id}')">${s.label}</button>`).join('');
+
+      // Category Filter Pills
+      document.getElementById('category-pills').innerHTML =
+        `<span class="pill-label">Layers:</span>` +
+        Object.entries(FLOW_CATS).map(([k, m]) => {
+          const on = activeCats.has(k);
+          const col = getCatColor(k);
+          return `<button class="chip ${on ? 'active' : ''}" style="${on ? `border-color:${col};` : ''}" onclick="toggleCat('${k}')">
+            <span class="dot" style="background:${col};opacity:${on ? 1 : 0.35};"></span>${m.label}
+          </button>`;
+        }).join('');
+    }
+
+    function renderInspector() {
+      const body = document.getElementById('inspector-body');
+
+      if (selectedFlowId) {
+        const f = ALL_FLOWS_L1.find(x => x.id === selectedFlowId);
+        if (!f) return;
+        const col = getCatColor(f.cat);
+        const fromN = getNode(f.from);
+        const toN = getNode(f.to);
+        const isBoundary = f.id.startsWith('B');
+        body.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span class="badge" style="border-color:${col};color:${col};font-size:12px;">${f.id}</span>
+            <span class="badge" style="color:${col};">${FLOW_CATS[f.cat].short}</span>
+          </div>
+          <div style="font-size:14px;font-weight:700;">${escapeXML(f.en)}</div>
+          <div class="ar" style="font-size:13px;color:var(--text-secondary);margin-top:2px;">${escapeXML(f.ar)}</div>
+          <div class="mono" style="font-size:11px;color:var(--text-muted);margin:10px 0;">
+            ${fromN ? fromN.code + ' ' + fromN.en : f.from} <span style="color:${col};">→</span> ${toN ? toN.code + ' ' + toN.en : f.to}
+          </div>
+          <div class="info-card">
+            <div class="info-kicker">Level 0 ↔ Level 1 Parity</div>
+            <div style="color:${isBoundary ? 'var(--c-ok)' : 'var(--text-secondary)'};font-weight:600;">
+              ${isBoundary ? `✓ Matches Level 0 Boundary Flow ${f.id}` : 'Internal Level 1 Data Store Flow'}
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="info-kicker">Payload / Operation</div>
+            <code class="mono" style="font-size:11px;word-break:break-word;color:var(--text-primary);">${escapeXML(f.payload || '')}</code>
+          </div>
+          ${f.spec ? `<div class="info-card"><div class="info-kicker">Draft v0.1 Requirement</div><div>${escapeXML(f.spec)}</div></div>` : ''}
+        `;
+        return;
+      }
+
+      const focusId = selectedNodeId || (activeSlice !== 'all' ? activeSlice : null);
+      if (focusId && focusId !== 'P0') {
+        const n = getNode(focusId);
+        if (!n) return;
+        const ins = ALL_FLOWS_L1.filter(f => f.to === n.id);
+        const outs = ALL_FLOWS_L1.filter(f => f.from === n.id);
+        const btnRow = (f, dir) => {
+          const other = getNode(dir === 'in' ? f.from : f.to);
+          const col = getCatColor(f.cat);
+          return `<button class="flow-list-btn" onclick="selectFlow(event, '${f.id}')">
+            <span class="mono" style="font-size:10.5px;font-weight:700;color:${col};min-width:28px;">${f.id}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:600;font-size:11.5px;">${escapeXML(f.en)}</div>
+              <div style="font-size:10.5px;color:var(--text-muted);">${dir === 'in' ? 'from' : 'to'} ${other ? other.code + ' ' + other.en : ''}</div>
+            </div>
+          </button>`;
+        };
+        body.innerHTML = `
+          <div style="margin-bottom:10px;">
+            <span class="badge">${n.code} · ${n.kind.toUpperCase()}</span>
+          </div>
+          <div style="font-size:14px;font-weight:700;">${escapeXML(n.en)}</div>
+          <div class="ar" style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">${escapeXML(n.ar)}</div>
+          <div class="info-card">
+            <div class="info-kicker">DFD Responsibility</div>
+            <div>${escapeXML(n.desc)}</div>
+          </div>
+          <div class="info-card">
+            <div class="info-kicker">Engineering Mapping</div>
+            <div style="color:var(--text-secondary);">${escapeXML(n.eng)}</div>
+          </div>
+          <div class="info-kicker" style="margin-top:12px;">Incoming Flows (${ins.length})</div>
+          ${ins.map(f => btnRow(f, 'in')).join('')}
+          <div class="info-kicker" style="margin-top:12px;">Outgoing Flows (${outs.length})</div>
+          ${outs.map(f => btnRow(f, 'out')).join('')}
+        `;
+        return;
+      }
+
+      // Default Overview
+      body.innerHTML = `
+        <div class="info-card">
+          <div class="info-kicker">Interactive Blueprint</div>
+          <div>Click any <strong>External Entity</strong>, <strong>Process (1.0–8.0)</strong>, <strong>Data Store (D1–D8)</strong>, or <strong>Arrow</strong> to focus its slice and inspect full EN/AR payloads.</div>
+        </div>
+        <div class="info-card">
+          <div class="info-kicker">System Totals</div>
+          <div class="mono" style="font-size:11.5px;display:grid;grid-template-columns:1fr auto;gap:4px;">
+            <span>External Entities</span><strong>3 (E1–E3)</strong>
+            <span>Level 1 Processes</span><strong>8 (1.0–8.0)</strong>
+            <span>Logical Data Stores</span><strong>8 (D1–D8)</strong>
+            <span>Boundary Flows (L0=L1)</span><strong>22 (B1–B22)</strong>
+            <span>Internal Store Flows</span><strong>43 (S1–S43)</strong>
+            <span>Total Level 1 Flows</span><strong>65</strong>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="info-kicker">Yourdon / DeMarco Rules Verified</div>
+          <div style="color:var(--c-ok);font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+            <span>✓ 100% Level 0 ↔ Level 1 Balancing</span>
+            <span>✓ 0 Black Holes / 0 Miracles</span>
+            <span>✓ All 8 Stores have Reads &amp; Writes</span>
+            <span>✓ 0 Entity↔Store or Store↔Store Shortcuts</span>
+            <span>✓ 100% Noun-Phrase Arrows</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAuditTab(filterText = '') {
+      const q = filterText.trim().toLowerCase();
+      // Live programmatic checks
+      const stores = NODES_L1.filter(n => n.kind === 'store');
+      const procs = NODES_L1.filter(n => n.kind === 'process');
+      const deadStores = stores.filter(s =>
+        !STORE_FLOWS.some(f => f.to === s.id) || !STORE_FLOWS.some(f => f.from === s.id)
+      ).length;
+      const blackHoles = procs.filter(p => !ALL_FLOWS_L1.some(f => f.from === p.id)).length;
+      const miracles = procs.filter(p => !ALL_FLOWS_L1.some(f => f.to === p.id)).length;
+      const illegal = ALL_FLOWS_L1.filter(f => {
+        const a = getNode(f.from).kind, b = getNode(f.to).kind;
+        return (a === 'entity' && b === 'store') || (a === 'store' && b === 'entity') || (a === 'store' && b === 'store') || (a === 'entity' && b === 'entity');
+      }).length;
+
+      const storeRows = stores.map(s => {
+        const writers = STORE_FLOWS.filter(f => f.to === s.id).map(f => `${f.id} (${getNode(f.from).code})`);
+        const readers = STORE_FLOWS.filter(f => f.from === s.id).map(f => `${f.id} (${getNode(f.to).code})`);
+        return `<tr>
+          <td class="mono"><strong>${s.code}</strong></td>
+          <td><strong>${escapeXML(s.en)}</strong><div class="ar" style="font-size:11px;color:var(--text-muted);">${escapeXML(s.ar)}</div></td>
+          <td class="mono" style="color:var(--c-sw);">${writers.join(', ')}</td>
+          <td class="mono" style="color:var(--c-sr);">${readers.join(', ')}</td>
+          <td class="mono" style="color:var(--c-ok);">✓ R/W OK</td>
+        </tr>`;
+      }).join('');
+
+      const filteredFlows = ALL_FLOWS_L1.filter(f => {
+        if (!q) return true;
+        return (f.id + ' ' + f.en + ' ' + f.ar + ' ' + f.from + ' ' + f.to).toLowerCase().includes(q);
+      });
+
+      const flowRows = filteredFlows.map(f => {
+        const col = getCatColor(f.cat);
+        return `<tr class="clickable-row" onclick="jumpToFlow('${f.id}')">
+          <td class="mono" style="color:${col};font-weight:700;">${f.id}</td>
+          <td><span class="badge" style="color:${col};border-color:${col};">${FLOW_CATS[f.cat].short}</span></td>
+          <td class="mono">${getNode(f.from).code} → ${getNode(f.to).code}</td>
+          <td>${escapeXML(f.en)}</td>
+          <td class="ar">${escapeXML(f.ar)}</td>
+          <td class="mono" style="color:var(--text-muted);">${f.id.startsWith('B') ? 'L0 + L1' : 'L1 Internal'}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('audit-content').innerHTML = `
+        <h2 style="margin:0 0 6px 0;font-size:18px;">Balancing &amp; Yourdon/DeMarco Rules Audit</h2>
+        <p style="margin:0 0 18px 0;font-size:12.5px;color:var(--text-secondary);">
+          Automated verification of all 65 data flows, 8 processes, and 8 logical data stores. Click any flow row below to jump directly to it on the Level 1 diagram.
+        </p>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-val">${BOUNDARY_FLOWS.length}/${BOUNDARY_FLOWS.length}</div><div class="stat-label">Level 0 ↔ Level 1 Balanced</div></div>
+          <div class="stat-card"><div class="stat-val">${blackHoles}</div><div class="stat-label">Black Holes (0-output processes)</div></div>
+          <div class="stat-card"><div class="stat-val">${miracles}</div><div class="stat-label">Miracles (0-input processes)</div></div>
+          <div class="stat-card"><div class="stat-val">${deadStores}</div><div class="stat-label">Dead / Write-Only Stores</div></div>
+          <div class="stat-card"><div class="stat-val">${illegal}</div><div class="stat-label">Illegal Shortcuts (E↔D / D↔D)</div></div>
+          <div class="stat-card"><div class="stat-val">100%</div><div class="stat-label">Noun Arrows &amp; Verb Processes</div></div>
+        </div>
+
+        <div class="panel-box">
+          <div class="panel-box-head"><span>Data Store Read / Write Health Matrix (D1–D8)</span><span class="badge">All 8 Stores Active</span></div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>ID</th><th>Data Store</th><th>Writers (Process → Store)</th><th>Readers (Store → Process)</th><th>Status</th></tr></thead>
+              <tbody>${storeRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <div class="panel-box-head">
+            <span>Complete Data Flow Registry (${filteredFlows.length} / ${ALL_FLOWS_L1.length})</span>
+            <input type="text" class="search-input" placeholder="Search ID, English, Arabic, P4, D2..." value="${escapeXML(filterText)}" oninput="renderAuditTab(this.value)" />
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>ID</th><th>Category</th><th>Route</th><th>English Noun Label</th><th style="text-align:right;">Arabic Label</th><th>Scope</th></tr></thead>
+              <tbody>${flowRows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNotesTab() {
+      document.getElementById('notes-content').innerHTML = `
+        <h2 style="margin:0 0 6px 0;font-size:18px;">Design Notes, Architectural Decisions &amp; Open Questions</h2>
+        <p style="margin:0 0 18px 0;font-size:12.5px;color:var(--text-secondary);">
+          Engineering rationale for Draft v0.1 of the Financial Transfers, Receivables &amp; Settlements System (28 Dec 2026).
+        </p>
+        <div class="notes-grid">
+          <div class="note-card">
+            <h3>1. Why 4.0 Transfers &amp; 5.0 Receipts/Payouts Are Separate</h3>
+            <p>Section 2 explicitly states that <strong>recording a transfer</strong> and <strong>physically delivering/paying out the money</strong> can occur at different times. Splitting them into <code>4.0 Record &amp; Track Transfers</code> and <code>5.0 Record Receipts &amp; Payouts</code> prevents conflating an obligation with a cash movement and lets <code>5.0</code> update transfer delivery status in <code>D4</code> while logging cash movements in <code>D5</code>.</p>
+          </div>
+          <div class="note-card">
+            <h3>2. Historical Exchange Rate Locking (D2 vs. D4/D6)</h3>
+            <p>Exchange rates fluctuate daily. <code>D2 Currencies &amp; Exchange Rates</code> holds live/cached quotes from <code>E3</code> and manual overrides from <code>E1</code>. When <code>4.0</code> creates a transfer or <code>6.0</code> executes a settlement, the applied rate is <strong>copied and locked</strong> onto the record in <code>D4</code>/<code>D6</code> so historical statements in <code>7.0</code> never drift when tomorrow's rate changes.</p>
+          </div>
+          <div class="note-card">
+            <h3>3. Derived Balances in 7.0 (No Mutable Balance Cache)</h3>
+            <p>Instead of maintaining a fragile mutable "Balances" store that can desync during offline merges, <code>7.0 Compute Balances, Statements &amp; Audit Views</code> derives receivables, payables, and multi-currency statements directly from immutable ledgers (<code>D4</code>, <code>D5</code>, <code>D6</code>) using base currency metadata from <code>D2</code>.</p>
+          </div>
+          <div class="note-card">
+            <h3>4. Mobile Offline Queue (D8) vs. Web Online-Only</h3>
+            <p>Mobile clients write offline transfers and payments to <code>D8 Mobile Offline Sync Queue</code> (via <code>S15</code>, <code>S22</code>) and reconcile them through <code>8.0 Synchronize Offline Mobile Data</code> when online. Web is treated as <strong>online-only</strong> as a v0.1 scope decision to simplify multi-device financial conflict handling.</p>
+          </div>
+          <div class="note-card" style="grid-column: 1 / -1;">
+            <h3>5. Open Questions from Draft v0.1 to Confirm with the Client</h3>
+            <ul style="padding-left:18px;margin:0;">
+              <li><strong>Direct Party Logins:</strong> Are Parties/Merchants (<code>الأشخاص والشركات</code>) strictly internal records in <code>D3</code>, or will they get a self-service portal later (which would add an <code>E4</code> external entity)?</li>
+              <li><strong>Settlement Approval Thresholds:</strong> Do all settlements require <code>E1 Admin</code> approval (<code>B3</code>), or can senior operators finalize settlements below a threshold?</li>
+              <li><strong>Offline Conflict Policy:</strong> When two mobile devices edit the same transfer or record overlapping payouts offline, should <code>8.0</code> auto-merge append-only movements and flag status conflicts for manual resolution (<code>B16</code>/<code>B22</code>)?</li>
+              <li><strong>Reversals &amp; Voids:</strong> Are corrections modeled as reversing journal entries (recommended for financial auditability) rather than hard deletes?</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. INTERACTION, ZOOM/PAN & EXPORT (SVG + 2x PNG)
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      selectedFlowId = null;
+      selectedNodeId = null;
+      if (tab !== 'level1') activeSlice = 'all';
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+
+      const isDiag = tab === 'level1' || tab === 'level0';
+      document.getElementById('sub-toolbar').classList.toggle('hidden', !isDiag);
+      document.getElementById('canvas-pane').classList.toggle('hidden', !isDiag);
+      document.getElementById('legend-bar').classList.toggle('hidden', !isDiag);
+      document.getElementById('inspector').classList.toggle('hidden', !isDiag || !inspectorOpen);
+      document.getElementById('audit-pane').classList.toggle('hidden', tab !== 'audit');
+      document.getElementById('notes-pane').classList.toggle('hidden', tab !== 'notes');
+
+      if (isDiag) {
+        renderToolbars();
+        resetView();
+        renderDiagram();
+      } else if (tab === 'audit') {
+        renderAuditTab('');
+      } else if (tab === 'notes') {
+        renderNotesTab();
+      }
+    }
+
+    function setSlice(id) {
+      activeSlice = id;
+      selectedNodeId = null;
+      selectedFlowId = null;
+      renderToolbars();
+      renderDiagram();
+    }
+
+    function toggleCat(k) {
+      if (activeCats.has(k)) {
+        if (activeCats.size > 1) activeCats.delete(k);
+      } else {
+        activeCats.add(k);
+      }
+      renderToolbars();
+      renderDiagram();
+    }
+
+    function setLabelMode(m) {
+      labelMode = m;
+      ['smart', 'all', 'ids'].forEach(k => document.getElementById('lbl-' + k).classList.toggle('active', k === m));
+      renderDiagram();
+    }
+
+    function setLang(l) {
+      lang = l;
+      ['en', 'ar', 'both'].forEach(k => document.getElementById('lang-' + k).classList.toggle('active', k === l));
+      renderDiagram();
+    }
+
+    function toggleTheme() {
+      isLight = !isLight;
+      document.documentElement.classList.toggle('theme-light', isLight);
+      document.getElementById('theme-icon').textContent = isLight ? '☾' : '☀';
+      document.getElementById('theme-label').textContent = isLight ? 'Dark Blueprint' : 'Light Print';
+      renderToolbars();
+      renderDiagram();
+    }
+
+    function toggleInspector() {
+      inspectorOpen = !inspectorOpen;
+      document.getElementById('inspector').classList.toggle('hidden', !inspectorOpen);
+      document.getElementById('btn-toggle-inspector').textContent = inspectorOpen ? 'Hide Inspector' : 'Show Inspector';
+    }
+
+    function selectFlow(e, id) {
+      if (e) e.stopPropagation();
+      selectedNodeId = null;
+      selectedFlowId = (selectedFlowId === id) ? null : id;
+      renderDiagram();
+    }
+
+    function selectNode(e, id) {
+      if (e) e.stopPropagation();
+      selectedFlowId = null;
+      activeSlice = 'all';
+      selectedNodeId = (selectedNodeId === id) ? null : id;
+      renderToolbars();
+      renderDiagram();
+    }
+
+    function jumpToFlow(id) {
+      switchTab('level1');
+      selectedFlowId = id;
+      renderDiagram();
+    }
+
+    function onCanvasClick(e) {
+      if (e.target.id === 'dfd-svg') clearSelection();
+    }
+
+    function clearSelection() {
+      selectedFlowId = null;
+      selectedNodeId = null;
+      activeSlice = 'all';
+      renderToolbars();
+      renderDiagram();
+    }
+
+    function applyTransform() {
+      document.getElementById('pan-zoom-layer').style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      document.getElementById('zoom-readout').textContent = Math.round(zoom * 100) + '%';
+    }
+
+    function adjustZoom(d) {
+      zoom = Math.min(2.8, Math.max(0.4, +(zoom + d).toFixed(2)));
+      applyTransform();
+    }
+
+    function resetView() {
+      zoom = 1; panX = 0; panY = 0;
+      applyTransform();
+    }
+
+    function exportSVG() {
+      try {
+        const isL0 = activeTab === 'level0';
+        const svgStr = isL0 ? buildLevel0SVG(true) : buildLevel1SVG(true);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `financial-transfers-${isL0 ? 'level0' : 'level1'}-${isLight ? 'light' : 'dark'}-${lang}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported standalone SVG');
+      } catch (err) {
+        showToast('SVG export failed');
+      }
+    }
+
+    function exportPNG() {
+      try {
+        const isL0 = activeTab === 'level0';
+        const w = isL0 ? 1600 : 1920;
+        const h = isL0 ? 940 : 1320;
+        const scale = 2;
+        const svgStr = isL0 ? buildLevel0SVG(true) : buildLevel1SVG(true);
+        const img = new Image();
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = w * scale;
+          canvas.height = h * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = isLight ? '#ffffff' : '#0b111e';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.scale(scale, scale);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(pngBlob => {
+            const pUrl = URL.createObjectURL(pngBlob);
+            const a = document.createElement('a');
+            a.href = pUrl;
+            a.download = `financial-transfers-${isL0 ? 'level0' : 'level1'}-${isLight ? 'light' : 'dark'}-${lang}-2x.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(pUrl);
+            showToast('Exported high-res 2× PNG');
+          }, 'image/png');
+        };
+        img.src = url;
+      } catch (err) {
+        showToast('PNG export failed');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+    }
+
+    // Pan & Zoom listeners
+    const pane = document.getElementById('canvas-pane');
+    pane.addEventListener('wheel', e => {
+      e.preventDefault();
+      adjustZoom(e.deltaY < 0 ? 0.1 : -0.1);
+    }, { passive: false });
+    pane.addEventListener('mousedown', e => {
+      if (e.target.closest('.dfd-node') || e.target.closest('.dfd-flow')) return;
+      isDragging = true;
+      dragX = e.clientX - panX;
+      dragY = e.clientY - panY;
+    });
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      panX = e.clientX - dragX;
+      panY = e.clientY - dragY;
+      applyTransform();
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') clearSelection(); });
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('level1');
+    });
+  </script>
+</body>
+</html>

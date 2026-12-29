@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financial Transfers System — Database Design &amp; Crow's Foot ERD Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-ar: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      /* Dark Blueprint Theme (Default) */
+      --bg-app: #0b1020;
+      --bg-panel: #111827;
+      --bg-elevated: #182235;
+      --bg-canvas: #0b1020;
+      --grid-minor: rgba(148, 163, 184, 0.05);
+      --grid-major: rgba(148, 163, 184, 0.11);
+      --border: #233044;
+      --border-strong: #374a67;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --card-bg: #111827;
+      --card-border: #2b3a52;
+      --row-hover: rgba(148, 163, 184, 0.08);
+      --pill-bg: #0b1020;
+      --halo: #0b1020;
+
+      /* Cluster Colors */
+      --c-rbac: #6366f1;
+      --c-parties: #10b981;
+      --c-transfers: #f59e0b;
+      --c-settlements: #a855f7;
+      --c-sync: #f43f5e;
+      --c-rel: #64748b;
+      --c-rel-active: #38bdf8;
+    }
+
+    html.theme-light {
+      --bg-app: #f8fafc;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --bg-canvas: #ffffff;
+      --grid-minor: rgba(15, 23, 42, 0.04);
+      --grid-major: rgba(15, 23, 42, 0.08);
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --card-bg: #ffffff;
+      --card-border: #cbd5e1;
+      --row-hover: rgba(15, 23, 42, 0.04);
+      --pill-bg: #ffffff;
+      --halo: #ffffff;
+
+      --c-rbac: #4f46e5;
+      --c-parties: #059669;
+      --c-transfers: #d97706;
+      --c-settlements: #7c3aed;
+      --c-sync: #e11d48;
+      --c-rel: #64748b;
+      --c-rel-active: #0284c7;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .font-mono-code { font-family: var(--font-mono); }
+    .font-ar { font-family: var(--font-ar); }
+
+    .blueprint-grid {
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+
+    /* SVG Interactive Transitions */
+    .erd-table { cursor: pointer; transition: opacity 0.16s ease; }
+    .erd-table.is-dimmed { opacity: 0.22; }
+    .erd-table:hover .tbl-frame,
+    .erd-table.is-selected .tbl-frame { stroke-width: 2.5 !important; }
+
+    .erd-rel { cursor: pointer; transition: opacity 0.16s ease; }
+    .erd-rel.is-dimmed { opacity: 0.1; }
+    .erd-rel.is-dimmed:hover { opacity: 0.7; }
+    .erd-rel:hover .rel-path,
+    .erd-rel.is-selected .rel-path { stroke-width: 2.6 !important; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    /* SQL Syntax Highlighting */
+    .sql-kw { color: #38bdf8; font-weight: 600; }
+    .sql-type { color: #a78bfa; }
+    .sql-str { color: #34d399; }
+    .sql-cm { color: #64748b; font-style: italic; }
+    html.theme-light .sql-kw { color: #0369a1; }
+    html.theme-light .sql-type { color: #6d28d9; }
+    html.theme-light .sql-str { color: #047857; }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+  <!-- TOP HEADER -->
+  <header class="shrink-0 border-b px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+          style="background: var(--bg-panel); border-color: var(--border);">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0"
+           style="border-color: var(--border-strong); background: var(--bg-elevated); color: var(--c-rbac);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="5" rx="1"></rect>
+          <rect x="3" y="15" width="7" height="5" rx="1"></rect>
+          <rect x="14" y="15" width="7" height="5" rx="1"></rect>
+          <path d="M12 9v3M6.5 15v-3h11v3"></path>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">
+            Financial Transfers, Receivables &amp; Settlements — ERD Studio
+          </h1>
+          <span class="font-mono-code text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0"
+                style="border-color: var(--border-strong); color: var(--text-secondary);">PostgreSQL 16+ · Draft v0.1</span>
+        </div>
+        <p class="text-[11px] font-ar truncate" style="color: var(--text-muted);" dir="rtl">
+          نظام إدارة الحوالات والذمم والتسويات المالية — 17 Normalized Tables + 1 Derived View
+        </p>
+      </div>
+    </div>
+
+    <!-- 4 Navigation Tabs -->
+    <nav class="flex items-center p-1 rounded-lg border flex-wrap gap-0.5"
+         style="background: var(--bg-app); border-color: var(--border);" role="tablist">
+      <button id="tab-erd" onclick="switchTab('erd')" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap">
+        Interactive ERD (17 Tables)
+      </button>
+      <button id="tab-ddl" onclick="switchTab('ddl')" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap">
+        PostgreSQL 16+ DDL
+      </button>
+      <button id="tab-traps" onclick="switchTab('traps')" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap">
+        6 Financial Traps Solved
+      </button>
+      <button id="tab-mapping" onclick="switchTab('mapping')" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap">
+        DFD → ERD Mapping
+      </button>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <div class="flex items-center rounded-md border overflow-hidden" style="border-color: var(--border); background: var(--bg-app);">
+        <button id="lang-en" onclick="setLang('en')" class="px-2 py-1 text-[11px] font-semibold cursor-pointer">EN</button>
+        <button id="lang-ar" onclick="setLang('ar')" class="px-2 py-1 text-[11px] font-ar font-semibold border-x cursor-pointer" style="border-color: var(--border);">AR</button>
+        <button id="lang-both" onclick="setLang('both')" class="px-2 py-1 text-[11px] font-semibold cursor-pointer">EN+AR</button>
+      </div>
+      <button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-md border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              style="border-color: var(--border); background: var(--bg-elevated); color: var(--text-primary);">
+        <span id="theme-icon">☀</span>
+        <span id="theme-label">Light Print</span>
+      </button>
+      <button onclick="exportSVG()" class="px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer"
+              style="border-color: var(--border); background: var(--bg-elevated); color: var(--text-primary);">
+        Export SVG
+      </button>
+      <button onclick="downloadSQL()" class="px-2.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer hover:opacity-90"
+              style="background: #38bdf8; color: #082f49;">
+        Export .SQL
+      </button>
+    </div>
+  </header>
+
+  <!-- ERD FILTER & CONTROLS BAR (Visible on Tab 1) -->
+  <div id="erd-toolbar" class="shrink-0 border-b px-4 py-2 flex flex-col gap-2"
+       style="background: var(--bg-panel); border-color: var(--border);">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Cluster Focus Pills -->
+      <div id="cluster-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+
+      <!-- Zoom + Compact Controls -->
+      <div class="flex items-center gap-2 ml-auto flex-wrap">
+        <button id="btn-compact" onclick="toggleCompact()"
+                class="px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer"
+                style="border-color: var(--border); background: var(--bg-elevated); color: var(--text-primary);">
+          Columns: Full
+        </button>
+        <div class="flex items-center rounded-md border overflow-hidden" style="border-color: var(--border); background: var(--bg-app);">
+          <button onclick="adjustZoom(-0.12)" class="px-2 py-1 text-xs font-mono-code cursor-pointer">−</button>
+          <span id="zoom-readout" class="px-2 py-1 text-[11px] font-mono-code border-x min-w-[46px] text-center"
+                style="border-color: var(--border); color: var(--text-secondary);">100%</span>
+          <button onclick="adjustZoom(0.12)" class="px-2 py-1 text-xs font-mono-code cursor-pointer">+</button>
+          <button onclick="resetView()" class="px-2 py-1 text-[11px] border-l cursor-pointer"
+                  style="border-color: var(--border); color: var(--text-secondary);">Fit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relationship Declutter Toggles -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-mono-code text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Relationships:</span>
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border cursor-pointer"
+               style="border-color: var(--border); background: var(--bg-app);">
+          <input type="checkbox" id="chk-core" checked onchange="toggleRelLayer('core', this.checked)" class="accent-sky-400" />
+          <span>Core Domain FKs</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border cursor-pointer"
+               style="border-color: var(--border); background: var(--bg-app);">
+          <input type="checkbox" id="chk-user" onchange="toggleRelLayer('user', this.checked)" class="accent-indigo-400" />
+          <span>Show Audit / User FKs</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border cursor-pointer"
+               style="border-color: var(--border); background: var(--bg-app);">
+          <input type="checkbox" id="chk-sync" onchange="toggleRelLayer('sync', this.checked)" class="accent-rose-400" />
+          <span>Show Sync Device FKs</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-3 font-mono-code text-[10px]" style="color: var(--text-muted);">
+        <span>|| Mandatory 1</span>
+        <span>o| Optional 1</span>
+        <span>|&lt; Mandatory Many</span>
+        <span>o&lt; Optional Many</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <!-- TAB 1: INTERACTIVE ERD CANVAS -->
+    <div id="pane-erd" class="flex-1 relative overflow-hidden blueprint-grid select-none cursor-grab active:cursor-grabbing">
+      <div id="pan-zoom-layer" class="w-full h-full flex items-center justify-center origin-center"></div>
+      <div class="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded border text-[11px]"
+           style="background: var(--bg-panel); border-color: var(--border); color: var(--text-muted); opacity: 0.92;">
+        Click any table or relationship line to inspect · Scroll to zoom · Drag to pan · <span class="font-mono-code">Esc</span> to clear
+      </div>
+      <button id="btn-clear-focus" onclick="clearSelection()"
+              class="hidden absolute top-3 right-3 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer"
+              style="background: var(--bg-panel); border-color: var(--border-strong); color: var(--text-primary);">
+        ✕ Clear Selection
+      </button>
+    </div>
+
+    <!-- TAB 2: POSTGRESQL 16+ DDL -->
+    <div id="pane-ddl" class="hidden flex-1 overflow-y-auto p-4 sm:p-6" style="background: var(--bg-app);">
+      <div class="max-w-5xl mx-auto space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+          <div>
+            <h2 class="text-lg font-bold">PostgreSQL 16+ Production DDL Script</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);">
+              Includes custom ENUMs, 17 normalized tables, CHECK &amp; exclusive-arc constraints, partial unique base-currency index, composite statement indexes, and <code>v_party_balances</code> view.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="copySQL()" class="px-3 py-1.5 rounded-md border text-xs font-medium cursor-pointer"
+                    style="border-color: var(--border); background: var(--bg-elevated); color: var(--text-primary);">
+              Copy SQL
+            </button>
+            <button onclick="downloadSQL()" class="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer"
+                    style="background: #38bdf8; color: #082f49;">
+              Download .sql
+            </button>
+          </div>
+        </div>
+
+        <!-- Section Jump Links -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="font-mono-code text-[10px] uppercase mr-1" style="color: var(--text-muted);">Jump to:</span>
+          <a href="#sql-enums" class="px-2.5 py-1 rounded-full border hover:opacity-80" style="border-color: var(--border); background: var(--bg-panel);">1. Enums</a>
+          <a href="#sql-rbac" class="px-2.5 py-1 rounded-full border hover:opacity-80" style="border-color: var(--border); background: var(--bg-panel);">2. Identity &amp; RBAC</a>
+          <a href="#sql-parties" class="px-2.5 py-1 rounded-full border hover:opacity-80" style="border-color: var(--border); background: var(--bg-panel);">3. Parties &amp; FX</a>
+          <a href="#sql-transfers" class="px-2.5 py-1 rounded-full border hover:opacity-80" style="border-color: var(--border); background: var(--bg-panel);">4. Transfers &amp; Cash</a>
+          <a href="#sql-settlements" class="px-2.5 py-1 rounded-full border hover:opacity-80" style="border-color: var(--border); background: var(--bg-panel);">5. Settlements &amp; Ledger</a>
+          <a href="#sql-sync" class="px-2.5 py-1 rounded-full border hover:opacity-80" style="border-color: var(--border); background: var(--bg-panel);">6. Sync &amp; Audit</a>
+          <a href="#sql-views" class="px-2.5 py-1 rounded-full border hover:opacity-80" style="border-color: var(--border); background: var(--bg-panel);">7. Indexes &amp; View</a>
+        </div>
+
+        <div id="ddl-blocks" class="space-y-4"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: 6 FINANCIAL TRAPS SOLVED -->
+    <div id="pane-traps" class="hidden flex-1 overflow-y-auto p-4 sm:p-6" style="background: var(--bg-app);">
+      <div class="max-w-5xl mx-auto space-y-5">
+        <div class="pb-3 border-b" style="border-color: var(--border);">
+          <h2 class="text-lg font-bold">6 Financial Database Design Traps Solved</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);">
+            How this PostgreSQL schema protects financial accuracy, auditability, multi-currency history, and offline mobile sync.
+          </p>
+        </div>
+        <div id="traps-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: DFD -> ERD MAPPING -->
+    <div id="pane-mapping" class="hidden flex-1 overflow-y-auto p-4 sm:p-6" style="background: var(--bg-app);">
+      <div class="max-w-6xl mx-auto space-y-5">
+        <div class="pb-3 border-b" style="border-color: var(--border);">
+          <h2 class="text-lg font-bold">Level 1 DFD Stores → Normalized PostgreSQL Tables Mapping</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);">
+            Explains why 8 logical DFD Data Stores (<code>D1–D8</code>) normalize into 17 relational tables + 1 derived view without duplicating data or breaking 3NF.
+          </p>
+        </div>
+        <div class="rounded-xl border overflow-hidden" style="background: var(--bg-panel); border-color: var(--border);">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="border-b" style="border-color: var(--border); background: var(--bg-elevated); color: var(--text-muted);">
+                  <th class="px-4 py-3 font-semibold">DFD Store</th>
+                  <th class="px-4 py-3 font-semibold">Normalized ERD Table(s)</th>
+                  <th class="px-4 py-3 font-semibold">Why It Splits / Normalization Rationale</th>
+                </tr>
+              </thead>
+              <tbody id="mapping-body" class="divide-y" style="border-color: var(--border);"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT INSPECTOR PANEL (Tab 1) -->
+    <aside id="inspector-panel" class="w-80 xl:w-[360px] shrink-0 border-l flex flex-col overflow-hidden"
+           style="background: var(--bg-panel); border-color: var(--border);">
+      <div class="px-4 py-2.5 border-b flex items-center justify-between shrink-0" style="border-color: var(--border);">
+        <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Schema Inspector</span>
+        <button onclick="toggleInspector()" class="text-[11px] font-mono-code px-1.5 py-0.5 rounded border cursor-pointer"
+                style="border-color: var(--border); color: var(--text-muted);">Hide</button>
+      </div>
+      <div id="inspector-body" class="flex-1 overflow-y-auto p-4 text-xs space-y-4"></div>
+    </aside>
+
+    <button id="btn-show-inspector" onclick="toggleInspector()"
+            class="hidden absolute bottom-4 right-4 px-3 py-1.5 rounded-md border text-xs font-medium cursor-pointer z-20"
+            style="background: var(--bg-panel); border-color: var(--border-strong); color: var(--text-primary);">
+      Schema Inspector
+    </button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg border text-xs font-medium pointer-events-none opacity-0 transition-opacity duration-200 z-50"
+       style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CLUSTER DEFINITIONS & 17 TABLES + 1 VIEW SCHEMA
+    // =========================================================================
+    const CLUSTERS = {
+      rbac:        { name: 'Identity & RBAC',        count: '5',      dark: '#6366f1', light: '#4f46e5' },
+      parties:     { name: 'Parties & FX',           count: '3',      dark: '#10b981', light: '#059669' },
+      transfers:   { name: 'Transfers & Cash',       count: '3',      dark: '#f59e0b', light: '#d97706' },
+      settlements: { name: 'Settlements & Ledger',   count: '3+View', dark: '#a855f7', light: '#7c3aed' },
+      sync:        { name: 'Sync & Audit',           count: '3',      dark: '#f43f5e', light: '#e11d48' },
+    };
+
+    const TABLES = [
+      // CLUSTER 1: IDENTITY & RBAC (Top Row, y=50)
+      {
+        id: 'users', cluster: 'rbac', x: 50, y: 50, w: 280,
+        en: 'users', ar: 'المستخدمون',
+        purpose: 'System operators, admins, and managers who authenticate and perform audited actions.',
+        checks: [],
+        indexes: ['uq_users_username (username)', 'uq_users_email (email)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'full_name', t: 'VARCHAR(150)', nn: true },
+          { n: 'username', t: 'VARCHAR(80)', uk: true, nn: true },
+          { n: 'email', t: 'VARCHAR(150)', uk: true },
+          { n: 'password_hash', t: 'TEXT', nn: true },
+          { n: 'is_active', t: 'BOOLEAN', nn: true },
+          { n: 'created_at', t: 'TIMESTAMPTZ', nn: true },
+          { n: 'updated_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+      {
+        id: 'user_roles', cluster: 'rbac', x: 400, y: 50, w: 260,
+        en: 'user_roles', ar: 'أدوار المستخدمين',
+        purpose: 'Associative junction table resolving M:N between users and roles.',
+        checks: [],
+        indexes: ['PRIMARY KEY (user_id, role_id)'],
+        cols: [
+          { n: 'user_id', t: 'UUID', pk: true, fk: 'users', nn: true },
+          { n: 'role_id', t: 'UUID', pk: true, fk: 'roles', nn: true },
+          { n: 'assigned_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+      {
+        id: 'roles', cluster: 'rbac', x: 730, y: 50, w: 250,
+        en: 'roles', ar: 'الأدوار',
+        purpose: 'Named RBAC roles (e.g., ADMIN, MANAGER, OPERATOR).',
+        checks: [],
+        indexes: ['uq_roles_code (code)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'code', t: 'VARCHAR(50)', uk: true, nn: true },
+          { n: 'name', t: 'VARCHAR(100)', nn: true },
+          { n: 'description', t: 'TEXT' },
+        ]
+      },
+      {
+        id: 'role_permissions', cluster: 'rbac', x: 1050, y: 50, w: 270,
+        en: 'role_permissions', ar: 'صلاحيات الأدوار',
+        purpose: 'Associative junction table resolving M:N between roles and permissions.',
+        checks: [],
+        indexes: ['PRIMARY KEY (role_id, permission_id)'],
+        cols: [
+          { n: 'role_id', t: 'UUID', pk: true, fk: 'roles', nn: true },
+          { n: 'permission_id', t: 'UUID', pk: true, fk: 'permissions', nn: true },
+        ]
+      },
+      {
+        id: 'permissions', cluster: 'rbac', x: 1390, y: 50, w: 260,
+        en: 'permissions', ar: 'الصلاحيات',
+        purpose: 'Fine-grained capability codes grouped by module (e.g., transfers.create, settlements.approve).',
+        checks: [],
+        indexes: ['uq_permissions_code (code)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'code', t: 'VARCHAR(80)', uk: true, nn: true },
+          { n: 'module', t: 'VARCHAR(50)', nn: true },
+          { n: 'description', t: 'TEXT' },
+        ]
+      },
+
+      // CLUSTER 2: PARTIES & MULTI-CURRENCY (Left Column)
+      {
+        id: 'parties', cluster: 'parties', x: 50, y: 400, w: 320,
+        en: 'parties', ar: 'الأطراف — أشخاص وشركات',
+        purpose: 'Unified directory of individuals, companies, and merchants transacting with the system.',
+        checks: [],
+        indexes: ['idx_parties_type_active (party_type, is_active)', 'uq_parties_client_mutation (client_mutation_id)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'party_type', t: 'party_type_enum', nn: true },
+          { n: 'full_name', t: 'VARCHAR(180)', nn: true },
+          { n: 'phone', t: 'VARCHAR(40)' },
+          { n: 'national_or_reg_no', t: 'VARCHAR(60)' },
+          { n: 'address', t: 'TEXT' },
+          { n: 'is_active', t: 'BOOLEAN', nn: true },
+          { n: 'created_by', t: 'UUID', fk: 'users' },
+          { n: 'origin_device_id', t: 'UUID', fk: 'sync_devices' },
+          { n: 'client_mutation_id', t: 'UUID', uk: true },
+          { n: 'version', t: 'INT', nn: true },
+          { n: 'created_at', t: 'TIMESTAMPTZ', nn: true },
+          { n: 'updated_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+      {
+        id: 'currencies', cluster: 'parties', x: 50, y: 920, w: 290,
+        en: 'currencies', ar: 'العملات',
+        purpose: 'Supported ISO 4217 currencies with a partial unique index guaranteeing exactly one base currency.',
+        checks: ['CHECK (decimal_places BETWEEN 0 AND 4)'],
+        indexes: ['uq_single_base_currency (is_base) WHERE is_base = TRUE'],
+        cols: [
+          { n: 'code', t: 'CHAR(3)', pk: true, nn: true },
+          { n: 'name', t: 'VARCHAR(80)', nn: true },
+          { n: 'symbol', t: 'VARCHAR(10)', nn: true },
+          { n: 'decimal_places', t: 'SMALLINT', nn: true },
+          { n: 'is_base', t: 'BOOLEAN', nn: true },
+          { n: 'is_active', t: 'BOOLEAN', nn: true },
+        ]
+      },
+      {
+        id: 'exchange_rates', cluster: 'parties', x: 430, y: 920, w: 320,
+        en: 'exchange_rates', ar: 'أسعار الصرف التاريخية',
+        purpose: 'Immutable historical log of FX rates from External API or Manual Admin overrides.',
+        checks: ['CHECK (rate > 0)', 'CHECK (from_currency_code <> to_currency_code)'],
+        indexes: ['idx_fx_pair_effective (from_currency_code, to_currency_code, effective_at DESC)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'from_currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'to_currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'rate', t: 'NUMERIC(18,6)', nn: true },
+          { n: 'source', t: 'rate_source_enum', nn: true },
+          { n: 'effective_at', t: 'TIMESTAMPTZ', nn: true },
+          { n: 'recorded_by', t: 'UUID', fk: 'users' },
+          { n: 'created_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+
+      // CLUSTER 3: TRANSFERS & CASH MOVEMENTS (Center)
+      {
+        id: 'transfers', cluster: 'transfers', x: 470, y: 360, w: 350,
+        en: 'transfers', ar: 'الحوالات المالية',
+        purpose: 'Financial transfer obligations with locked historical exchange rate and separate recorded vs. delivered timestamps.',
+        checks: ['CHECK (sender_party_id <> receiver_party_id)', 'CHECK (source_amount > 0 AND payout_amount > 0)', 'CHECK (applied_rate > 0)'],
+        indexes: ['idx_transfers_sender_status (sender_party_id, status)', 'idx_transfers_receiver_status (receiver_party_id, status)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'reference_no', t: 'VARCHAR(40)', uk: true, nn: true },
+          { n: 'sender_party_id', t: 'UUID', fk: 'parties', nn: true },
+          { n: 'receiver_party_id', t: 'UUID', fk: 'parties', nn: true },
+          { n: 'source_currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'payout_currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'exchange_rate_id', t: 'UUID', fk: 'exchange_rates' },
+          { n: 'applied_rate', t: 'NUMERIC(18,6)', nn: true },
+          { n: 'source_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'payout_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'base_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'fee_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'fee_currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'status', t: 'transfer_status_enum', nn: true },
+          { n: 'recorded_at', t: 'TIMESTAMPTZ', nn: true },
+          { n: 'delivered_at', t: 'TIMESTAMPTZ' },
+          { n: 'created_by', t: 'UUID', fk: 'users', nn: true },
+          { n: 'delivered_by', t: 'UUID', fk: 'users' },
+          { n: 'origin_device_id', t: 'UUID', fk: 'sync_devices' },
+          { n: 'client_mutation_id', t: 'UUID', uk: true },
+          { n: 'version', t: 'INT', nn: true },
+        ]
+      },
+      {
+        id: 'movement_allocations', cluster: 'transfers', x: 920, y: 450, w: 305,
+        en: 'movement_allocations', ar: 'ربط القبض والدفع بالحوالات',
+        purpose: 'Resolves M:N between cash_movements and transfers — enables partial payouts, lump-sum receipts, and on-account payments.',
+        checks: ['CHECK (allocated_amount > 0)'],
+        indexes: ['idx_alloc_transfer (transfer_id)', 'idx_alloc_movement (cash_movement_id)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'cash_movement_id', t: 'UUID', fk: 'cash_movements', nn: true },
+          { n: 'transfer_id', t: 'UUID', fk: 'transfers', nn: true },
+          { n: 'allocated_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'created_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+      {
+        id: 'cash_movements', cluster: 'transfers', x: 1320, y: 360, w: 335,
+        en: 'cash_movements', ar: 'حركات القبض والدفع',
+        purpose: 'Actual physical cash/bank/wallet receipts and payouts linked to parties (with optional transfer allocations).',
+        checks: ['CHECK (amount > 0)', 'CHECK (applied_rate > 0)'],
+        indexes: ['idx_cash_party_date (party_id, movement_date DESC)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'reference_no', t: 'VARCHAR(40)', uk: true, nn: true },
+          { n: 'movement_type', t: 'movement_type_enum', nn: true },
+          { n: 'party_id', t: 'UUID', fk: 'parties', nn: true },
+          { n: 'currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'exchange_rate_id', t: 'UUID', fk: 'exchange_rates' },
+          { n: 'applied_rate', t: 'NUMERIC(18,6)', nn: true },
+          { n: 'amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'base_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'payment_method', t: 'payment_method_enum', nn: true },
+          { n: 'movement_date', t: 'TIMESTAMPTZ', nn: true },
+          { n: 'recorded_by', t: 'UUID', fk: 'users', nn: true },
+          { n: 'origin_device_id', t: 'UUID', fk: 'sync_devices' },
+          { n: 'client_mutation_id', t: 'UUID', uk: true },
+          { n: 'version', t: 'INT', nn: true },
+          { n: 'notes', t: 'TEXT' },
+        ]
+      },
+
+      // CLUSTER 4: SETTLEMENTS & LEDGER (Bottom)
+      {
+        id: 'settlements', cluster: 'settlements', x: 870, y: 920, w: 340,
+        en: 'settlements', ar: 'التسويات المالية',
+        purpose: 'Header record for inter-party/merchant netting and financial settlements with locked rate and approval tracking.',
+        checks: ['CHECK (party_a_id <> party_b_id)', 'CHECK (applied_rate > 0)'],
+        indexes: ['idx_settlements_parties (party_a_id, party_b_id, settled_at DESC)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'reference_no', t: 'VARCHAR(40)', uk: true, nn: true },
+          { n: 'party_a_id', t: 'UUID', fk: 'parties', nn: true },
+          { n: 'party_b_id', t: 'UUID', fk: 'parties', nn: true },
+          { n: 'settlement_currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'exchange_rate_id', t: 'UUID', fk: 'exchange_rates' },
+          { n: 'applied_rate', t: 'NUMERIC(18,6)', nn: true },
+          { n: 'net_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'base_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'status', t: 'settlement_status_enum', nn: true },
+          { n: 'settled_at', t: 'TIMESTAMPTZ', nn: true },
+          { n: 'created_by', t: 'UUID', fk: 'users', nn: true },
+          { n: 'approved_by', t: 'UUID', fk: 'users' },
+          { n: 'origin_device_id', t: 'UUID', fk: 'sync_devices' },
+          { n: 'client_mutation_id', t: 'UUID', uk: true },
+          { n: 'version', t: 'INT', nn: true },
+        ]
+      },
+      {
+        id: 'settlement_items', cluster: 'settlements', x: 1320, y: 920, w: 335,
+        en: 'settlement_items', ar: 'بنود التسوية',
+        purpose: 'Line items included in a settlement; exclusive arc constraint enforces linking either a transfer OR a cash_movement.',
+        checks: ['CHECK ((transfer_id IS NOT NULL)::int + (cash_movement_id IS NOT NULL)::int = 1)', 'CHECK (item_amount > 0)'],
+        indexes: ['idx_settlement_items_sid (settlement_id)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'settlement_id', t: 'UUID', fk: 'settlements', nn: true },
+          { n: 'transfer_id', t: 'UUID', fk: 'transfers' },
+          { n: 'cash_movement_id', t: 'UUID', fk: 'cash_movements' },
+          { n: 'item_currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'item_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'applied_rate', t: 'NUMERIC(18,6)', nn: true },
+          { n: 'settled_amount', t: 'NUMERIC(18,4)', nn: true },
+        ]
+      },
+      {
+        id: 'ledger_entries', cluster: 'settlements', x: 430, y: 1240, w: 345,
+        en: 'ledger_entries', ar: 'سجل القيود والذمم — كشف الحساب',
+        purpose: 'Append-only double-entry/receivables ledger powering exact multi-currency account statements and derived balances.',
+        checks: ['CHECK (amount > 0)', 'CHECK (applied_rate > 0)'],
+        indexes: ['idx_ledger_party_currency_date (party_id, currency_code, entry_date DESC)', 'idx_ledger_source (source_type, source_id)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'party_id', t: 'UUID', fk: 'parties', nn: true },
+          { n: 'currency_code', t: 'CHAR(3)', fk: 'currencies', nn: true },
+          { n: 'entry_type', t: 'ledger_entry_type_enum', nn: true },
+          { n: 'amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'applied_rate', t: 'NUMERIC(18,6)', nn: true },
+          { n: 'base_amount', t: 'NUMERIC(18,4)', nn: true },
+          { n: 'source_type', t: 'ledger_source_enum', nn: true },
+          { n: 'source_id', t: 'UUID', nn: true },
+          { n: 'entry_date', t: 'TIMESTAMPTZ', nn: true },
+          { n: 'description', t: 'TEXT' },
+          { n: 'created_by', t: 'UUID', fk: 'users', nn: true },
+          { n: 'created_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+      {
+        id: 'v_party_balances', cluster: 'settlements', isView: true, x: 1320, y: 1260, w: 335,
+        en: 'v_party_balances', ar: 'أرصدة الأطراف المشتقة (View)',
+        purpose: 'Derived SQL VIEW aggregating ledger_entries by (party_id, currency_code) — eliminates stale mutable balance columns.',
+        checks: ['Derived via GROUP BY party_id, currency_code on ledger_entries'],
+        indexes: ['Backed by idx_ledger_party_currency_date'],
+        cols: [
+          { n: 'party_id', t: 'UUID', fk: 'parties' },
+          { n: 'currency_code', t: 'CHAR(3)', fk: 'currencies' },
+          { n: 'total_debit', t: 'NUMERIC(18,4)' },
+          { n: 'total_credit', t: 'NUMERIC(18,4)' },
+          { n: 'net_balance', t: 'NUMERIC(18,4)' },
+          { n: 'base_net_balance', t: 'NUMERIC(18,4)' },
+        ]
+      },
+
+      // CLUSTER 5: OFFLINE MOBILE SYNC & AUDIT TRAIL (Right Column, x=1820)
+      {
+        id: 'sync_devices', cluster: 'sync', x: 1820, y: 50, w: 330,
+        en: 'sync_devices', ar: 'أجهزة الموبايل للمزامنة',
+        purpose: 'Registered Android/iOS mobile devices authorized for offline local storage and deferred synchronization.',
+        checks: [],
+        indexes: ['uq_sync_devices_fp (device_fingerprint)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'user_id', t: 'UUID', fk: 'users', nn: true },
+          { n: 'device_fingerprint', t: 'VARCHAR(120)', uk: true, nn: true },
+          { n: 'platform', t: 'device_platform_enum', nn: true },
+          { n: 'last_synced_at', t: 'TIMESTAMPTZ' },
+          { n: 'is_active', t: 'BOOLEAN', nn: true },
+          { n: 'registered_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+      {
+        id: 'sync_batches', cluster: 'sync', x: 1820, y: 360, w: 330,
+        en: 'sync_batches', ar: 'دفعات المزامنة',
+        purpose: 'Tracks every offline sync batch uploaded by a mobile device, including idempotency key and JSONB conflict details.',
+        checks: ['CHECK (records_count >= 0)'],
+        indexes: ['uq_sync_batches_client_id (client_batch_id)', 'idx_sync_batches_device (device_id, synced_at DESC)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'device_id', t: 'UUID', fk: 'sync_devices', nn: true },
+          { n: 'client_batch_id', t: 'UUID', uk: true, nn: true },
+          { n: 'status', t: 'sync_batch_status_enum', nn: true },
+          { n: 'records_count', t: 'INT', nn: true },
+          { n: 'conflict_details', t: 'JSONB' },
+          { n: 'synced_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      },
+      {
+        id: 'audit_logs', cluster: 'sync', x: 1820, y: 700, w: 330,
+        en: 'audit_logs', ar: 'سجل المراجعة والتدقيق',
+        purpose: 'Append-only audit trail capturing old_values / new_values JSONB diffs across all financial entities.',
+        checks: [],
+        indexes: ['idx_audit_entity (entity_type, entity_id, created_at DESC)', 'idx_audit_actor (actor_user_id, created_at DESC)'],
+        cols: [
+          { n: 'id', t: 'UUID', pk: true, nn: true },
+          { n: 'actor_user_id', t: 'UUID', fk: 'users', nn: true },
+          { n: 'origin_device_id', t: 'UUID', fk: 'sync_devices' },
+          { n: 'entity_type', t: 'VARCHAR(50)', nn: true },
+          { n: 'entity_id', t: 'UUID', nn: true },
+          { n: 'action', t: 'audit_action_enum', nn: true },
+          { n: 'old_values', t: 'JSONB' },
+          { n: 'new_values', t: 'JSONB' },
+          { n: 'created_at', t: 'TIMESTAMPTZ', nn: true },
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. RELATIONSHIPS (CORE DOMAIN + TOGGLEABLE USER & SYNC FKs)
+    // =========================================================================
+    const RELS = [
+      // Core Domain FKs
+      { id: 'R1',  layer: 'core', from: 'users', to: 'user_roles', fromCard: 'one_mand', toCard: 'many_opt', label: 'assigned', fk: 'user_roles.user_id', onDelete: 'CASCADE', rule: 'Each user can hold zero or more RBAC roles.' },
+      { id: 'R2',  layer: 'core', from: 'roles', to: 'user_roles', fromCard: 'one_mand', toCard: 'many_opt', label: 'grants', fk: 'user_roles.role_id', onDelete: 'CASCADE', rule: 'Each role can be assigned to many users.' },
+      { id: 'R3',  layer: 'core', from: 'roles', to: 'role_permissions', fromCard: 'one_mand', toCard: 'many_opt', label: 'has', fk: 'role_permissions.role_id', onDelete: 'CASCADE', rule: 'Each role bundles multiple permissions.' },
+      { id: 'R4',  layer: 'core', from: 'permissions', to: 'role_permissions', fromCard: 'one_mand', toCard: 'many_opt', label: 'included in', fk: 'role_permissions.permission_id', onDelete: 'CASCADE', rule: 'Each permission can belong to many roles.' },
+
+      { id: 'R5',  layer: 'core', from: 'currencies', to: 'exchange_rates', fromCard: 'one_mand', toCard: 'many_opt', label: 'from / to currency', fk: 'exchange_rates.from_currency_code, to_currency_code', onDelete: 'RESTRICT', rule: 'Historical exchange rate pairs reference two distinct ISO currencies.' },
+      { id: 'R6',  layer: 'core', from: 'parties', to: 'transfers', fromCard: 'one_mand', toCard: 'many_opt', label: 'sender_party_id', fk: 'transfers.sender_party_id', onDelete: 'RESTRICT', offset: -22, rule: 'Party initiating/sending the transfer (CHECK sender <> receiver).' },
+      { id: 'R7',  layer: 'core', from: 'parties', to: 'transfers', fromCard: 'one_mand', toCard: 'many_opt', label: 'receiver_party_id', fk: 'transfers.receiver_party_id', onDelete: 'RESTRICT', offset: +22, rule: 'Beneficiary party receiving the transfer payout.' },
+      { id: 'R8',  layer: 'core', from: 'currencies', to: 'transfers', fromCard: 'one_mand', toCard: 'many_opt', label: 'source / payout / fee', fk: 'transfers.source/payout/fee_currency_code', onDelete: 'RESTRICT', rule: 'Supports cross-currency transfers and independent fee currency.' },
+      { id: 'R9',  layer: 'core', from: 'exchange_rates', to: 'transfers', fromCard: 'one_opt', toCard: 'many_opt', label: 'rate ref', fk: 'transfers.exchange_rate_id', onDelete: 'RESTRICT', rule: 'Optional reference to historical rate record; applied_rate is also snapshotted.' },
+
+      { id: 'R10', layer: 'core', from: 'parties', to: 'cash_movements', fromCard: 'one_mand', toCard: 'many_opt', label: 'party_id', fk: 'cash_movements.party_id', onDelete: 'RESTRICT', rule: 'Every cash receipt or payout belongs to one party.' },
+      { id: 'R11', layer: 'core', from: 'currencies', to: 'cash_movements', fromCard: 'one_mand', toCard: 'many_opt', label: 'currency_code', fk: 'cash_movements.currency_code', onDelete: 'RESTRICT', rule: 'Currency of the physical receipt or payout.' },
+      { id: 'R12', layer: 'core', from: 'cash_movements', to: 'movement_allocations', fromCard: 'one_mand', toCard: 'many_opt', label: 'allocates', fk: 'movement_allocations.cash_movement_id', onDelete: 'CASCADE', rule: 'One lump-sum cash movement can settle multiple transfers (or zero if on-account).' },
+      { id: 'R13', layer: 'core', from: 'transfers', to: 'movement_allocations', fromCard: 'one_mand', toCard: 'many_opt', label: 'settled by', fk: 'movement_allocations.transfer_id', onDelete: 'RESTRICT', rule: 'One transfer can be paid out in multiple partial cash movements.' },
+
+      { id: 'R14', layer: 'core', from: 'parties', to: 'settlements', fromCard: 'one_mand', toCard: 'many_opt', label: 'party_a / party_b', fk: 'settlements.party_a_id, party_b_id', onDelete: 'RESTRICT', rule: 'Two distinct parties/merchants netted in a settlement.' },
+      { id: 'R15', layer: 'core', from: 'currencies', to: 'settlements', fromCard: 'one_mand', toCard: 'many_opt', label: 'settlement currency', fk: 'settlements.settlement_currency_code', onDelete: 'RESTRICT', rule: 'Currency in which net settlement is calculated.' },
+      { id: 'R16', layer: 'core', from: 'settlements', to: 'settlement_items', fromCard: 'one_mand', toCard: 'many_mand', label: 'contains (1..*)', fk: 'settlement_items.settlement_id', onDelete: 'CASCADE', rule: 'A settlement header consists of one or more settled items.' },
+      { id: 'R17', layer: 'core', from: 'transfers', to: 'settlement_items', fromCard: 'one_opt', toCard: 'many_opt', label: 'transfer_id', fk: 'settlement_items.transfer_id', onDelete: 'RESTRICT', rule: 'Exclusive arc: settlement item links either a transfer OR a cash movement.' },
+      { id: 'R18', layer: 'core', from: 'cash_movements', to: 'settlement_items', fromCard: 'one_opt', toCard: 'many_opt', label: 'cash_movement_id', fk: 'settlement_items.cash_movement_id', onDelete: 'RESTRICT', rule: 'Exclusive arc: settlement item links either a cash movement OR a transfer.' },
+
+      { id: 'R19', layer: 'core', from: 'parties', to: 'ledger_entries', fromCard: 'one_mand', toCard: 'many_opt', label: 'party ledger', fk: 'ledger_entries.party_id', onDelete: 'RESTRICT', rule: 'Every debit/credit posting updates a party account statement.' },
+      { id: 'R20', layer: 'core', from: 'currencies', to: 'ledger_entries', fromCard: 'one_mand', toCard: 'many_opt', label: 'currency', fk: 'ledger_entries.currency_code', onDelete: 'RESTRICT', rule: 'Ledger entries are tracked per party per currency.' },
+      { id: 'R21', layer: 'core', from: 'ledger_entries', to: 'v_party_balances', fromCard: 'one_mand', toCard: 'one_mand', isViewRel: true, label: 'GROUP BY view', fk: 'SQL VIEW derivation', onDelete: 'N/A', rule: 'v_party_balances derives live receivables/payables from ledger_entries.' },
+      { id: 'R22', layer: 'core', from: 'sync_devices', to: 'sync_batches', fromCard: 'one_mand', toCard: 'many_opt', label: 'uploads', fk: 'sync_batches.device_id', onDelete: 'RESTRICT', rule: 'Registered mobile device uploads idempotent offline sync batches.' },
+
+      // Toggleable User / Audit FKs
+      { id: 'U1', layer: 'user', from: 'users', to: 'parties', fromCard: 'one_opt', toCard: 'many_opt', label: 'created_by', fk: 'parties.created_by', onDelete: 'RESTRICT', rule: 'User who created the party profile.' },
+      { id: 'U2', layer: 'user', from: 'users', to: 'exchange_rates', fromCard: 'one_opt', toCard: 'many_opt', label: 'recorded_by', fk: 'exchange_rates.recorded_by', onDelete: 'RESTRICT', rule: 'Admin who recorded manual exchange rate.' },
+      { id: 'U3', layer: 'user', from: 'users', to: 'transfers', fromCard: 'one_mand', toCard: 'many_opt', label: 'created/delivered_by', fk: 'transfers.created_by, delivered_by', onDelete: 'RESTRICT', rule: 'Operator who created or delivered the transfer.' },
+      { id: 'U4', layer: 'user', from: 'users', to: 'cash_movements', fromCard: 'one_mand', toCard: 'many_opt', label: 'recorded_by', fk: 'cash_movements.recorded_by', onDelete: 'RESTRICT', rule: 'Operator who recorded cash receipt/payout.' },
+      { id: 'U5', layer: 'user', from: 'users', to: 'settlements', fromCard: 'one_mand', toCard: 'many_opt', label: 'created/approved_by', fk: 'settlements.created_by, approved_by', onDelete: 'RESTRICT', rule: 'Operator who drafted and Admin who approved settlement.' },
+      { id: 'U6', layer: 'user', from: 'users', to: 'audit_logs', fromCard: 'one_mand', toCard: 'many_opt', label: 'actor_user_id', fk: 'audit_logs.actor_user_id', onDelete: 'RESTRICT', rule: 'User responsible for audited mutation.' },
+      { id: 'U7', layer: 'user', from: 'users', to: 'sync_devices', fromCard: 'one_mand', toCard: 'many_opt', label: 'user_id', fk: 'sync_devices.user_id', onDelete: 'RESTRICT', rule: 'User owning the registered mobile device.' },
+
+      // Toggleable Sync Device FKs
+      { id: 'D1', layer: 'sync', from: 'sync_devices', to: 'parties', fromCard: 'one_opt', toCard: 'many_opt', label: 'origin_device_id', fk: 'parties.origin_device_id', onDelete: 'SET NULL', rule: 'Mobile device that created the party offline.' },
+      { id: 'D2', layer: 'sync', from: 'sync_devices', to: 'transfers', fromCard: 'one_opt', toCard: 'many_opt', label: 'origin_device_id', fk: 'transfers.origin_device_id', onDelete: 'SET NULL', rule: 'Mobile device that recorded the transfer offline.' },
+      { id: 'D3', layer: 'sync', from: 'sync_devices', to: 'cash_movements', fromCard: 'one_opt', toCard: 'many_opt', label: 'origin_device_id', fk: 'cash_movements.origin_device_id', onDelete: 'SET NULL', rule: 'Mobile device that recorded cash movement offline.' },
+      { id: 'D4', layer: 'sync', from: 'sync_devices', to: 'settlements', fromCard: 'one_opt', toCard: 'many_opt', label: 'origin_device_id', fk: 'settlements.origin_device_id', onDelete: 'SET NULL', rule: 'Mobile device that created the settlement offline.' },
+      { id: 'D5', layer: 'sync', from: 'sync_devices', to: 'audit_logs', fromCard: 'one_opt', toCard: 'many_opt', label: 'origin_device_id', fk: 'audit_logs.origin_device_id', onDelete: 'SET NULL', rule: 'Mobile device originating the audited event.' },
+    ];
+
+    // =========================================================================
+    // 3. STATE
+    // =========================================================================
+    let activeTab = 'erd';
+    let activeCluster = 'all';
+    let showLayers = { core: true, user: false, sync: false };
+    let compactMode = false;
+    let lang = 'en';
+    let isLight = false;
+    let selectedTableId = null;
+    let selectedRelId = null;
+    let zoom = 0.72, panX = 0, panY = 0;
+    let isDragging = false, dragX = 0, dragY = 0;
+
+    const getClusterColor = (c) => isLight ? CLUSTERS[c].light : CLUSTERS[c].dark;
+    const getTable = (id) => TABLES.find(t => t.id === id);
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function visibleCols(tbl) {
+      if (!compactMode || tbl.isView) return tbl.cols;
+      return tbl.cols.filter(c => c.pk || c.fk || c.uk);
+    }
+
+    function tableHeight(tbl) {
+      const cols = visibleCols(tbl);
+      const headerH = lang === 'both' ? 46 : 34;
+      return headerH + cols.length * 18 + 10;
+    }
+
+    // =========================================================================
+    // 4. SVG CROW'S FOOT ERD RENDERER
+    // =========================================================================
+    function buildERDSVG(forExport = false) {
+      const pal = isLight
+        ? { bg: '#ffffff', cardBg: '#ffffff', border: '#cbd5e1', text: '#0f172a', muted: '#64748b', rel: '#64748b', active: '#0284c7', pillBg: '#ffffff', halo: '#ffffff' }
+        : { bg: '#0b1020', cardBg: '#111827', border: '#2b3a52', text: '#f1f5f9', muted: '#94a3b8', rel: '#64748b', active: '#38bdf8', pillBg: '#0b1020', halo: '#0b1020' };
+
+      // Crow's Foot Markers (default + active)
+      function makeMarkers(suffix, col) {
+        return `
+          <marker id="cf-one-mand-${suffix}" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+            <line x1="7" y1="2" x2="7" y2="12" stroke="${col}" stroke-width="1.8"/>
+            <line x1="11" y1="2" x2="11" y2="12" stroke="${col}" stroke-width="1.8"/>
+          </marker>
+          <marker id="cf-one-opt-${suffix}" viewBox="0 0 18 14" refX="16" refY="7" markerWidth="14" markerHeight="12" orient="auto-start-reverse">
+            <circle cx="5" cy="7" r="3.2" fill="${pal.bg}" stroke="${col}" stroke-width="1.6"/>
+            <line x1="13" y1="2" x2="13" y2="12" stroke="${col}" stroke-width="1.8"/>
+          </marker>
+          <marker id="cf-many-mand-${suffix}" viewBox="0 0 18 14" refX="16" refY="7" markerWidth="14" markerHeight="12" orient="auto-start-reverse">
+            <line x1="4" y1="2" x2="4" y2="12" stroke="${col}" stroke-width="1.8"/>
+            <path d="M 16 2 L 6 7 L 16 12" fill="none" stroke="${col}" stroke-width="1.7"/>
+          </marker>
+          <marker id="cf-many-opt-${suffix}" viewBox="0 0 20 14" refX="18" refY="7" markerWidth="16" markerHeight="12" orient="auto-start-reverse">
+            <circle cx="4.5" cy="7" r="3" fill="${pal.bg}" stroke="${col}" stroke-width="1.5"/>
+            <path d="M 18 2 L 9 7 L 18 12" fill="none" stroke="${col}" stroke-width="1.7"/>
+          </marker>
+          <marker id="cf-view-${suffix}" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="8" markerHeight="6.5" orient="auto">
+            <path d="M 0 0.6 L 9.2 4 L 0 7.4 L 2 4 Z" fill="${col}"/>
+          </marker>`;
+      }
+
+      const defs = `<defs>${makeMarkers('std', pal.rel)}${makeMarkers('act', pal.active)}</defs>`;
+
+      // Render Relationships
+      let relsSVG = '';
+      RELS.forEach(r => {
+        if (!showLayers[r.layer]) return;
+        const a = getTable(r.from);
+        const b = getTable(r.to);
+        if (!a || !b) return;
+
+        const dim = isRelDimmed(r);
+        const sel = selectedRelId === r.id || (selectedTableId && (r.from === selectedTableId || r.to === selectedTableId));
+        const col = sel ? pal.active : (r.layer === 'user' ? getClusterColor('rbac') : r.layer === 'sync' ? getClusterColor('sync') : pal.rel);
+        const mSuf = sel ? 'act' : 'std';
+
+        const ah = tableHeight(a), bh = tableHeight(b);
+        const acx = a.x + a.w / 2, acy = a.y + ah / 2;
+        const bcx = b.x + b.w / 2, bcy = b.y + bh / 2;
+        const off = r.offset || 0;
+
+        let x1, y1, x2, y2, pathD, lx, ly;
+        const dx = bcx - acx, dy = bcy - acy;
+
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          // Horizontal primary routing
+          if (dx >= 0) {
+            x1 = a.x + a.w; y1 = acy + off;
+            x2 = b.x;       y2 = bcy + off;
+          } else {
+            x1 = a.x;       y1 = acy + off;
+            x2 = b.x + b.w; y2 = bcy + off;
+          }
+          const mx = (x1 + x2) / 2 + (off * 0.4);
+          pathD = `M ${x1} ${y1} L ${mx} ${y1} L ${mx} ${y2} L ${x2} ${y2}`;
+          lx = mx; ly = (y1 + y2) / 2;
+        } else {
+          // Vertical primary routing
+          if (dy >= 0) {
+            x1 = acx + off; y1 = a.y + ah;
+            x2 = bcx + off; y2 = b.y;
+          } else {
+            x1 = acx + off; y1 = a.y;
+            x2 = bcx + off; y2 = b.y + bh;
+          }
+          const my = (y1 + y2) / 2 + (off * 0.4);
+          pathD = `M ${x1} ${y1} L ${x1} ${my} L ${x2} ${my} L ${x2} ${y2}`;
+          lx = (x1 + x2) / 2; ly = my;
+        }
+
+        const startMarker = r.isViewRel ? '' : `marker-start="url(#cf-${r.fromCard}-${mSuf})"`;
+        const endMarker = r.isViewRel ? `marker-end="url(#cf-view-${mSuf})"` : `marker-end="url(#cf-${r.toCard}-${mSuf})"`;
+        const dash = r.isViewRel ? 'stroke-dasharray="6,4"' : (r.layer !== 'core' ? 'stroke-dasharray="4,4"' : '');
+
+        const pw = Math.max(66, r.label.length * 5.8 + 16);
+        relsSVG += `
+          <g class="erd-rel ${dim ? 'is-dimmed' : ''} ${sel ? 'is-selected' : ''}" onclick="selectRel(event, '${r.id}')">
+            <path d="${pathD}" fill="none" stroke="${pal.halo}" stroke-width="5" stroke-linejoin="round"/>
+            <path d="${pathD}" fill="none" stroke="transparent" stroke-width="14"/>
+            <path class="rel-path" d="${pathD}" fill="none" stroke="${col}" stroke-width="${sel ? 2.4 : 1.5}"
+                  stroke-linejoin="round" ${dash} ${startMarker} ${endMarker}/>
+            <rect x="${lx - pw / 2}" y="${ly - 9}" width="${pw}" height="18" rx="4"
+                  fill="${pal.pillBg}" stroke="${col}" stroke-width="0.8" stroke-opacity="${sel ? 1 : 0.55}"/>
+            <text x="${lx}" y="${ly + 3.2}" text-anchor="middle"
+                  font-family="JetBrains Mono, monospace" font-size="9.2" font-weight="600" fill="${sel ? pal.active : pal.muted}">
+              ${esc(r.label)}
+            </text>
+          </g>`;
+      });
+
+      // Render Tables
+      let tablesSVG = '';
+      TABLES.forEach(t => {
+        const cCol = getClusterColor(t.cluster);
+        const h = tableHeight(t);
+        const headerH = lang === 'both' ? 46 : 34;
+        const dim = isTableDimmed(t);
+        const sel = selectedTableId === t.id;
+        const cols = visibleCols(t);
+
+        let titleSVG = '';
+        if (lang === 'en') {
+          titleSVG = `<text x="${t.x + 12}" y="${t.y + 22}" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#ffffff">${esc(t.en)}</text>`;
+        } else if (lang === 'ar') {
+          titleSVG = `<text x="${t.x + t.w - 12}" y="${t.y + 22}" text-anchor="end" font-family="Cairo, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff" direction="rtl">${esc(t.ar)}</text>`;
+        } else {
+          titleSVG = `
+            <text x="${t.x + 12}" y="${t.y + 19}" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#ffffff">${esc(t.en)}</text>
+            <text x="${t.x + 12}" y="${t.y + 36}" font-family="Cairo, sans-serif" font-size="11" font-weight="600" fill="rgba(255,255,255,0.88)">${esc(t.ar)}</text>`;
+        }
+
+        const viewBadge = t.isView
+          ? `<rect x="${t.x + t.w - 46}" y="${t.y + 8}" width="36" height="16" rx="3" fill="rgba(0,0,0,0.35)"/>
+             <text x="${t.x + t.w - 28}" y="${t.y + 19}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#ffffff">VIEW</text>`
+          : '';
+
+        let rowsSVG = '';
+        cols.forEach((col, i) => {
+          const ry = t.y + headerH + 16 + i * 18;
+          const badge = col.pk && col.fk ? 'PF' : col.pk ? 'PK' : col.fk ? 'FK' : col.uk ? 'UK' : '';
+          const badgeCol = col.pk ? '#fbbf24' : col.fk ? '#38bdf8' : '#34d399';
+          rowsSVG += `
+            ${badge ? `<text x="${t.x + 10}" y="${ry}" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="${badgeCol}">${badge}</text>` : ''}
+            <text x="${t.x + 32}" y="${ry}" font-family="JetBrains Mono, monospace" font-size="10.2" font-weight="${col.pk ? 700 : 500}" fill="${pal.text}">${esc(col.n)}${col.nn ? '' : '?'}</text>
+            <text x="${t.x + t.w - 10}" y="${ry}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.2" fill="${pal.muted}">${esc(col.t)}</text>`;
+        });
+
+        tablesSVG += `
+          <g class="erd-table ${dim ? 'is-dimmed' : ''} ${sel ? 'is-selected' : ''}" onclick="selectTable(event, '${t.id}')">
+            <rect class="tbl-frame" x="${t.x}" y="${t.y}" width="${t.w}" height="${h}" rx="7"
+                  fill="${pal.cardBg}" stroke="${sel ? pal.active : cCol}" stroke-width="${sel ? 2.6 : 1.5}"
+                  ${t.isView ? 'stroke-dasharray="6,4"' : ''}/>
+            <path d="M ${t.x} ${t.y + 7} Q ${t.x} ${t.y} ${t.x + 7} ${t.y} L ${t.x + t.w - 7} ${t.y} Q ${t.x + t.w} ${t.y} ${t.x + t.w} ${t.y + 7} L ${t.x + t.w} ${t.y + headerH} L ${t.x} ${t.y + headerH} Z"
+                  fill="${cCol}"/>
+            ${titleSVG}
+            ${viewBadge}
+            ${rowsSVG}
+          </g>`;
+      });
+
+      const bgRect = forExport ? `<rect width="2220" height="1620" fill="${pal.bg}"/>` : '';
+      return `
+        <svg id="erd-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2220 1620"
+             ${forExport ? 'width="2220" height="1620"' : 'width="100%" height="100%"'}
+             style="max-width:100%;max-height:100%;display:block;" onclick="onCanvasClick(event)">
+          ${defs}
+          ${bgRect}
+          ${relsSVG}
+          ${tablesSVG}
+        </svg>`;
+    }
+
+    function isTableDimmed(t) {
+      if (selectedTableId) {
+        if (t.id === selectedTableId) return false;
+        return !RELS.some(r => showLayers[r.layer] && ((r.from === selectedTableId && r.to === t.id) || (r.to === selectedTableId && r.from === t.id)));
+      }
+      if (selectedRelId) {
+        const r = RELS.find(x => x.id === selectedRelId);
+        return r ? (t.id !== r.from && t.id !== r.to) : false;
+      }
+      if (activeCluster !== 'all') return t.cluster !== activeCluster;
+      return false;
+    }
+
+    function isRelDimmed(r) {
+      if (selectedRelId) return r.id !== selectedRelId;
+      if (selectedTableId) return r.from !== selectedTableId && r.to !== selectedTableId;
+      if (activeCluster !== 'all') {
+        const a = getTable(r.from), b = getTable(r.to);
+        return a.cluster !== activeCluster && b.cluster !== activeCluster;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 5. INSPECTOR, DDL, TRAPS & MAPPING CONTENT
+    // =========================================================================
+    function renderInspector() {
+      const body = document.getElementById('inspector-body');
+
+      if (selectedRelId) {
+        const r = RELS.find(x => x.id === selectedRelId);
+        if (!r) return;
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded border" style="border-color: var(--c-rel-active); color: var(--c-rel-active);">${r.id}</span>
+              <span class="text-[10px] font-mono-code uppercase px-2 py-0.5 rounded" style="background: var(--bg-elevated); color: var(--text-secondary);">${r.layer} FK</span>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold">${r.from} → ${r.to}</h3>
+              <p class="font-mono-code text-[11px] mt-1" style="color: var(--c-rel-active);">${esc(r.label)}</p>
+            </div>
+            <div class="rounded-lg border p-2.5 space-y-1.5" style="background: var(--bg-app); border-color: var(--border);">
+              <div><span style="color: var(--text-muted);">FK Column:</span> <code class="font-mono-code">${esc(r.fk)}</code></div>
+              <div><span style="color: var(--text-muted);">ON DELETE:</span> <code class="font-mono-code">${esc(r.onDelete)}</code></div>
+              <div><span style="color: var(--text-muted);">Cardinality:</span> <code class="font-mono-code">${r.fromCard} → ${r.toCard}</code></div>
+            </div>
+            <div class="rounded-lg border p-2.5" style="background: var(--bg-elevated); border-color: var(--border);">
+              <div class="font-mono-code text-[10px] uppercase mb-1" style="color: var(--text-muted);">Business Rule</div>
+              <p style="color: var(--text-primary);">${esc(r.rule)}</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (selectedTableId) {
+        const t = getTable(selectedTableId);
+        if (!t) return;
+        const cCol = getClusterColor(t.cluster);
+        body.innerHTML = `
+          <div class="space-y-3.5">
+            <div>
+              <span class="font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded" style="background: ${cCol}; color: #fff;">
+                ${CLUSTERS[t.cluster].name}${t.isView ? ' · SQL VIEW' : ''}
+              </span>
+              <h3 class="font-mono-code text-base font-bold mt-2">${esc(t.en)}</h3>
+              <p class="font-ar text-sm font-semibold" style="color: var(--text-secondary);" dir="rtl">${esc(t.ar)}</p>
+              <p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-secondary);">${esc(t.purpose)}</p>
+            </div>
+
+            <div>
+              <div class="font-mono-code text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Columns (${t.cols.length})</div>
+              <div class="rounded-lg border divide-y overflow-hidden" style="border-color: var(--border); background: var(--bg-app);">
+                ${t.cols.map(c => `
+                  <div class="px-2.5 py-1.5 flex items-center justify-between gap-2 font-mono-code text-[10.5px]">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      ${c.pk ? '<span class="px-1 rounded text-[9px] font-bold bg-amber-500/20 text-amber-400">PK</span>' : ''}
+                      ${c.fk ? '<span class="px-1 rounded text-[9px] font-bold bg-sky-500/20 text-sky-400">FK</span>' : ''}
+                      ${c.uk ? '<span class="px-1 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-400">UK</span>' : ''}
+                      <span class="truncate font-semibold">${esc(c.n)}</span>
+                    </div>
+                    <span class="shrink-0" style="color: var(--text-muted);">${esc(c.t)}${c.nn ? ' NN' : ''}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            ${t.checks.length ? `
+              <div class="rounded-lg border p-2.5" style="background: var(--bg-app); border-color: var(--border);">
+                <div class="font-mono-code text-[10px] uppercase mb-1" style="color: var(--text-muted);">CHECK Constraints</div>
+                ${t.checks.map(ch => `<div class="font-mono-code text-[10.5px] text-amber-400">${esc(ch)}</div>`).join('')}
+              </div>` : ''}
+
+            ${t.indexes.length ? `
+              <div class="rounded-lg border p-2.5" style="background: var(--bg-app); border-color: var(--border);">
+                <div class="font-mono-code text-[10px] uppercase mb-1" style="color: var(--text-muted);">Recommended Indexes</div>
+                ${t.indexes.map(ix => `<div class="font-mono-code text-[10.5px] text-emerald-400">${esc(ix)}</div>`).join('')}
+              </div>` : ''}
+          </div>`;
+        return;
+      }
+
+      body.innerHTML = `
+        <div class="rounded-lg border p-3 space-y-1.5" style="background: var(--bg-app); border-color: var(--border);">
+          <h3 class="text-xs font-bold">Crow's Foot ERD Overview</h3>
+          <p class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
+            Click any of the <strong>17 tables</strong>, the <strong>v_party_balances</strong> view, or any <strong>relationship line</strong> to inspect columns, constraints, and PostgreSQL indexes.
+          </p>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-mono-code text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">5 Domain Clusters</div>
+          ${Object.entries(CLUSTERS).map(([k, m]) => `
+            <button onclick="setCluster('${k}')" class="w-full text-left px-2.5 py-2 rounded-lg border flex items-center justify-between cursor-pointer hover:opacity-90"
+                    style="background: var(--bg-app); border-color: var(--border);">
+              <span class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm" style="background: ${getClusterColor(k)};"></span>
+                <span class="font-medium">${m.name}</span>
+              </span>
+              <span class="font-mono-code text-[10px]" style="color: var(--text-muted);">${m.count}</span>
+            </button>`).join('')}
+        </div>`;
+    }
+
+    // FULL POSTGRESQL 16+ DDL
+    const SQL_SECTIONS = [
+      {
+        id: 'sql-enums', title: '1. Custom PostgreSQL ENUM Types',
+        code: `-- ============================================================================
+-- Financial Transfers, Receivables & Settlements System — PostgreSQL 16+ DDL
+-- Draft v0.1 | Offline-First UUIDv7 PKs | Append-Only Ledger & Audit Trail
+-- ============================================================================
+
+CREATE TYPE party_type_enum AS ENUM ('INDIVIDUAL', 'COMPANY', 'MERCHANT');
+CREATE TYPE rate_source_enum AS ENUM ('API', 'MANUAL');
+CREATE TYPE transfer_status_enum AS ENUM ('DRAFT', 'PENDING_PAYOUT', 'PARTIALLY_PAID', 'DELIVERED', 'CANCELLED');
+CREATE TYPE movement_type_enum AS ENUM ('RECEIPT', 'PAYMENT');
+CREATE TYPE payment_method_enum AS ENUM ('CASH', 'BANK', 'WALLET', 'OTHER');
+CREATE TYPE settlement_status_enum AS ENUM ('DRAFT', 'POSTED', 'CANCELLED');
+CREATE TYPE ledger_entry_type_enum AS ENUM ('DEBIT', 'CREDIT');
+CREATE TYPE ledger_source_enum AS ENUM ('TRANSFER', 'CASH_MOVEMENT', 'SETTLEMENT', 'OPENING_BALANCE', 'REVERSAL');
+CREATE TYPE device_platform_enum AS ENUM ('ANDROID', 'IOS');
+CREATE TYPE sync_batch_status_enum AS ENUM ('RECEIVED', 'APPLIED', 'PARTIAL_CONFLICT', 'REJECTED');
+CREATE TYPE audit_action_enum AS ENUM ('CREATE', 'UPDATE', 'STATUS_CHANGE', 'POST', 'VOID', 'SYNC_CONFLICT');`
+      },
+      {
+        id: 'sql-rbac', title: '2. Cluster 1 — Identity & RBAC (5 Tables)',
+        code: `CREATE TABLE users (
+  id            UUID PRIMARY KEY,
+  full_name     VARCHAR(150) NOT NULL,
+  username      VARCHAR(80)  NOT NULL UNIQUE,
+  email         VARCHAR(150) UNIQUE,
+  password_hash TEXT         NOT NULL,
+  is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
+  created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE roles (
+  id          UUID PRIMARY KEY,
+  code        VARCHAR(50)  NOT NULL UNIQUE,
+  name        VARCHAR(100) NOT NULL,
+  description TEXT
+);
+
+CREATE TABLE permissions (
+  id          UUID PRIMARY KEY,
+  code        VARCHAR(80) NOT NULL UNIQUE,
+  module      VARCHAR(50) NOT NULL,
+  description TEXT
+);
+
+CREATE TABLE user_roles (
+  user_id     UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role_id     UUID        NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, role_id)
+);
+
+CREATE TABLE role_permissions (
+  role_id       UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+  permission_id UUID NOT NULL REFERENCES permissions(id) ON DELETE CASCADE,
+  PRIMARY KEY (role_id, permission_id)
+);`
+      },
+      {
+        id: 'sql-sync', title: '6. Cluster 5 — Offline Mobile Sync & Audit Trail (3 Tables)',
+        code: `CREATE TABLE sync_devices (
+  id                 UUID PRIMARY KEY,
+  user_id            UUID                 NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  device_fingerprint VARCHAR(120)         NOT NULL UNIQUE,
+  platform           device_platform_enum NOT NULL,
+  last_synced_at     TIMESTAMPTZ,
+  is_active          BOOLEAN              NOT NULL DEFAULT TRUE,
+  registered_at      TIMESTAMPTZ          NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE sync_batches (
+  id               UUID PRIMARY KEY,
+  device_id        UUID                   NOT NULL REFERENCES sync_devices(id) ON DELETE RESTRICT,
+  client_batch_id  UUID                   NOT NULL UNIQUE,
+  status           sync_batch_status_enum NOT NULL,
+  records_count    INT                    NOT NULL CHECK (records_count >= 0),
+  conflict_details JSONB,
+  synced_at        TIMESTAMPTZ            NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE audit_logs (
+  id               UUID PRIMARY KEY,
+  actor_user_id    UUID              NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  origin_device_id UUID              REFERENCES sync_devices(id) ON DELETE SET NULL,
+  entity_type      VARCHAR(50)       NOT NULL,
+  entity_id        UUID              NOT NULL,
+  action           audit_action_enum NOT NULL,
+  old_values       JSONB,
+  new_values       JSONB,
+  created_at       TIMESTAMPTZ       NOT NULL DEFAULT NOW()
+);`
+      },
+      {
+        id: 'sql-parties', title: '3. Cluster 2 — Parties & Multi-Currency FX (3 Tables)',
+        code: `CREATE TABLE parties (
+  id                 UUID PRIMARY KEY,
+  party_type         party_type_enum NOT NULL,
+  full_name          VARCHAR(180)    NOT NULL,
+  phone              VARCHAR(40),
+  national_or_reg_no VARCHAR(60),
+  address            TEXT,
+  is_active          BOOLEAN         NOT NULL DEFAULT TRUE,
+  created_by         UUID            REFERENCES users(id) ON DELETE RESTRICT,
+  origin_device_id   UUID            REFERENCES sync_devices(id) ON DELETE SET NULL,
+  client_mutation_id UUID            UNIQUE,
+  version            INT             NOT NULL DEFAULT 1,
+  created_at         TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
+  updated_at         TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE currencies (
+  code           CHAR(3)     PRIMARY KEY,
+  name           VARCHAR(80) NOT NULL,
+  symbol         VARCHAR(10) NOT NULL,
+  decimal_places SMALLINT    NOT NULL DEFAULT 2 CHECK (decimal_places BETWEEN 0 AND 4),
+  is_base        BOOLEAN     NOT NULL DEFAULT FALSE,
+  is_active      BOOLEAN     NOT NULL DEFAULT TRUE
+);
+
+-- Guarantees at most ONE base currency in the entire system
+CREATE UNIQUE INDEX uq_single_base_currency ON currencies (is_base) WHERE is_base = TRUE;
+
+CREATE TABLE exchange_rates (
+  id                 UUID PRIMARY KEY,
+  from_currency_code CHAR(3)          NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  to_currency_code   CHAR(3)          NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  rate               NUMERIC(18,6)    NOT NULL CHECK (rate > 0),
+  source             rate_source_enum NOT NULL,
+  effective_at       TIMESTAMPTZ      NOT NULL,
+  recorded_by        UUID             REFERENCES users(id) ON DELETE RESTRICT,
+  created_at         TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+  CHECK (from_currency_code <> to_currency_code)
+);`
+      },
+      {
+        id: 'sql-transfers', title: '4. Cluster 3 — Core Transfers & Cash Movements (3 Tables)',
+        code: `CREATE TABLE transfers (
+  id                   UUID PRIMARY KEY,
+  reference_no         VARCHAR(40)          NOT NULL UNIQUE,
+  sender_party_id      UUID                 NOT NULL REFERENCES parties(id) ON DELETE RESTRICT,
+  receiver_party_id    UUID                 NOT NULL REFERENCES parties(id) ON DELETE RESTRICT,
+  source_currency_code CHAR(3)              NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  payout_currency_code CHAR(3)              NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  exchange_rate_id     UUID                 REFERENCES exchange_rates(id) ON DELETE RESTRICT,
+  applied_rate         NUMERIC(18,6)        NOT NULL CHECK (applied_rate > 0),
+  source_amount        NUMERIC(18,4)        NOT NULL CHECK (source_amount > 0),
+  payout_amount        NUMERIC(18,4)        NOT NULL CHECK (payout_amount > 0),
+  base_amount          NUMERIC(18,4)        NOT NULL CHECK (base_amount > 0),
+  fee_amount           NUMERIC(18,4)        NOT NULL DEFAULT 0 CHECK (fee_amount >= 0),
+  fee_currency_code    CHAR(3)              NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  status               transfer_status_enum NOT NULL DEFAULT 'PENDING_PAYOUT',
+  recorded_at          TIMESTAMPTZ          NOT NULL DEFAULT NOW(),
+  delivered_at         TIMESTAMPTZ,
+  created_by           UUID                 NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  delivered_by         UUID                 REFERENCES users(id) ON DELETE RESTRICT,
+  origin_device_id     UUID                 REFERENCES sync_devices(id) ON DELETE SET NULL,
+  client_mutation_id   UUID                 UNIQUE,
+  version              INT                  NOT NULL DEFAULT 1,
+  CHECK (sender_party_id <> receiver_party_id)
+);
+
+CREATE TABLE cash_movements (
+  id                 UUID PRIMARY KEY,
+  reference_no       VARCHAR(40)         NOT NULL UNIQUE,
+  movement_type      movement_type_enum  NOT NULL,
+  party_id           UUID                NOT NULL REFERENCES parties(id) ON DELETE RESTRICT,
+  currency_code      CHAR(3)             NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  exchange_rate_id   UUID                REFERENCES exchange_rates(id) ON DELETE RESTRICT,
+  applied_rate       NUMERIC(18,6)       NOT NULL CHECK (applied_rate > 0),
+  amount             NUMERIC(18,4)       NOT NULL CHECK (amount > 0),
+  base_amount        NUMERIC(18,4)       NOT NULL CHECK (base_amount > 0),
+  payment_method     payment_method_enum NOT NULL,
+  movement_date      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+  recorded_by        UUID                NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  origin_device_id   UUID                REFERENCES sync_devices(id) ON DELETE SET NULL,
+  client_mutation_id UUID                UNIQUE,
+  version            INT                 NOT NULL DEFAULT 1,
+  notes              TEXT
+);
+
+CREATE TABLE movement_allocations (
+  id               UUID PRIMARY KEY,
+  cash_movement_id UUID          NOT NULL REFERENCES cash_movements(id) ON DELETE CASCADE,
+  transfer_id      UUID          NOT NULL REFERENCES transfers(id) ON DELETE RESTRICT,
+  allocated_amount NUMERIC(18,4) NOT NULL CHECK (allocated_amount > 0),
+  currency_code    CHAR(3)       NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  created_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW()
+);`
+      },
+      {
+        id: 'sql-settlements', title: '5. Cluster 4 — Settlements & Append-Only Ledger (3 Tables)',
+        code: `CREATE TABLE settlements (
+  id                       UUID PRIMARY KEY,
+  reference_no             VARCHAR(40)            NOT NULL UNIQUE,
+  party_a_id               UUID                   NOT NULL REFERENCES parties(id) ON DELETE RESTRICT,
+  party_b_id               UUID                   NOT NULL REFERENCES parties(id) ON DELETE RESTRICT,
+  settlement_currency_code CHAR(3)                NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  exchange_rate_id         UUID                   REFERENCES exchange_rates(id) ON DELETE RESTRICT,
+  applied_rate             NUMERIC(18,6)          NOT NULL CHECK (applied_rate > 0),
+  net_amount               NUMERIC(18,4)          NOT NULL,
+  base_amount              NUMERIC(18,4)          NOT NULL,
+  status                   settlement_status_enum NOT NULL DEFAULT 'DRAFT',
+  settled_at               TIMESTAMPTZ            NOT NULL DEFAULT NOW(),
+  created_by               UUID                   NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  approved_by              UUID                   REFERENCES users(id) ON DELETE RESTRICT,
+  origin_device_id         UUID                   REFERENCES sync_devices(id) ON DELETE SET NULL,
+  client_mutation_id       UUID                   UNIQUE,
+  version                  INT                    NOT NULL DEFAULT 1,
+  CHECK (party_a_id <> party_b_id)
+);
+
+CREATE TABLE settlement_items (
+  id                 UUID PRIMARY KEY,
+  settlement_id      UUID          NOT NULL REFERENCES settlements(id) ON DELETE CASCADE,
+  transfer_id        UUID          REFERENCES transfers(id) ON DELETE RESTRICT,
+  cash_movement_id   UUID          REFERENCES cash_movements(id) ON DELETE RESTRICT,
+  item_currency_code CHAR(3)       NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  item_amount        NUMERIC(18,4) NOT NULL CHECK (item_amount > 0),
+  applied_rate       NUMERIC(18,6) NOT NULL CHECK (applied_rate > 0),
+  settled_amount     NUMERIC(18,4) NOT NULL CHECK (settled_amount > 0),
+  -- Exclusive Arc: each item links EITHER a transfer OR a cash_movement (never both or neither)
+  CHECK ((transfer_id IS NOT NULL)::int + (cash_movement_id IS NOT NULL)::int = 1)
+);
+
+CREATE TABLE ledger_entries (
+  id            UUID PRIMARY KEY,
+  party_id      UUID                   NOT NULL REFERENCES parties(id) ON DELETE RESTRICT,
+  currency_code CHAR(3)                NOT NULL REFERENCES currencies(code) ON DELETE RESTRICT,
+  entry_type    ledger_entry_type_enum NOT NULL,
+  amount        NUMERIC(18,4)          NOT NULL CHECK (amount > 0),
+  applied_rate  NUMERIC(18,6)          NOT NULL CHECK (applied_rate > 0),
+  base_amount   NUMERIC(18,4)          NOT NULL CHECK (base_amount > 0),
+  source_type   ledger_source_enum     NOT NULL,
+  source_id     UUID                   NOT NULL,
+  entry_date    TIMESTAMPTZ            NOT NULL DEFAULT NOW(),
+  description   TEXT,
+  created_by    UUID                   NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  created_at    TIMESTAMPTZ            NOT NULL DEFAULT NOW()
+);`
+      },
+      {
+        id: 'sql-views', title: '7. Performance Indexes & Derived Balance View',
+        code: `-- Fast multi-currency account statements & balance aggregation
+CREATE INDEX idx_ledger_party_currency_date ON ledger_entries (party_id, currency_code, entry_date DESC);
+CREATE INDEX idx_ledger_source              ON ledger_entries (source_type, source_id);
+CREATE INDEX idx_fx_pair_effective          ON exchange_rates (from_currency_code, to_currency_code, effective_at DESC);
+CREATE INDEX idx_transfers_sender_status    ON transfers (sender_party_id, status);
+CREATE INDEX idx_transfers_receiver_status  ON transfers (receiver_party_id, status);
+CREATE INDEX idx_cash_party_date            ON cash_movements (party_id, movement_date DESC);
+CREATE INDEX idx_audit_entity               ON audit_logs (entity_type, entity_id, created_at DESC);
+
+-- Derived Multi-Currency Party Balances (Zero mutable balance drift)
+CREATE VIEW v_party_balances AS
+SELECT
+  party_id,
+  currency_code,
+  COALESCE(SUM(CASE WHEN entry_type = 'DEBIT'  THEN amount ELSE 0 END), 0) AS total_debit,
+  COALESCE(SUM(CASE WHEN entry_type = 'CREDIT' THEN amount ELSE 0 END), 0) AS total_credit,
+  COALESCE(SUM(CASE WHEN entry_type = 'DEBIT'  THEN amount ELSE -amount END), 0) AS net_balance,
+  COALESCE(SUM(CASE WHEN entry_type = 'DEBIT'  THEN base_amount ELSE -base_amount END), 0) AS base_net_balance
+FROM ledger_entries
+GROUP BY party_id, currency_code;`
+      }
+    ];
+
+    function renderDDL() {
+      document.getElementById('ddl-blocks').innerHTML = SQL_SECTIONS.map(sec => `
+        <section id="${sec.id}" class="rounded-xl border overflow-hidden" style="background: var(--bg-panel); border-color: var(--border);">
+          <div class="px-4 py-2.5 border-b font-semibold text-xs flex items-center justify-between"
+               style="background: var(--bg-elevated); border-color: var(--border);">
+            <span>${sec.title}</span>
+          </div>
+          <pre class="p-4 text-[11.5px] font-mono-code overflow-x-auto leading-relaxed" style="margin:0;"><code>${esc(sec.code)}</code></pre>
+        </section>`).join('');
+    }
+
+    function renderTraps() {
+      const traps = [
+        { num: '01', title: 'Historical Exchange Rate Immutability', tables: 'exchange_rates + applied_rate / base_amount',
+          desc: 'Rates change daily, but a transfer or settlement recorded last month must never recalculate tomorrow. Every financial table snapshots applied_rate and base_amount alongside an optional exchange_rate_id reference.' },
+        { num: '02', title: 'Recording Time vs. Payout Time Separation', tables: 'transfers vs. cash_movements',
+          desc: 'Section 2 notes that logging a transfer and physically handing over cash happen at different times. transfers models the obligation (recorded_at, delivered_at, status) while cash_movements records actual cash/bank/wallet execution.' },
+        { num: '03', title: 'Multi-Currency Derived Balances & Statements', tables: 'ledger_entries + v_party_balances',
+          desc: 'Mutable balance columns corrupt easily during offline merges or reversals. Instead, ledger_entries is append-only (DEBIT/CREDIT per party per currency), and v_party_balances derives live receivables/payables via GROUP BY.' },
+        { num: '04', title: 'Flexible Receipt / Payment Linking (M:N)', tables: 'movement_allocations',
+          desc: 'A single lump-sum receipt can cover 3 transfers, or 1 transfer can be paid out in 2 partial payouts, or a payment can be unallocated on-account. movement_allocations resolves the M:N cleanly without nullable FK hacks.' },
+        { num: '05', title: 'Offline-First Mobile Sync Without ID Collisions', tables: 'UUIDv7 PKs + client_mutation_id + version + sync_batches',
+          desc: 'Auto-increment integers collide when two mobile devices work offline. Client-generated UUIDv7 PKs, unique client_mutation_id idempotency keys, optimistic version locking, and sync_devices/sync_batches make mobile sync safe (web stays online-only by scope).' },
+        { num: '06', title: 'Immutable Audit Trail & Accountability', tables: 'audit_logs (JSONB diffs) + actor/device FKs',
+          desc: 'Every mutation writes an append-only audit_logs row with actor_user_id, origin_device_id, entity_type/id, action enum, and old_values/new_values JSONB diffs for full financial review.' }
+      ];
+      document.getElementById('traps-grid').innerHTML = traps.map(tr => `
+        <div class="rounded-xl border p-4 space-y-2" style="background: var(--bg-panel); border-color: var(--border);">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded" style="background: var(--bg-elevated); color: #38bdf8;">TRAP #${tr.num}</span>
+            <span class="font-mono-code text-[10px]" style="color: var(--text-muted);">${esc(tr.tables)}</span>
+          </div>
+          <h3 class="text-sm font-bold">${esc(tr.title)}</h3>
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">${esc(tr.desc)}</p>
+        </div>`).join('');
+    }
+
+    function renderMapping() {
+      const rows = [
+        ['D1 Users & Roles', 'users, roles, permissions, user_roles, role_permissions', 'Splits 1 logical store into 3 core entities + 2 M:N junction tables for proper RBAC normalization (3NF).'],
+        ['D2 Currencies & Exchange Rates', 'currencies, exchange_rates', 'Separates static currency metadata (with partial unique base currency index) from append-only historical FX rate snapshots.'],
+        ['D3 Parties Directory', 'parties', 'Unified directory using party_type_enum (INDIVIDUAL | COMPANY | MERCHANT) so all financial FKs point cleanly to one table.'],
+        ['D4 Transfers & Status Ledger', 'transfers, ledger_entries', 'transfers tracks obligation & delivery lifecycle; postings to ledger_entries drive account statements & v_party_balances.'],
+        ['D5 Receipts & Payouts Ledger', 'cash_movements, movement_allocations, ledger_entries', 'Separates cash execution from M:N transfer allocations so partial payouts, lump-sum receipts, and on-account payments all work cleanly.'],
+        ['D6 Financial Settlements', 'settlements, settlement_items, ledger_entries', 'Header/detail split: one settlement nets multiple transfers or cash movements (enforced by exclusive-arc CHECK constraint).'],
+        ['D7 Audit & Change Log', 'audit_logs', 'Append-only polymorphic audit log with JSONB old_values/new_values diffs and actor/device FKs.'],
+        ['D8 Mobile Offline Sync Queue', 'sync_devices, sync_batches (+ client_mutation_id / version)', 'Replaces a generic queue box with registered mobile devices, idempotent upload batches, and per-record conflict metadata.'],
+      ];
+      document.getElementById('mapping-body').innerHTML = rows.map(r => `
+        <tr>
+          <td class="px-4 py-3 font-mono-code font-semibold whitespace-nowrap">${esc(r[0])}</td>
+          <td class="px-4 py-3 font-mono-code text-sky-400">${esc(r[1])}</td>
+          <td class="px-4 py-3" style="color: var(--text-secondary);">${esc(r[2])}</td>
+        </tr>`).join('');
+    }
+
+    // =========================================================================
+    // 6. UI CONTROLS, ZOOM/PAN & EXPORTS
+    // =========================================================================
+    function renderClusterPills() {
+      const items = [{ k: 'all', label: 'All (17)', col: null }, ...Object.entries(CLUSTERS).map(([k, m]) => ({ k, label: `${m.name} (${m.count})`, col: getClusterColor(k) }))];
+      document.getElementById('cluster-pills').innerHTML = items.map(it => {
+        const active = activeCluster === it.k;
+        return `<button onclick="setCluster('${it.k}')"
+                class="px-2.5 py-1 rounded-full border text-[11px] font-medium flex items-center gap-1.5 cursor-pointer"
+                style="background:${active ? 'var(--bg-elevated)' : 'transparent'};
+                       border-color:${active ? (it.col || '#38bdf8') : 'var(--border)'};
+                       color:${active ? 'var(--text-primary)' : 'var(--text-secondary)'};">
+                ${it.col ? `<span class="w-2 h-2 rounded-full" style="background:${it.col};"></span>` : ''}
+                ${it.label}
+              </button>`;
+      }).join('');
+    }
+
+    function renderERD() {
+      document.getElementById('pan-zoom-layer').innerHTML = buildERDSVG(false);
+      applyTransform();
+      document.getElementById('btn-clear-focus').classList.toggle('hidden', !(selectedTableId || selectedRelId || activeCluster !== 'all'));
+      renderInspector();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.style.background = 'transparent';
+        b.style.color = 'var(--text-secondary)';
+      });
+      const btn = document.getElementById('tab-' + tab);
+      btn.style.background = 'var(--bg-elevated)';
+      btn.style.color = 'var(--text-primary)';
+
+      const isERD = tab === 'erd';
+      document.getElementById('erd-toolbar').classList.toggle('hidden', !isERD);
+      document.getElementById('pane-erd').classList.toggle('hidden', !isERD);
+      document.getElementById('inspector-panel').classList.toggle('hidden', !isERD);
+      document.getElementById('pane-ddl').classList.toggle('hidden', tab !== 'ddl');
+      document.getElementById('pane-traps').classList.toggle('hidden', tab !== 'traps');
+      document.getElementById('pane-mapping').classList.toggle('hidden', tab !== 'mapping');
+    }
+
+    function setCluster(k) {
+      activeCluster = k;
+      selectedTableId = null;
+      selectedRelId = null;
+      renderClusterPills();
+      renderERD();
+    }
+
+    function toggleRelLayer(layer, checked) {
+      showLayers[layer] = checked;
+      renderERD();
+    }
+
+    function toggleCompact() {
+      compactMode = !compactMode;
+      document.getElementById('btn-compact').textContent = compactMode ? 'Columns: PK/FK Only' : 'Columns: Full';
+      renderERD();
+    }
+
+    function setLang(l) {
+      lang = l;
+      ['en', 'ar', 'both'].forEach(k => {
+        const b = document.getElementById('lang-' + k);
+        b.style.background = k === l ? 'var(--bg-elevated)' : 'transparent';
+        b.style.color = k === l ? 'var(--text-primary)' : 'var(--text-muted)';
+      });
+      renderERD();
+    }
+
+    function toggleTheme() {
+      isLight = !isLight;
+      document.documentElement.classList.toggle('theme-light', isLight);
+      document.getElementById('theme-icon').textContent = isLight ? '☾' : '☀';
+      document.getElementById('theme-label').textContent = isLight ? 'Dark Blueprint' : 'Light Print';
+      renderClusterPills();
+      renderERD();
+    }
+
+    function toggleInspector() {
+      const p = document.getElementById('inspector-panel');
+      const b = document.getElementById('btn-show-inspector');
+      const hidden = p.classList.toggle('hidden');
+      b.classList.toggle('hidden', !hidden);
+    }
+
+    function selectTable(e, id) {
+      e.stopPropagation();
+      selectedRelId = null;
+      selectedTableId = (selectedTableId === id) ? null : id;
+      renderERD();
+    }
+
+    function selectRel(e, id) {
+      e.stopPropagation();
+      selectedTableId = null;
+      selectedRelId = (selectedRelId === id) ? null : id;
+      renderERD();
+    }
+
+    function onCanvasClick(e) {
+      if (e.target.id === 'erd-svg') clearSelection();
+    }
+
+    function clearSelection() {
+      selectedTableId = null;
+      selectedRelId = null;
+      activeCluster = 'all';
+      renderClusterPills();
+      renderERD();
+    }
+
+    function applyTransform() {
+      document.getElementById('pan-zoom-layer').style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      document.getElementById('zoom-readout').textContent = Math.round(zoom * 100) + '%';
+    }
+
+    function adjustZoom(d) {
+      zoom = Math.min(2.2, Math.max(0.35, +(zoom + d).toFixed(2)));
+      applyTransform();
+    }
+
+    function resetView() {
+      zoom = 0.72; panX = 0; panY = 0;
+      applyTransform();
+    }
+
+    function getFullSQL() {
+      return SQL_SECTIONS.map(s => s.code).join('\n\n');
+    }
+
+    function copySQL() {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = getFullSQL();
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('PostgreSQL 16+ DDL copied to clipboard');
+      } catch (err) {
+        showToast('Copy failed');
+      }
+    }
+
+    function downloadSQL() {
+      try {
+        const blob = new Blob([getFullSQL()], { type: 'application/sql;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'financial_transfers_schema_pg16.sql';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded financial_transfers_schema_pg16.sql');
+      } catch (err) {
+        showToast('SQL download failed');
+      }
+    }
+
+    function exportSVG() {
+      try {
+        const svgStr = buildERDSVG(true);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `financial-transfers-erd-${isLight ? 'light' : 'dark'}-${lang}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported standalone ERD SVG');
+      } catch (err) {
+        showToast('SVG export failed');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+    }
+
+    // Pan & Zoom events
+    const pane = document.getElementById('pane-erd');
+    pane.addEventListener('wheel', e => {
+      e.preventDefault();
+      adjustZoom(e.deltaY < 0 ? 0.08 : -0.08);
+    }, { passive: false });
+    pane.addEventListener('mousedown', e => {
+      if (e.target.closest('.erd-table') || e.target.closest('.erd-rel')) return;
+      isDragging = true;
+      dragX = e.clientX - panX;
+      dragY = e.clientY - panY;
+    });
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      panX = e.clientX - dragX;
+      panY = e.clientY - dragY;
+      applyTransform();
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') clearSelection(); });
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      renderClusterPills();
+      renderDDL();
+      renderTraps();
+      renderMapping();
+      setLang('en');
+      switchTab('erd');
+    });
+  </script>
+</body>
+</html>
