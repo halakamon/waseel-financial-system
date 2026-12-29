@@ -34,6 +34,212 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "04 - Parties (DFD 2.0)",
+      "item": [
+        {
+          "name": "List / Search Parties",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parties?page=1&limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["parties"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "25" },
+                { "key": "search", "value": "Sham", "disabled": true },
+                { "key": "type", "value": "COMPANY", "disabled": true },
+                { "key": "isActive", "value": "true", "disabled": true }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Party By ID (With Balances)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parties/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["parties", ":id"],
+              "variable": [{ "key": "id", "value": "{{partyId}}" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Party",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.success && json?.data?.id) {",
+                  "  pm.environment.set('partyId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Al-Sham Trading Co.\",\n  \"type\": \"COMPANY\",\n  \"phone\": \"+963944112233\",\n  \"address\": \"Damascus, Al-Harika\",\n  \"notes\": \"Main wholesale partner\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/parties",
+              "host": ["{{baseUrl}}"],
+              "path": ["parties"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Party",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+963944998877\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/parties/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["parties", ":id"],
+              "variable": [{ "key": "id", "value": "{{partyId}}" }]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Currencies & Rates (DFD 3.0)",
+      "item": [
+        {
+          "name": "List Currencies (With Latest Rates)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/currencies",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies"],
+              "query": [
+                { "key": "onlyActive", "value": "true", "disabled": true }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Currency",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SAR\",\n  \"name\": \"Saudi Riyal\",\n  \"symbol\": \"SAR\",\n  \"decimalPlaces\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/currencies",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Currency",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/currencies/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies", ":id"],
+              "variable": [{ "key": "id", "value": "<CURRENCY_UUID>" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync Rates From External API",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/currencies/rates/sync",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies", "rates", "sync"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Record Manual Exchange Rate",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quoteCurrencyId\": \"<SYP_CURRENCY_UUID>\",\n  \"rate\": 13500\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/currencies/rates/manual",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies", "rates", "manual"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Latest Exchange Rates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/currencies/rates/latest",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies", "rates", "latest"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Exchange Rate History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/currencies/rates/history?page=1&limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies", "rates", "history"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "25" },
+                { "key": "quoteCurrencyId", "value": "", "disabled": true },
+                { "key": "source", "value": "MANUAL", "disabled": true }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }
