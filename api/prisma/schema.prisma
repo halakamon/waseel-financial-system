@@ -7,3 +7,383 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum PartyType {
+  INDIVIDUAL
+  COMPANY
+}
+
+enum RateSource {
+  API
+  MANUAL
+}
+
+enum TransferStatus {
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentDirection {
+  RECEIPT // Money received by us (القبض)
+  PAYOUT  // Money paid out by us (الدفع)
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  OFFICE_ACCOUNT
+}
+
+enum SettlementStatus {
+  DRAFT
+  POSTED
+  VOIDED
+}
+
+enum SyncStatus {
+  APPLIED
+  CONFLICT
+  FAILED
+}
+
+// ==========================================
+// 1. AUTH & RBAC (DFD 1.0)
+// ==========================================
+
+model User {
+  id           String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  fullName     String   @map("full_name") @db.VarChar(150)
+  email        String   @unique @db.VarChar(150)
+  phone        String?  @unique @db.VarChar(30)
+  passwordHash String   @map("password_hash")
+  isActive     Boolean  @default(true) @map("is_active")
+  roleId       String   @map("role_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  role                 Role                    @relation(fields: [roleId], references: [id])
+  refreshTokens        RefreshToken[]
+  createdRates         ExchangeRate[]
+  createdTransfers     Transfer[]              @relation("TransferCreator")
+  statusChanges        TransferStatusHistory[]
+  createdPayments      Payment[]               @relation("PaymentCreator")
+  createdSettlements   Settlement[]            @relation("SettlementCreator")
+  syncDevices          SyncDevice[]
+  auditLogs            AuditLog[]
+
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name        String   @unique @db.VarChar(60)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code        String @unique @db.VarChar(80) // e.g., "transfers:create"
+  description String? @db.VarChar(255)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz()
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz()
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ==========================================
+// 2. MASTER DATA (DFD 2.0 & 3.0)
+// ==========================================
+
+model Party {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code      String    @unique @db.VarChar(30)
+  name      String    @db.VarChar(180)
+  type      PartyType
+  phone     String?   @db.VarChar(30)
+  address   String?   @db.VarChar(255)
+  notes     String?
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  sentTransfers     Transfer[]   @relation("TransferSender")
+  receivedTransfers Transfer[]   @relation("TransferReceiver")
+  payments          Payment[]
+  settlements       Settlement[]
+
+  @@index([name])
+  @@map("parties")
+}
+
+model Currency {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code          String   @unique @db.VarChar(10) // USD, SYP, EUR, TRY
+  name          String   @db.VarChar(80)
+  symbol        String   @db.VarChar(10)
+  decimalPlaces Int      @default(2) @map("decimal_places")
+  isBase        Boolean  @default(false) @map("is_base")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  baseRates    ExchangeRate[] @relation("BaseCurrency")
+  quoteRates   ExchangeRate[] @relation("QuoteCurrency")
+  transfers    Transfer[]
+  payments     Payment[]
+  settlements  Settlement[]
+
+  @@map("currencies")
+}
+
+model ExchangeRate {
+  id              String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  baseCurrencyId  String     @map("base_currency_id") @db.Uuid
+  quoteCurrencyId String     @map("quote_currency_id") @db.Uuid
+  rate            Decimal    @db.Decimal(18, 6)
+  source          RateSource @default(MANUAL)
+  effectiveAt     DateTime   @default(now()) @map("effective_at") @db.Timestamptz()
+  createdById     String?    @map("created_by_id") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+
+  baseCurrency  Currency   @relation("BaseCurrency", fields: [baseCurrencyId], references: [id])
+  quoteCurrency Currency   @relation("QuoteCurrency", fields: [quoteCurrencyId], references: [id])
+  createdBy     User?      @relation(fields: [createdById], references: [id])
+  transfers     Transfer[]
+
+  @@index([baseCurrencyId, quoteCurrencyId, effectiveAt(sort: Desc)])
+  @@map("exchange_rates")
+}
+
+// ==========================================
+// 3. CORE FINANCIAL OPERATIONS (DFD 4.0–6.0)
+// ==========================================
+
+model Transfer {
+  id                    String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  referenceNo           String         @unique @map("reference_no") @db.VarChar(40)
+  senderPartyId         String         @map("sender_party_id") @db.Uuid
+  receiverPartyId       String         @map("receiver_party_id") @db.Uuid
+  currencyId            String         @map("currency_id") @db.Uuid
+  amount                Decimal        @db.Decimal(18, 4)
+  feeAmount             Decimal        @default(0) @map("fee_amount") @db.Decimal(18, 4)
+  exchangeRateId        String?        @map("exchange_rate_id") @db.Uuid
+  appliedRateToBase     Decimal        @default(1) @map("applied_rate_to_base") @db.Decimal(18, 6)
+  baseEquivalentAmount  Decimal        @map("base_equivalent_amount") @db.Decimal(18, 4)
+  status                TransferStatus @default(PENDING)
+  recordedAt            DateTime       @default(now()) @map("recorded_at") @db.Timestamptz()
+  notes                 String?
+  createdById           String         @map("created_by_id") @db.Uuid
+  syncDeviceId          String?        @map("sync_device_id") @db.Uuid
+  clientMutationId      String?        @map("client_mutation_id") @db.VarChar(80)
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz()
+
+  senderParty        Party                   @relation("TransferSender", fields: [senderPartyId], references: [id])
+  receiverParty      Party                   @relation("TransferReceiver", fields: [receiverPartyId], references: [id])
+  currency           Currency                @relation(fields: [currencyId], references: [id])
+  exchangeRate       ExchangeRate?           @relation(fields: [exchangeRateId], references: [id])
+  createdBy          User                    @relation("TransferCreator", fields: [createdById], references: [id])
+  syncDevice         SyncDevice?             @relation(fields: [syncDeviceId], references: [id])
+  statusHistory      TransferStatusHistory[]
+  paymentAllocations PaymentAllocation[]
+  settlementItems    SettlementItem[]
+
+  @@unique([syncDeviceId, clientMutationId])
+  @@index([senderPartyId, currencyId, recordedAt])
+  @@index([receiverPartyId, currencyId, recordedAt])
+  @@index([status, recordedAt])
+  @@map("transfers")
+}
+
+model TransferStatusHistory {
+  id          String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  transferId  String          @map("transfer_id") @db.Uuid
+  fromStatus  TransferStatus? @map("from_status")
+  toStatus    TransferStatus  @map("to_status")
+  reason      String?         @db.VarChar(255)
+  changedById String          @map("changed_by_id") @db.Uuid
+  changedAt   DateTime        @default(now()) @map("changed_at") @db.Timestamptz()
+
+  transfer  Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  changedBy User     @relation(fields: [changedById], references: [id])
+
+  @@index([transferId, changedAt])
+  @@map("transfer_status_history")
+}
+
+model Payment {
+  id               String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  referenceNo      String           @unique @map("reference_no") @db.VarChar(40)
+  partyId          String           @map("party_id") @db.Uuid
+  currencyId       String           @map("currency_id") @db.Uuid
+  direction        PaymentDirection
+  method           PaymentMethod    @default(CASH)
+  amount           Decimal          @db.Decimal(18, 4)
+  appliedRateToBase Decimal         @default(1) @map("applied_rate_to_base") @db.Decimal(18, 6)
+  paidAt           DateTime         @default(now()) @map("paid_at") @db.Timestamptz()
+  notes            String?
+  createdById      String           @map("created_by_id") @db.Uuid
+  syncDeviceId     String?          @map("sync_device_id") @db.Uuid
+  clientMutationId String?          @map("client_mutation_id") @db.VarChar(80)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+
+  party           Party               @relation(fields: [partyId], references: [id])
+  currency        Currency            @relation(fields: [currencyId], references: [id])
+  createdBy       User                @relation("PaymentCreator", fields: [createdById], references: [id])
+  syncDevice      SyncDevice?         @relation(fields: [syncDeviceId], references: [id])
+  allocations     PaymentAllocation[]
+  settlementItems SettlementItem[]
+
+  @@unique([syncDeviceId, clientMutationId])
+  @@index([partyId, currencyId, paidAt])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id              String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  paymentId       String   @map("payment_id") @db.Uuid
+  transferId      String   @map("transfer_id") @db.Uuid
+  allocatedAmount Decimal  @map("allocated_amount") @db.Decimal(18, 4)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  payment  Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  transfer Transfer @relation(fields: [transferId], references: [id])
+
+  @@unique([paymentId, transferId])
+  @@index([transferId])
+  @@map("payment_allocations")
+}
+
+model Settlement {
+  id               String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  referenceNo      String           @unique @map("reference_no") @db.VarChar(40)
+  partyId          String           @map("party_id") @db.Uuid
+  currencyId       String           @map("currency_id") @db.Uuid
+  totalAmount      Decimal          @map("total_amount") @db.Decimal(18, 4)
+  status           SettlementStatus @default(POSTED)
+  settledAt        DateTime         @default(now()) @map("settled_at") @db.Timestamptz()
+  notes            String?
+  createdById      String           @map("created_by_id") @db.Uuid
+  syncDeviceId     String?          @map("sync_device_id") @db.Uuid
+  clientMutationId String?          @map("client_mutation_id") @db.VarChar(80)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+
+  party      Party            @relation(fields: [partyId], references: [id])
+  currency   Currency         @relation(fields: [currencyId], references: [id])
+  createdBy  User             @relation("SettlementCreator", fields: [createdById], references: [id])
+  syncDevice SyncDevice?      @relation(fields: [syncDeviceId], references: [id])
+  items      SettlementItem[]
+
+  @@unique([syncDeviceId, clientMutationId])
+  @@index([partyId, currencyId, settledAt])
+  @@map("settlements")
+}
+
+model SettlementItem {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  settlementId  String   @map("settlement_id") @db.Uuid
+  transferId    String?  @map("transfer_id") @db.Uuid
+  paymentId     String?  @map("payment_id") @db.Uuid
+  settledAmount Decimal  @map("settled_amount") @db.Decimal(18, 4)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  settlement Settlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  transfer   Transfer?  @relation(fields: [transferId], references: [id])
+  payment    Payment?   @relation(fields: [paymentId], references: [id])
+
+  @@index([settlementId])
+  @@map("settlement_items")
+}
+
+// ==========================================
+// 4. OFFLINE SYNC & AUDIT (DFD 8.0)
+// ==========================================
+
+model SyncDevice {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  deviceKey    String    @unique @map("device_key") @db.VarChar(120)
+  deviceName   String?   @map("device_name") @db.VarChar(120)
+  platform     String?   @db.VarChar(30)
+  lastSyncedAt DateTime? @map("last_synced_at") @db.Timestamptz()
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  user        User         @relation(fields: [userId], references: [id])
+  transfers   Transfer[]
+  payments    Payment[]
+  settlements Settlement[]
+  syncLogs    SyncLog[]
+
+  @@index([userId])
+  @@map("sync_devices")
+}
+
+model SyncLog {
+  id               String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  deviceId         String     @map("device_id") @db.Uuid
+  clientMutationId String     @map("client_mutation_id") @db.VarChar(80)
+  entityType       String     @map("entity_type") @db.VarChar(40)
+  entityId         String?    @map("entity_id") @db.Uuid
+  status           SyncStatus
+  errorMessage     String?    @map("error_message")
+  processedAt      DateTime   @default(now()) @map("processed_at") @db.Timestamptz()
+
+  device SyncDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, clientMutationId])
+  @@map("sync_logs")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  entityType String   @map("entity_type") @db.VarChar(50)
+  entityId   String   @map("entity_id") @db.Uuid
+  action     String   @db.VarChar(40)
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
