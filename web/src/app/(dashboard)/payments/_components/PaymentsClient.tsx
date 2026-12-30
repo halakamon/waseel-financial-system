@@ -28,6 +28,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { getDomainLabel, PAYMENT_METHOD_OPTIONS } from '@/lib/domain-options';
+import { printPayment } from '@/lib/print-receipt';
 import { useAuthStore, useReferenceStore, waseelApi } from '@/lib/platform';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -493,6 +494,9 @@ export default function PaymentsClient() {
                           icon={<Eye className="h-3.5 w-3.5" strokeWidth={1.75} />}
                         >
                           التفاصيل
+                        </Button>
+                        <Button variant="secondary" size="sm" className="ms-2" onClick={() => printPayment(p)}>
+                          طباعة
                         </Button>
                         {canCreate && !p.cancelledAt && (
                           <Button

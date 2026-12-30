@@ -28,6 +28,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { VoucherLimit } from "./VoucherLimit";
+import { printVoucher } from "@/lib/print-receipt";
 
 export default function VouchersClient() {
   const user = useAuthStore((s) => s.user);
@@ -407,6 +408,9 @@ export default function VouchersClient() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-left">
+                        <Button variant="ghost" size="sm" onClick={() => printVoucher(v)}>
+                          طباعة
+                        </Button>
                         {canVoid && v.status === "POSTED" && (
                           <Button
                             variant="ghost"
