@@ -453,6 +453,7 @@ export class ExchangeRatesService {
         baseCurrency: base.code,
         updatedCount: 0,
         skippedCodes: [],
+        protectedCodes: [],
         rates: [],
       };
     }
@@ -475,9 +476,23 @@ export class ExchangeRatesService {
       }
     }
 
+    // A currency whose latest rate was set by hand is never replaced automatically.
+    // It follows the API again once someone accepts an API rate for it in the review window.
+    const protectedCodes: string[] = [];
+
     const createdRates = await this.prisma.$transaction(async (tx) => {
       const rows = [];
       for (const item of toInsert) {
+        const latest = await tx.exchangeRate.findFirst({
+          where: { baseCurrencyId: base.id, quoteCurrencyId: item.quote.id },
+          orderBy: { effectiveAt: 'desc' },
+          select: { source: true },
+        });
+        if (latest?.source === RateSource.MANUAL) {
+          protectedCodes.push(item.quote.code);
+          continue;
+        }
+
         const row = await tx.exchangeRate.create({
           data: {
             baseCurrencyId: base.id,
@@ -507,6 +522,7 @@ export class ExchangeRatesService {
                 (r) => `${base.code}/${r.quoteCurrency.code}=${r.rate}`,
               ),
               skippedCodes,
+              protectedCodes,
             },
             ipAddress,
           },
@@ -521,6 +537,7 @@ export class ExchangeRatesService {
       baseCurrency: base.code,
       updatedCount: createdRates.length,
       skippedCodes,
+      protectedCodes,
       rates: createdRates,
     };
   }

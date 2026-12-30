@@ -60,7 +60,7 @@ function buildInitialRows(
     availableInApi: item.availableInApi,
     selected: preselectCurrencyId
       ? item.quoteCurrencyId === preselectCurrencyId
-      : item.availableInApi,
+      : item.availableInApi && item.currentSource !== 'MANUAL',
     editedRate: stripTrailingZeros(item.fetchedRate ?? item.currentRate),
   }));
 }
@@ -168,6 +168,13 @@ export function RateSyncPreviewModal({
     >
       <form onSubmit={handleConfirm} className="space-y-4" noValidate>
         {error && <Alert tone="error" message={error} />}
+
+        {rows.some((r) => r.currentSource === 'MANUAL') && (
+          <Alert
+            tone="info"
+            message="الأسعار اليدوية محمية وغير محددة. حدّد العملة فقط إذا أردت استبدال سعرها."
+          />
+        )}
 
         {preview.skippedCodes.length > 0 && (
           <div className="rounded-xl border border-warning/40 bg-warning-tint px-3.5 py-2.5 text-[12px] text-warning">
