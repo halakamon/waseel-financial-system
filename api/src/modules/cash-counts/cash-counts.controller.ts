@@ -16,6 +16,7 @@ import { RequirePermissions } from '../../common/decorators/require-permissions.
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { CashCountsService } from './cash-counts.service';
 import { CreateCashCountDto } from './dto/create-cash-count.dto';
+import { DailyReportDto } from './dto/daily-report.dto';
 import { QueryCashCountsDto } from './dto/query-cash-counts.dto';
 import { VoidCashCountDto } from './dto/void-cash-count.dto';
 
@@ -30,6 +31,13 @@ export class CashCountsController {
   @ApiOperation({ summary: 'Preview expected cash balances per currency since last approved count' })
   getPreview() {
     return this.cashCountsService.getPreview();
+  }
+
+  @Get('daily-report')
+  @RequirePermissions('ledger:read')
+  @ApiOperation({ summary: 'Daily closing: drawer movement and count differences (تقرير الإقفال اليومي)' })
+  getDailyReport(@Query() query: DailyReportDto) {
+    return this.cashCountsService.getDailyReport(query);
   }
 
   @Get()

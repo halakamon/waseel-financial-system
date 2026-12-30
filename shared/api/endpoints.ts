@@ -26,6 +26,7 @@ import type {
   CashCount,
   CashCountPreviewResponse,
   CashCountStatus,
+  DailyReport,
   ExchangeVoucher,
   ExchangeVoucherMode,
   ExchangeVoucherQuote,
@@ -330,6 +331,8 @@ export function createWaseelApi(config: ApiClientConfig) {
         }),
     },
     cashCounts: {
+      getDailyReport: (query: { from: string; to: string }) =>
+        http.request<DailyReport>('/cash-counts/daily-report', { query: { ...query } }),
       getPreview: () =>
         http.request<CashCountPreviewResponse>('/cash-counts/preview'),
       list: (query?: { status?: CashCountStatus; page?: number; limit?: number }) =>

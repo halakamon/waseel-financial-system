@@ -4,6 +4,7 @@ import {
   Banknote,
   BookOpenText,
   ClipboardCheck,
+  ClipboardList,
   ArrowLeftRight,
   Coins,
   FileCheck2,
@@ -56,7 +57,13 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ClipboardCheck,
         permissions: ['ledger:read'],
       },
-            {
+      {
+        href: '/daily-report',
+        label: 'الإقفال اليومي',
+        icon: ClipboardList,
+        permissions: ['ledger:read'],
+      },
+      {
         href: '/settlements',
         label: 'التسويات',
         icon: FileCheck2,

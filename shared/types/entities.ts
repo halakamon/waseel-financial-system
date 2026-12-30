@@ -330,6 +330,39 @@ export interface BalancesResponse {
   totalsByCurrency: BalanceCurrencyTotal[];
 }
 
+export interface DailyReport {
+  from: string;
+  to: string;
+  currencies: Array<{
+    currencyId: string;
+    currencyCode: string;
+    decimalPlaces: number;
+    opening: string;
+    receipts: string;
+    payouts: string;
+    exchangeIn: string;
+    exchangeOut: string;
+    reversals: string;
+    countDifference: string;
+    other: string;
+    closing: string;
+  }>;
+  counts: Array<{
+    id: string;
+    referenceNo: string;
+    status: CashCountStatus;
+    countedAt: string;
+    createdBy: string;
+    items: Array<{
+      currencyCode: string;
+      decimalPlaces: number;
+      expected: string;
+      actual: string;
+      variance: string;
+    }>;
+  }>;
+}
+
 export type StatementEntryType =
   | 'TRANSFER_SENT'
   | 'TRANSFER_RECEIVED'

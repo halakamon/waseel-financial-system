@@ -12,6 +12,7 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateCashCountDto } from './dto/create-cash-count.dto';
+import { DailyReportDto } from './dto/daily-report.dto';
 import { QueryCashCountsDto } from './dto/query-cash-counts.dto';
 import { VoidCashCountDto } from './dto/void-cash-count.dto';
 
@@ -35,7 +36,7 @@ export class CashCountsService {
         orderBy: [{ isBase: 'desc' }, { code: 'asc' }],
       }),
       this.prisma.cashCount.findFirst({
-        where: { status: CashCountStatus.APPROVED },
+        where: { status: CashCountStatus.APPROVED, countedAt: { lte: asOf } },
         orderBy: { countedAt: 'desc' },
         include: { items: true },
       }),
@@ -55,7 +56,7 @@ export class CashCountsService {
         COALESCE(SUM(amount) FILTER (WHERE direction = 'PAYOUT'), 0)::numeric(18,4)::text AS payouts
       FROM payments
       WHERE method = 'CASH'
-        AND cancelled_at IS NULL
+        AND (cancelled_at IS NULL OR cancelled_at > ${asOf}::timestamptz)
         AND paid_at <= ${asOf}::timestamptz
         ${lastApproved ? Prisma.sql`AND paid_at > ${lastApproved.countedAt}::timestamptz` : Prisma.empty}
       GROUP BY currency_id
@@ -65,13 +66,13 @@ export class CashCountsService {
       WITH legs AS (
         SELECT from_currency_id AS currency_id, from_amount AS inflow, 0::numeric(18,4) AS outflow
         FROM exchange_vouchers
-        WHERE status = 'POSTED' AND affects_cash_vault = true
+        WHERE (status = 'POSTED' OR voided_at > ${asOf}::timestamptz) AND affects_cash_vault = true
           AND created_at <= ${asOf}::timestamptz
           ${lastApproved ? Prisma.sql`AND created_at > ${lastApproved.countedAt}::timestamptz` : Prisma.empty}
         UNION ALL
         SELECT to_currency_id AS currency_id, 0::numeric(18,4) AS inflow, to_amount AS outflow
         FROM exchange_vouchers
-        WHERE status = 'POSTED' AND affects_cash_vault = true
+        WHERE (status = 'POSTED' OR voided_at > ${asOf}::timestamptz) AND affects_cash_vault = true
           AND created_at <= ${asOf}::timestamptz
           ${lastApproved ? Prisma.sql`AND created_at > ${lastApproved.countedAt}::timestamptz` : Prisma.empty}
       )
@@ -193,6 +194,125 @@ export class CashCountsService {
         cashReceipts: i.cashReceipts.toFixed(4),
         cashPayouts: i.cashPayouts.toFixed(4),
         expectedAmount: i.expectedAmount.toFixed(4),
+      })),
+    };
+  }
+
+  /** Drawer movement between two instants. The caller sends its own day boundaries, so no time zone is assumed. */
+  async getDailyReport(query: DailyReportDto) {
+    const from = new Date(query.from);
+    const now = new Date();
+    const to = new Date(Math.min(new Date(query.to).getTime(), now.getTime()));
+    if (from > to) {
+      throw new BadRequestException('الفترة غير صحيحة');
+    }
+
+    const [opening, closing, moves, counts] = await Promise.all([
+      this.computeExpectedSnapshot(new Date(from.getTime() - 1)),
+      this.computeExpectedSnapshot(to),
+      // Entries cancelled within the period are left out; earlier ones cancelled within it are reversals
+      this.prisma.$queryRaw<{ currency_id: string; kind: string; total: string }[]>`
+        WITH cash AS (
+          SELECT currency_id, amount,
+            CASE WHEN direction = 'RECEIPT' THEN 'receipts' ELSE 'payouts' END AS kind,
+            paid_at AS moved_at, cancelled_at AS undone_at
+          FROM payments WHERE method = 'CASH'
+          UNION ALL
+          SELECT from_currency_id, from_amount, 'exchangeIn', created_at, voided_at
+          FROM exchange_vouchers WHERE affects_cash_vault = true
+          UNION ALL
+          SELECT to_currency_id, to_amount, 'exchangeOut', created_at, voided_at
+          FROM exchange_vouchers WHERE affects_cash_vault = true
+        )
+        SELECT currency_id, kind, SUM(amount)::numeric(18,4)::text AS total
+        FROM cash
+        WHERE moved_at >= ${from}::timestamptz AND moved_at <= ${to}::timestamptz
+          AND (undone_at IS NULL OR undone_at > ${to}::timestamptz)
+        GROUP BY currency_id, kind
+        UNION ALL
+        SELECT currency_id, 'reversals',
+          SUM(CASE WHEN kind IN ('receipts', 'exchangeIn') THEN -amount ELSE amount END)::numeric(18,4)::text
+        FROM cash
+        WHERE moved_at < ${from}::timestamptz
+          AND undone_at >= ${from}::timestamptz AND undone_at <= ${to}::timestamptz
+        GROUP BY currency_id
+      `,
+      this.prisma.cashCount.findMany({
+        where: { status: { not: CashCountStatus.VOIDED }, countedAt: { gte: from, lte: to } },
+        orderBy: { countedAt: 'asc' },
+        include: {
+          createdBy: { select: { fullName: true } },
+          items: {
+            include: { currency: { select: { code: true, decimalPlaces: true } } },
+            orderBy: { currency: { code: 'asc' } },
+          },
+        },
+      }),
+    ]);
+
+    const zero = new Prisma.Decimal(0);
+    const openingMap = new Map(opening.items.map((i) => [i.currencyId, i.expectedAmount]));
+
+    const currencies = closing.items.map((c) => {
+      const total = (kind: string) =>
+        new Prisma.Decimal(
+          moves.find((m) => m.currency_id === c.currencyId && m.kind === kind)?.total ?? 0,
+        );
+      const start = openingMap.get(c.currencyId) ?? zero;
+      const receipts = total('receipts');
+      const payouts = total('payouts');
+      const exchangeIn = total('exchangeIn');
+      const exchangeOut = total('exchangeOut');
+      const reversals = total('reversals');
+      // Only an approved count resets the drawer, so only its difference moves the balance
+      const countDifference = counts
+        .filter((n) => n.status === CashCountStatus.APPROVED)
+        .flatMap((n) => n.items)
+        .filter((i) => i.currencyId === c.currencyId)
+        .reduce((sum, i) => sum.plus(i.varianceAmount), zero);
+      // Normally zero. Not zero when an offline entry dated before a count arrived after it
+      const other = c.expectedAmount
+        .minus(start)
+        .minus(receipts)
+        .plus(payouts)
+        .minus(exchangeIn)
+        .plus(exchangeOut)
+        .minus(reversals)
+        .minus(countDifference);
+
+      return {
+        currencyId: c.currencyId,
+        currencyCode: c.currencyCode,
+        decimalPlaces: c.decimalPlaces,
+        opening: start.toFixed(4),
+        receipts: receipts.toFixed(4),
+        payouts: payouts.toFixed(4),
+        exchangeIn: exchangeIn.toFixed(4),
+        exchangeOut: exchangeOut.toFixed(4),
+        reversals: reversals.toFixed(4),
+        countDifference: countDifference.toFixed(4),
+        other: other.toFixed(4),
+        closing: c.expectedAmount.toFixed(4),
+      };
+    });
+
+    return {
+      from: from.toISOString(),
+      to: to.toISOString(),
+      currencies,
+      counts: counts.map((n) => ({
+        id: n.id,
+        referenceNo: n.referenceNo,
+        status: n.status,
+        countedAt: n.countedAt.toISOString(),
+        createdBy: n.createdBy.fullName,
+        items: n.items.map((i) => ({
+          currencyCode: i.currency.code,
+          decimalPlaces: i.currency.decimalPlaces,
+          expected: i.expectedAmount.toFixed(4),
+          actual: i.actualAmount.toFixed(4),
+          variance: i.varianceAmount.toFixed(4),
+        })),
       })),
     };
   }
