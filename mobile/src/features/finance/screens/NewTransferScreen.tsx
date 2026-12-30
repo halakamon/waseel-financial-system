@@ -18,8 +18,8 @@ import styles from "./NewTransferScreen.styles";
 type Props = {
   onBack?: () => void;
   onReview?: (data: {
-    sender: string;
-    receiver: string;
+    senderFullName: string;
+    receiverFullName: string;
     amount: string;
     sendCurrency: string;
     receiveCurrency: string;
@@ -188,8 +188,8 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
           }
           onPress={() =>
             onReview?.({
-              sender,
-              receiver,
+              senderFullName: sender,
+              receiverFullName: receiver,
               amount,
               sendCurrency,
               receiveCurrency,

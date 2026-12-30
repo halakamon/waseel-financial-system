@@ -8,6 +8,8 @@ type Props = {
   onAddPayment?: () => void;
   onShareReceipt?: () => void;
   onCancelTransfer?: () => void;
+  senderFullName?: string;
+  receiverFullName?: string;
 };
 
 const payments = [
@@ -15,7 +17,7 @@ const payments = [
   { id: 'PAY-002', date: '28 ديسمبر 2026 - 02:15 م', amount: '250.00 USD', status: 'مدفوعة' },
 ];
 
-export default function TransferDetailsScreen({ onBack, onAddPayment, onShareReceipt, onCancelTransfer }: Props) {
+export default function TransferDetailsScreen({ onBack, onAddPayment, onShareReceipt, onCancelTransfer, senderFullName, receiverFullName }: Props) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -50,12 +52,12 @@ export default function TransferDetailsScreen({ onBack, onAddPayment, onShareRec
           <Text style={styles.sectionTitle}>أطراف الحوالة</Text>
           <View style={styles.partyRow}>
             <View style={styles.partyIcon}><UserRound size={19} color="#34B98A" /></View>
-            <View style={styles.partyInfo}><Text style={styles.partyLabel}>المرسل</Text><Text style={styles.partyName}>أحمد محمد</Text><Text style={styles.partyPhone}>09XXXXXXXX</Text></View>
+            <View style={styles.partyInfo}><Text style={styles.partyLabel}>المرسل</Text><Text style={styles.partyName}>{senderFullName || "—"}</Text><Text style={styles.partyPhone}>09XXXXXXXX</Text></View>
           </View>
           <View style={styles.divider} />
           <View style={styles.partyRow}>
             <View style={styles.partyIcon}><UserRound size={19} color="#34B98A" /></View>
-            <View style={styles.partyInfo}><Text style={styles.partyLabel}>المستلم</Text><Text style={styles.partyName}>محمد خالد</Text><Text style={styles.partyPhone}>09XXXXXXXX</Text></View>
+            <View style={styles.partyInfo}><Text style={styles.partyLabel}>المستلم</Text><Text style={styles.partyName}>{receiverFullName || "—"}</Text><Text style={styles.partyPhone}>09XXXXXXXX</Text></View>
           </View>
         </View>
 

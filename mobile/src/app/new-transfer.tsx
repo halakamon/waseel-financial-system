@@ -8,7 +8,7 @@ export default function NewTransferRoute() {
   return (
     <NewTransferScreen
       onBack={() => router.back()}
-      onReview={() => router.push('/transfer-details')}
+      onReview={(data) => router.push({ pathname: '/transfer-details', params: { senderFullName: data.senderFullName, receiverFullName: data.receiverFullName } })}
     />
   );
 }
