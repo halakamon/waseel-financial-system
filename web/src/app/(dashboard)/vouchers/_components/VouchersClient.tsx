@@ -61,7 +61,6 @@ export default function VouchersClient() {
   const [toCurrencyId, setToCurrencyId] = useState("");
   const [fromAmount, setFromAmount] = useState("100");
   const [overrideRate, setOverrideRate] = useState("");
-  const [affectsCashVault, setAffectsCashVault] = useState(true);
   const [notes, setNotes] = useState("");
   const [quote, setQuote] = useState<ExchangeVoucherQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -170,7 +169,6 @@ export default function VouchersClient() {
     setToCurrencyId(second);
     setFromAmount("100");
     setOverrideRate("");
-    setAffectsCashVault(true);
     setNotes("");
     setFormError(null);
     setQuote(null);
@@ -215,7 +213,7 @@ export default function VouchersClient() {
           parsedOverride > 0
             ? parsedOverride
             : undefined,
-        affectsCashVault: mode === "WALK_IN" ? true : affectsCashVault,
+        affectsCashVault: mode === "WALK_IN",
         notes: notes.trim() || undefined,
       });
       setOpen(false);
@@ -264,7 +262,7 @@ export default function VouchersClient() {
     <div className="space-y-6">
       <PageHeader
         title="سندات الصرف"
-        subtitle="تصريف العملات للعملاء الخارجيين أو تحويل عملة ضمن ذمة طرف مع إمكانية تحريك الصندوق النقدي"
+        subtitle="تصريف العملات للعملاء الخارجيين أو تحويل عملة ضمن ذمة طرف"
         action={
           <>
             <Button
@@ -462,7 +460,6 @@ export default function VouchersClient() {
             onChange={(e) => {
               const nextMode = e.target.value as ExchangeVoucherMode;
               setMode(nextMode);
-              setAffectsCashVault(nextMode === "WALK_IN");
             }}
           >
             <option value="WALK_IN">عميل خارجي (نقد مقابل نقد)</option>
@@ -593,32 +590,13 @@ export default function VouchersClient() {
             </div>
           )}
 
-          {mode === "PARTY_CONVERSION" && (
-            <label className="flex items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-3 cursor-pointer">
-              <div>
-                <div className="text-[14px] font-medium text-text">
-                  تحريك الصندوق النقدي الفعلي
-                </div>
-                <div className="text-[12px] text-text-secondary">
-                  يُدرج التحويل ضمن أساس جرد الصندوق القادم
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={affectsCashVault}
-                onChange={(e) => setAffectsCashVault(e.target.checked)}
-                className="h-4 w-4 accent-primary"
-              />
-            </label>
-          )}
-
           <VoucherLimit
             partyId={mode === "PARTY_CONVERSION" && partyId ? partyId : null}
             fromCurrencyId={fromCurrencyId}
             toCurrencyId={toCurrencyId}
             fromAmount={fromAmount}
             toAmount={quote?.toAmount}
-            usesCash={mode === "WALK_IN" || affectsCashVault}
+            usesCash={mode === "WALK_IN"}
             onChange={setOverLimit}
           />
 

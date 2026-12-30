@@ -136,6 +136,10 @@ export class ExchangeVouchersService {
         'partyId is required for PARTY_CONVERSION vouchers',
       );
     }
+    // Disabled until it is settled who hands cash to whom on a ذمة conversion
+    if (isConversion && dto.affectsCashVault) {
+      throw new BadRequestException('تحريك الصندوق غير متاح لتحويل الذمة حالياً');
+    }
     const partyId = isConversion ? dto.partyId! : null;
     if (partyId) {
       const party = await this.prisma.party.findUnique({
@@ -155,9 +159,7 @@ export class ExchangeVouchersService {
     if (c.toAmount.lte(0)) {
       throw new BadRequestException('المبلغ صغير جداً للتحويل');
     }
-    const affectsCashVault = isConversion
-      ? (dto.affectsCashVault ?? false)
-      : true;
+    const affectsCashVault = !isConversion;
     const referenceNo = `VCH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${randomBytes(
       3,
     )
