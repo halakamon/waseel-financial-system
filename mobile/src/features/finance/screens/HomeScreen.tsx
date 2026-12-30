@@ -1,0 +1,214 @@
+import React from "react";
+import {
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+  Alert,
+} from "react-native";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bell,
+  CheckCircle2,
+  Plus,
+  RefreshCw,
+  Wallet,
+  ChevronLeft,
+  Clock3,
+} from "lucide-react-native";
+import styles from "./HomeScreen.styles";
+
+type Props = {
+  userName?: string;
+  pendingTransfersCount?: number;
+  onNewTransfer?: () => void;
+  onReceive?: () => void;
+  onPay?: () => void;
+  onTransferPress?: (id: string) => void;
+  onNotificationsPress?: () => void;
+  onViewAllTransfers?: () => void;
+};
+
+const transfers = [
+  {
+    id: "TR-2026-001",
+    name: "أحمد محمد",
+    amount: "1,250.00",
+    currency: "USD",
+    date: "اليوم، 10:30 ص",
+  },
+  {
+    id: "TR-2026-002",
+    name: "محمد خالد",
+    amount: "850.00",
+    currency: "USD",
+    date: "أمس، 04:15 م",
+  },
+];
+
+const rtlText = {
+  // textAlign: 'right' as const,
+  writingDirection: "rtl" as const,
+  textAlign: "left" as const,
+};
+
+export default function HomeScreen({
+  userName = "مستخدم وصّل",
+  pendingTransfersCount = transfers.length,
+  onNewTransfer,
+  onReceive,
+  onPay,
+  onTransferPress,
+  onNotificationsPress,
+  onViewAllTransfers,
+}: Props) {
+  return (
+    <SafeAreaView style={[styles.safeArea, { direction: "rtl" }]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { direction: "rtl" }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.header, { direction: "rtl" }]}>
+          <View style={[styles.profile, { direction: "rtl" }]}>
+            <View style={styles.avatar}>
+              <Text style={[styles.avatarText, rtlText]}>
+                {userName.trim().charAt(0)}
+              </Text>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <Text style={[styles.userName, rtlText]}>{userName}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.notification}
+            onPress={onNotificationsPress}
+            activeOpacity={0.75}
+          >
+            <Bell size={21} color="#E8EEE9" />
+            <View style={styles.notificationDot} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.connection, { direction: "rtl" }]}>
+          <CheckCircle2 size={15} color="#34B98A" />
+          <Text style={[styles.muted, rtlText]}>متصل بالخادم</Text>
+          <View style={styles.onlineDot} />
+        </View>
+
+        <TouchableOpacity
+          style={[styles.primaryButton, { direction: "rtl" }]}
+          onPress={onNewTransfer}
+          activeOpacity={0.85}
+        >
+          <Plus size={23} color="#101412" />
+          <View style={[styles.primaryText, { alignItems: "flex-end" }]}>
+            <Text style={[styles.primaryTitle, rtlText]}>حوالة جديدة</Text>
+            <Text style={[styles.primarySubtitle, rtlText]}>
+              إنشاء وتسجيل حوالة مالية جديدة
+            </Text>
+          </View>
+          <ArrowLeftRight size={22} color="#101412" />
+        </TouchableOpacity>
+
+        <Text style={[styles.sectionTitle, rtlText]}>العمليات السريعة</Text>
+
+        <View style={[styles.quickActions, { direction: "rtl" }]}>
+          <TouchableOpacity
+            style={[styles.actionCard, { direction: "rtl" }]}
+            onPress={onReceive}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIcon, styles.receiveIcon]}>
+              <ArrowDownLeft size={22} color="#34B98A" />
+            </View>
+            <Text style={[styles.cardTitle, rtlText]}>قبض</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              تسجيل دفعة مستلمة
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionCard, { direction: "rtl" }]}
+            onPress={onPay}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIcon, styles.payIcon]}>
+              <ArrowUpRight size={22} color="#F0A45D" />
+            </View>
+            <Text style={[styles.cardTitle, rtlText]}>دفع</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              تسجيل دفعة مدفوعة
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.sectionHeader, { direction: "rtl" }]}>
+          <View style={[styles.titleWithBadge, { direction: "rtl" }]}>
+            <Text style={[styles.sectionTitle, rtlText]}>
+              حوالات بانتظار الدفع
+            </Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{pendingTransfersCount}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity onPress={onViewAllTransfers} activeOpacity={0.7}>
+            <Text style={[styles.link, rtlText]}>عرض الكل</Text>
+          </TouchableOpacity>
+        </View>
+
+        {transfers.map((item) => (
+          <TouchableOpacity
+            key={item.id}
+            style={[styles.transferCard, { direction: "rtl" }]}
+            onPress={() => onTransferPress?.(item.id)}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.transferTop, { direction: "rtl" }]}>
+              <View style={styles.transferIcon}>
+                <Wallet size={19} color="#34B98A" />
+              </View>
+              <View style={[styles.transferInfo, { alignItems: "flex-end" }]}>
+                <Text style={[styles.cardTitle, rtlText]}>{item.name}</Text>
+                <Text style={[styles.cardSubtitle, rtlText]}>{item.id}</Text>
+              </View>
+              <ChevronLeft size={19} color="#84928A" />
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={[styles.transferBottom, { direction: "rtl" }]}>
+              <View style={{ alignItems: "flex-end" }}>
+                <Text style={[styles.cardSubtitle, rtlText]}>{item.date}</Text>
+                <Text style={[styles.amount, rtlText]}>
+                  {item.amount}{" "}
+                  <Text style={styles.currency}>{item.currency}</Text>
+                </Text>
+              </View>
+
+              <View style={[styles.pendingBadge, { direction: "rtl" }]}>
+                <Clock3 size={13} color="#E9B96E" />
+                <Text style={[styles.pendingText, rtlText]}>بانتظار الدفع</Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        ))}
+
+        <View style={[styles.syncCard, { direction: "rtl" }]}>
+          <RefreshCw size={18} color="#34B98A" />
+          <View style={[styles.syncInfo, { alignItems: "flex-end" }]}>
+            <Text style={[styles.cardTitle, rtlText]}>المزامنة مكتملة</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              جميع البيانات متزامنة مع الخادم
+            </Text>
+          </View>
+          <View style={styles.onlineDot} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
