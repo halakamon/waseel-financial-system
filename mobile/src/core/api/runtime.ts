@@ -1,12 +1,16 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createWaseelApi } from '../../../../shared/api';
 import { createAuthStore } from '../../../../shared/stores/auth.store';
 import { createReferenceStore } from '../../../../shared/stores/reference.store';
+import { logInfo, logWarn } from '@/core/logging/logger';
 
-const API_BASE_URL = 'http://192.168.1.100:3000/api';
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
-console.log('[WASEEL APP] Initializing API runtime');
-console.log('[WASEEL APP] API base URL:', API_BASE_URL);
+if (!API_BASE_URL) {
+  throw new Error('[WASEEL CONFIG] EXPO_PUBLIC_API_BASE_URL is missing');
+}
+
+logInfo('API.RUNTIME.INITIALIZING');
 
 export const authStore = createAuthStore(AsyncStorage);
 
@@ -17,12 +21,12 @@ export const api = createWaseelApi({
   getRefreshToken: () => authStore.getState().refreshToken,
 
   onTokensRefreshed: (tokens) => {
-    console.log('[WASEEL AUTH] Tokens refreshed successfully');
+    logInfo('AUTH.TOKENS.REFRESHED');
     authStore.getState().setTokens(tokens);
   },
 
   onSessionExpired: () => {
-    console.warn('[WASEEL AUTH] Session expired; clearing local session');
+    logWarn('AUTH.SESSION.EXPIRED');
     authStore.getState().clearSession();
   },
 
@@ -34,4 +38,4 @@ export const referenceStore = createReferenceStore(api, AsyncStorage);
 export const useAuthStore = authStore;
 export const useReferenceStore = referenceStore;
 
-console.log('[WASEEL APP] API runtime initialized');
+logInfo('API.RUNTIME.INITIALIZED');

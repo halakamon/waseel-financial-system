@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-
+import { logInfo, logWarn } from "@/core/logging/logger";
 export default StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#101412" },
   content: { paddingHorizontal: 18, paddingTop: 32, paddingBottom: 40 },

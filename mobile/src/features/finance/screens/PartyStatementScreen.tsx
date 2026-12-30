@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarDays, Filter, UserRound } from 'lucide-react-native';
 import styles from './PartyStatementScreen.styles';
-
+import { logInfo, logWarn } from "@/core/logging/logger";
 type Props = {
   onBack?: () => void;
   onSettle?: () => void;
@@ -57,7 +57,10 @@ export default function PartyStatementScreen({ onBack, onSettle, onTransactionPr
           <Text style={styles.label}>العملة</Text>
           <View style={styles.chips}>
             {['الكل', 'USD', 'EUR', 'SYP'].map((item) => (
-              <TouchableOpacity key={item} onPress={() => setCurrency(item)} style={[styles.chip, currency === item && styles.activeChip]}>
+              <TouchableOpacity key={item} onPress={() => {
+  logInfo("STATEMENT.CURRENCY_CHANGED", { currency: item });
+  setCurrency(item);
+}} style={[styles.chip, currency === item && styles.activeChip]}>
                 <Text style={[styles.chipText, currency === item && styles.activeChipText]}>{item}</Text>
               </TouchableOpacity>
             ))}
@@ -83,7 +86,10 @@ export default function PartyStatementScreen({ onBack, onSettle, onTransactionPr
           </TouchableOpacity>
         ))}
 
-        <TouchableOpacity style={styles.settleButton} onPress={onSettle}>
+        <TouchableOpacity style={styles.settleButton} onPress={() => {
+  logInfo("STATEMENT.SETTLE.PRESS");
+  onSettle?.();
+}}>
           <Text style={styles.settleText}>تسوية الحساب</Text>
           <ArrowRight size={18} color="#101412" />
         </TouchableOpacity>

@@ -1,4 +1,5 @@
 import React from "react";
+import { logInfo, logWarn } from "@/core/logging/logger";
 import {
   SafeAreaView,
   ScrollView,
@@ -85,7 +86,10 @@ export default function HomeScreen({
 
           <TouchableOpacity
             style={styles.notification}
-            onPress={onNotificationsPress}
+            onPress={() => {
+  logInfo("HOME.NOTIFICATIONS.PRESS");
+  onNotificationsPress?.();
+}}
             activeOpacity={0.75}
           >
             <Bell size={21} color="#E8EEE9" />
@@ -119,7 +123,10 @@ export default function HomeScreen({
         <View style={[styles.quickActions, { direction: "rtl" }]}>
           <TouchableOpacity
             style={[styles.actionCard, { direction: "rtl" }]}
-            onPress={onReceive}
+            onPress={() => {
+  logInfo("HOME.RECEIVE.PRESS");
+  onReceive?.();
+}}
             activeOpacity={0.8}
           >
             <View style={[styles.actionIcon, styles.receiveIcon]}>
@@ -133,7 +140,10 @@ export default function HomeScreen({
 
           <TouchableOpacity
             style={[styles.actionCard, { direction: "rtl" }]}
-            onPress={onPay}
+            onPress={() => {
+  logInfo("HOME.PAY.PRESS");
+  onPay?.();
+}}
             activeOpacity={0.8}
           >
             <View style={[styles.actionIcon, styles.payIcon]}>
@@ -156,7 +166,10 @@ export default function HomeScreen({
             </View>
           </View>
 
-          <TouchableOpacity onPress={onViewAllTransfers} activeOpacity={0.7}>
+          <TouchableOpacity onPress={() => {
+  logInfo("HOME.TRANSFERS.VIEW_ALL");
+  onViewAllTransfers?.();
+}} activeOpacity={0.7}>
             <Text style={[styles.link, rtlText]}>عرض الكل</Text>
           </TouchableOpacity>
         </View>
@@ -165,7 +178,10 @@ export default function HomeScreen({
           <TouchableOpacity
             key={item.id}
             style={[styles.transferCard, { direction: "rtl" }]}
-            onPress={() => onTransferPress?.(item.id)}
+            onPress={() => {
+  logInfo("HOME.TRANSFER.PRESS", { transferId: item.id });
+  onTransferPress?.(item.id);
+}}
             activeOpacity={0.8}
           >
             <View style={[styles.transferTop, { direction: "rtl" }]}>

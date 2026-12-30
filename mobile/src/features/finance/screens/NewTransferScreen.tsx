@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { logInfo, logWarn } from "@/core/logging/logger";
 import {
   SafeAreaView,
   ScrollView,
@@ -133,9 +134,11 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
               <Text style={styles.label}>عملة الاستلام</Text>
               <TouchableOpacity
                 style={styles.select}
-                onPress={() =>
-                  setReceiveCurrency(receiveCurrency === "SYP" ? "USD" : "SYP")
-                }
+               onPress={() => {
+  const next = receiveCurrency === "SYP" ? "USD" : "SYP";
+  logInfo("TRANSFER.CREATE.RECEIVE_CURRENCY_CHANGED", { currency: next });
+  setReceiveCurrency(next);
+}}
               >
                 <Text style={styles.selectText}>{receiveCurrency}</Text>
                 <ChevronDown size={17} color="#84928A" />
@@ -186,17 +189,34 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
             Number(amount) <= 0 ||
             Number(rate) <= 0
           }
-          onPress={() =>
-            onReview?.({
-              senderFullName: sender,
-              receiverFullName: receiver,
-              amount,
-              sendCurrency,
-              receiveCurrency,
-              rate,
-              fee,
-            })
-          }
+        onPress={() => {
+  if (
+    !sender.trim() ||
+    !receiver.trim() ||
+    samePerson ||
+    Number(amount) <= 0 ||
+    Number(rate) <= 0
+  ) {
+    logWarn("TRANSFER.CREATE.VALIDATION_FAILED");
+    return;
+  }
+
+  logInfo("TRANSFER.CREATE.REVIEW", {
+    amountProvided: Boolean(amount),
+    feeProvided: Boolean(fee),
+    currenciesProvided: Boolean(sendCurrency && receiveCurrency),
+  });
+
+  onReview?.({
+    senderFullName: sender,
+    receiverFullName: receiver,
+    amount,
+    sendCurrency,
+    receiveCurrency,
+    rate,
+    fee,
+  });
+}}
         >
           <Text style={styles.submitText}>مراجعة الحوالة وتأكيدها</Text>
           <ArrowRight size={19} color="#101412" />
