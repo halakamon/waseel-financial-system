@@ -1,11 +1,10 @@
-import { ModulePlaceholder } from '@/components/layout/ModulePlaceholder';
+import type { Metadata } from 'next';
+import PartiesClient from './_components/PartiesClient';
+
+export const metadata: Metadata = {
+  title: 'الأطراف والعملاء',
+};
 
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="الأطراف والعملاء"
-      subtitle="إدارة العملاء والوكلاء وأرصدتهم (DFD 2.0)"
-      phase="Phase W2"
-    />
-  );
+  return <PartiesClient />;
 }

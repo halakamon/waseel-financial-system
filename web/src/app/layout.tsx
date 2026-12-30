@@ -10,7 +10,10 @@ const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: 'وصيل | Waseel Financial System',
+  title: {
+    default: 'وصيل | Waseel Financial System',
+    template: '%s | وصيل',
+  },
   description: 'نظام إدارة الحوالات والدفعات والتسويات المالية',
 };
 

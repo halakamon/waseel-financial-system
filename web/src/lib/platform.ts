@@ -20,6 +20,7 @@ export const usePreferencesStore = createPreferencesStore(browserStorage, 'wasee
 
 export const waseelApi = createWaseelApi({
   baseUrl: API_BASE_URL,
+  fetchCache: 'no-store',
   getAccessToken: () => useAuthStore.getState().accessToken,
   getRefreshToken: () => useAuthStore.getState().refreshToken,
   onTokensRefreshed: (tokens) => useAuthStore.getState().setTokens(tokens),

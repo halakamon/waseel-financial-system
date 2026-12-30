@@ -29,6 +29,7 @@ export interface ApiClientConfig {
   onTokensRefreshed: (tokens: TokenPair) => void;
   onSessionExpired: () => void;
   timeoutMs?: number;
+  fetchCache?: 'default' | 'no-store' | 'reload' | 'no-cache' | 'force-cache' | 'only-if-cached';
 }
 
 export type QueryValue = string | number | boolean | null | undefined;
@@ -71,7 +72,7 @@ export function createHttpClient(config: ApiClientConfig) {
     const controller = new AbortController();
     const timer: ReturnType<typeof setTimeout> = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      return await fetch(url, { ...init, signal: controller.signal });
+      return await fetch(url, { ...init, ...(config.fetchCache ? { cache: config.fetchCache } : {}), signal: controller.signal });
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
         throw new WaseelApiError({
