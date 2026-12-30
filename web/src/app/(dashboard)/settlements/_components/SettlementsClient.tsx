@@ -155,7 +155,7 @@ export default function SettlementsClient() {
         ]);
         if (cancelled) return;
         setCandidateTransfers(trfRes.items.filter((t) => t.status !== 'CANCELLED'));
-        setCandidatePayments(payRes.items);
+        setCandidatePayments(payRes.items.filter((p) => !p.cancelledAt));
       } catch {
         if (!cancelled) {
           setCandidateTransfers([]);

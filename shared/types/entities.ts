@@ -248,6 +248,9 @@ export interface Payment {
   allocations?: PaymentAllocationDetail[];
   _count?: { allocations: number };
   createdAt?: string;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  cancelledBy?: { id: string; fullName: string } | null;
 }
 
 export interface SettlementItem {

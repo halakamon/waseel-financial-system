@@ -235,7 +235,9 @@ export class SyncService {
           take: 500,
         }),
         this.prisma.payment.findMany({
-          where: sinceDate ? { createdAt: { gte: sinceDate } } : undefined,
+          where: sinceDate
+            ? { OR: [{ createdAt: { gte: sinceDate } }, { cancelledAt: { gte: sinceDate } }] }
+            : undefined,
           orderBy: { createdAt: 'asc' },
           take: 500,
           include: { allocations: true },

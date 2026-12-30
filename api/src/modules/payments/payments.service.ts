@@ -7,12 +7,14 @@ import {
   PaymentDirection,
   PaymentMethod,
   Prisma,
+  SettlementStatus,
   TransferStatus,
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ExchangeRatesService } from '../currencies/exchange-rates.service';
+import { CancelPaymentDto } from './dto/cancel-payment.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { QueryPaymentsDto } from './dto/query-payments.dto';
 import { assertCash, lockCash } from '../../common/cash-guard';
@@ -170,7 +172,7 @@ export class PaymentsService {
           const existingSumResult = await tx.paymentAllocation.aggregate({
             where: {
               transferId: transfer.id,
-              payment: { direction: dto.direction },
+              payment: { direction: dto.direction, cancelledAt: null },
             },
             _sum: { allocatedAmount: true },
           });
@@ -300,6 +302,181 @@ export class PaymentsService {
     });
   }
 
+  async cancel(
+    id: string,
+    dto: CancelPaymentDto,
+    actorId: string,
+    ipAddress?: string,
+  ) {
+    const reason = dto.reason.trim();
+    if (reason.length < 3) {
+      throw new BadRequestException('سبب الإلغاء مطلوب');
+    }
+
+    // Allocations never change after creation, so they are safe to read before locking
+    const existing = await this.prisma.payment.findUnique({
+      where: { id },
+      include: { allocations: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('Payment not found');
+    }
+
+    const takesCashOut =
+      existing.direction === PaymentDirection.RECEIPT &&
+      existing.method === PaymentMethod.CASH;
+    const transferIds = existing.allocations.map((a) => a.transferId).sort();
+
+    return this.prisma.$transaction(async (tx) => {
+      // Same lock order as create(): drawer, then transfers, then the payment
+      if (takesCashOut) await lockCash(tx, [existing.currencyId]);
+      if (transferIds.length > 0) {
+        await tx.$queryRaw`
+          SELECT id FROM transfers
+          WHERE id = ANY(${transferIds}::uuid[])
+          ORDER BY id ASC
+          FOR UPDATE
+        `;
+      }
+      const locked = await tx.$queryRaw<{ cancelled_at: Date | null }[]>`
+        SELECT cancelled_at FROM payments WHERE id = ${id}::uuid FOR UPDATE
+      `;
+      if (locked[0]?.cancelled_at) {
+        throw new BadRequestException('السند ملغى مسبقاً');
+      }
+
+      const settled = await tx.settlementItem.findFirst({
+        where: {
+          paymentId: id,
+          settlement: {
+            status: {
+              notIn: [SettlementStatus.REJECTED, SettlementStatus.VOIDED],
+            },
+          },
+        },
+        include: { settlement: { select: { referenceNo: true } } },
+      });
+      if (settled) {
+        throw new BadRequestException(
+          `السند مرتبط بالتسوية ${settled.settlement.referenceNo}، ألغِ التسوية أولاً`,
+        );
+      }
+
+      await tx.payment.update({
+        where: { id },
+        data: {
+          cancelledAt: new Date(),
+          cancelledById: actorId,
+          cancelReason: reason,
+        },
+      });
+
+      // Cancelling a receipt hands cash back, so the drawer must cover it
+      if (takesCashOut) {
+        await assertCash(tx, existing.currencyId, existing.amount);
+      }
+
+      if (existing.direction === PaymentDirection.PAYOUT) {
+        for (const transferId of transferIds) {
+          await this.recalculateTransferStatus(
+            tx,
+            transferId,
+            `إلغاء سند الدفع ${existing.referenceNo}`,
+            actorId,
+          );
+        }
+      }
+
+      await this.auditService.record(
+        {
+          actorId,
+          entityType: 'Payment',
+          entityId: id,
+          action: 'CANCEL',
+          beforeData: {
+            referenceNo: existing.referenceNo,
+            direction: existing.direction,
+            method: existing.method,
+            amount: existing.amount.toString(),
+          },
+          afterData: { cancelled: true, reason },
+          ipAddress,
+        },
+        tx,
+      );
+
+      return tx.payment.findUniqueOrThrow({
+        where: { id },
+        include: {
+          party: { select: { id: true, code: true, name: true } },
+          currency: { select: { id: true, code: true, symbol: true } },
+          cancelledBy: { select: { id: true, fullName: true } },
+        },
+      });
+    });
+  }
+
+  private async recalculateTransferStatus(
+    tx: Prisma.TransactionClient,
+    transferId: string,
+    reason: string,
+    actorId: string,
+  ) {
+    const transfer = await tx.transfer.findUniqueOrThrow({
+      where: { id: transferId },
+    });
+    if (transfer.status === TransferStatus.CANCELLED) return;
+
+    const [payouts, custody] = await Promise.all([
+      tx.paymentAllocation.aggregate({
+        where: {
+          transferId,
+          payment: { direction: PaymentDirection.PAYOUT, cancelledAt: null },
+        },
+        _sum: { allocatedAmount: true },
+      }),
+      tx.accountEntry.aggregate({
+        where: { transferId, entryType: 'CUSTODY_DEPOSIT', status: 'POSTED' },
+        _sum: { amount: true },
+      }),
+    ]);
+    const zero = new Prisma.Decimal(0);
+    const covered = (payouts._sum.allocatedAmount ?? zero).plus(
+      custody._sum.amount ?? zero,
+    );
+
+    const sameCurrencyFee =
+      transfer.feeCurrencyId === transfer.currencyId &&
+      transfer.feeAmount.gt(0) &&
+      transfer.feePartySide === 'RECEIVER';
+    const receiverDue = !sameCurrencyFee
+      ? transfer.amount
+      : transfer.feeDirection === 'BY_SYSTEM'
+        ? transfer.amount.plus(transfer.feeAmount)
+        : Prisma.Decimal.max(zero, transfer.amount.minus(transfer.feeAmount));
+
+    const nextStatus = covered.lte(0)
+      ? TransferStatus.PENDING
+      : covered.gte(receiverDue)
+        ? TransferStatus.PAID
+        : TransferStatus.PARTIALLY_PAID;
+    if (nextStatus === transfer.status) return;
+
+    await tx.transfer.update({
+      where: { id: transferId },
+      data: { status: nextStatus },
+    });
+    await tx.transferStatusHistory.create({
+      data: {
+        transferId,
+        fromStatus: transfer.status,
+        toStatus: nextStatus,
+        reason,
+        changedById: actorId,
+      },
+    });
+  }
+
   async findAll(query: QueryPaymentsDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 25;
@@ -335,6 +512,7 @@ export class PaymentsService {
           party: { select: { id: true, code: true, name: true } },
           currency: { select: { id: true, code: true, symbol: true } },
           createdBy: { select: { id: true, fullName: true } },
+          cancelledBy: { select: { id: true, fullName: true } },
           _count: { select: { allocations: true } },
         },
       }),
@@ -356,6 +534,7 @@ export class PaymentsService {
           select: { id: true, code: true, name: true, symbol: true },
         },
         createdBy: { select: { id: true, fullName: true, email: true } },
+        cancelledBy: { select: { id: true, fullName: true } },
         allocations: {
           include: {
             transfer: {

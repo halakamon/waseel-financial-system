@@ -20,6 +20,7 @@ import {
   type Transfer,
 } from '@shared';
 import {
+  Ban,
   Eye,
   Plus,
   RefreshCw,
@@ -35,6 +36,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ReasonModal } from '@/components/ui/ReasonModal';
 import { Pagination } from '@/components/ui/Pagination';
 import { Select } from '@/components/ui/Select';
 
@@ -87,6 +89,8 @@ export default function PaymentsClient() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detail, setDetail] = useState<Payment | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
+
+  const [cancelTarget, setCancelTarget] = useState<Payment | null>(null);
 
   useEffect(() => {
     void useReferenceStore.getState().refreshAll();
@@ -208,6 +212,14 @@ export default function PaymentsClient() {
     } finally {
       setDetailLoading(false);
     }
+  }
+
+  async function handleCancel(reason: string) {
+    if (!cancelTarget) return;
+    setSuccessMsg(null);
+    await waseelApi.payments.cancel(cancelTarget.id, reason);
+    setSuccessMsg(`تم إلغاء السند ${cancelTarget.referenceNo}`);
+    triggerReload();
   }
 
   async function handleCreate(e: FormEvent) {
@@ -434,7 +446,10 @@ export default function PaymentsClient() {
                   return (
                     <tr key={p.id} className="transition-colors hover:bg-surface/60">
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-text tabular-nums">{p.referenceNo}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-text tabular-nums">{p.referenceNo}</span>
+                          {p.cancelledAt && <Badge tone="danger">ملغى</Badge>}
+                        </div>
                         <div className="text-[12px] text-text-secondary tabular-nums">
                           {formatDateTime(p.paidAt)}
                         </div>
@@ -452,7 +467,15 @@ export default function PaymentsClient() {
                         </div>
                       </td>
                       <td className="px-4 py-3 font-semibold tabular-nums">
-                        <span className={p.direction === 'RECEIPT' ? 'text-success' : 'text-text'}>
+                        <span
+                          className={
+                            p.cancelledAt
+                              ? 'text-text-secondary line-through'
+                              : p.direction === 'RECEIPT'
+                                ? 'text-success'
+                                : 'text-text'
+                          }
+                        >
                           {formatMoney(p.amount, {
                             symbol: p.currency.symbol,
                             decimals: p.currency.decimalPlaces ?? 2,
@@ -471,6 +494,17 @@ export default function PaymentsClient() {
                         >
                           التفاصيل
                         </Button>
+                        {canCreate && !p.cancelledAt && (
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            className="ms-2"
+                            onClick={() => setCancelTarget(p)}
+                            icon={<Ban className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                          >
+                            إلغاء السند
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -727,6 +761,13 @@ export default function PaymentsClient() {
 
           {detail && (
             <>
+              {detail.cancelledAt && (
+                <Alert
+                  tone="error"
+                  message={`سند ملغى بتاريخ ${formatDateTime(detail.cancelledAt)}${detail.cancelledBy ? ` بواسطة ${detail.cancelledBy.fullName}` : ''} — السبب: ${detail.cancelReason ?? ''}`}
+                />
+              )}
+
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-3.5 text-[13px]">
                 <div>
                   <div className="text-text-secondary">الطرف</div>
@@ -804,6 +845,15 @@ export default function PaymentsClient() {
           )}
         </div>
       </Modal>
+
+      <ReasonModal
+        open={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        title={cancelTarget ? `إلغاء السند ${cancelTarget.referenceNo}` : 'إلغاء السند'}
+        subtitle="سيُعكس أثره على الأرصدة والحوالات والصندوق، ويبقى في السجل"
+        confirmLabel="تأكيد الإلغاء"
+        onConfirm={handleCancel}
+      />
     </div>
   );
 }

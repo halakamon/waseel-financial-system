@@ -55,6 +55,7 @@ export class CashCountsService {
         COALESCE(SUM(amount) FILTER (WHERE direction = 'PAYOUT'), 0)::numeric(18,4)::text AS payouts
       FROM payments
       WHERE method = 'CASH'
+        AND cancelled_at IS NULL
         AND paid_at <= ${asOf}::timestamptz
         ${lastApproved ? Prisma.sql`AND paid_at > ${lastApproved.countedAt}::timestamptz` : Prisma.empty}
       GROUP BY currency_id
@@ -82,6 +83,50 @@ export class CashCountsService {
       GROUP BY currency_id
     `;
 
+    // Payments that were part of the last count and cancelled since then
+    const reversals = lastApproved
+      ? await this.prisma.$queryRaw<CashMovementRow[]>`
+          SELECT
+            currency_id,
+            COALESCE(SUM(amount) FILTER (WHERE direction = 'PAYOUT'), 0)::numeric(18,4)::text AS receipts,
+            COALESCE(SUM(amount) FILTER (WHERE direction = 'RECEIPT'), 0)::numeric(18,4)::text AS payouts
+          FROM payments
+          WHERE method = 'CASH'
+            AND cancelled_at > ${lastApproved.countedAt}::timestamptz
+            AND cancelled_at <= ${asOf}::timestamptz
+            AND created_at <= ${lastApproved.countedAt}::timestamptz
+            AND paid_at <= ${lastApproved.countedAt}::timestamptz
+          GROUP BY currency_id
+        `
+      : [];
+    const reversalMap = new Map(reversals.map((r) => [r.currency_id, r]));
+
+    // Vouchers that were part of the last count and voided since then: swap their two legs
+    const voucherReversals = lastApproved
+      ? await this.prisma.$queryRaw<CashMovementRow[]>`
+          WITH voided AS (
+            SELECT from_currency_id, from_amount, to_currency_id, to_amount
+            FROM exchange_vouchers
+            WHERE status = 'VOIDED' AND affects_cash_vault = true
+              AND voided_at > ${lastApproved.countedAt}::timestamptz
+              AND voided_at <= ${asOf}::timestamptz
+              AND created_at <= ${lastApproved.countedAt}::timestamptz
+          ),
+          legs AS (
+            SELECT to_currency_id AS currency_id, to_amount AS inflow, 0::numeric(18,4) AS outflow FROM voided
+            UNION ALL
+            SELECT from_currency_id AS currency_id, 0::numeric(18,4) AS inflow, from_amount AS outflow FROM voided
+          )
+          SELECT
+            currency_id,
+            COALESCE(SUM(inflow), 0)::numeric(18,4)::text AS receipts,
+            COALESCE(SUM(outflow), 0)::numeric(18,4)::text AS payouts
+          FROM legs
+          GROUP BY currency_id
+        `
+      : [];
+    const voucherReversalMap = new Map(voucherReversals.map((r) => [r.currency_id, r]));
+
     const movementMap = new Map(movements.map((m) => [m.currency_id, m]));
     const voucherMap = new Map(voucherFlows.map((v) => [v.currency_id, v]));
 
@@ -89,8 +134,16 @@ export class CashCountsService {
       const opening = baselineMap.get(c.id) ?? new Prisma.Decimal(0);
       const mv = movementMap.get(c.id);
       const vf = voucherMap.get(c.id);
-      const receipts = new Prisma.Decimal(mv?.receipts ?? '0').plus(vf?.receipts ?? '0');
-      const payouts = new Prisma.Decimal(mv?.payouts ?? '0').plus(vf?.payouts ?? '0');
+      const rv = reversalMap.get(c.id);
+      const vr = voucherReversalMap.get(c.id);
+      const receipts = new Prisma.Decimal(mv?.receipts ?? '0')
+        .plus(vf?.receipts ?? '0')
+        .plus(rv?.receipts ?? '0')
+        .plus(vr?.receipts ?? '0');
+      const payouts = new Prisma.Decimal(mv?.payouts ?? '0')
+        .plus(vf?.payouts ?? '0')
+        .plus(rv?.payouts ?? '0')
+        .plus(vr?.payouts ?? '0');
       const expected = opening.plus(receipts).minus(payouts);
 
       return {

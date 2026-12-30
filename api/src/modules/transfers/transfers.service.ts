@@ -305,6 +305,7 @@ export class TransfersService {
           include: { changedBy: { select: { id: true, fullName: true } } },
         },
         paymentAllocations: {
+          where: { payment: { cancelledAt: null } },
           include: {
             payment: {
               select: { id: true, referenceNo: true, direction: true, method: true, paidAt: true },
@@ -377,7 +378,9 @@ export class TransfersService {
       }
 
       const [allocationCount, activeSettlementItemCount] = await Promise.all([
-        tx.paymentAllocation.count({ where: { transferId: id } }),
+        tx.paymentAllocation.count({
+          where: { transferId: id, payment: { cancelledAt: null } },
+        }),
         tx.settlementItem.count({
           where: {
             transferId: id,

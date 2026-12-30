@@ -32,7 +32,7 @@ import { VoucherLimit } from "./VoucherLimit";
 export default function VouchersClient() {
   const user = useAuthStore((s) => s.user);
   const canCreate = hasPermission(user, "payments:create");
-  const canVoid = hasPermission(user, "transfers:cancel");
+  const canVoid = hasPermission(user, "payments:create");
 
   const parties = useReferenceStore((s) => s.parties);
   const currencies = useReferenceStore((s) => s.currencies).filter(

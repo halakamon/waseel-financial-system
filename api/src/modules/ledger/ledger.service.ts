@@ -277,6 +277,7 @@ export class LedgerService {
           WHERE party_id = ${partyId}::uuid
             AND currency_id = ${query.currencyId}::uuid
             AND paid_at < ${fromDate}::timestamptz
+            AND cancelled_at IS NULL
         )
         SELECT COALESCE(SUM(delta), 0)::numeric(18,4)::text AS opening_balance
         FROM prior_entries
@@ -406,6 +407,7 @@ export class LedgerService {
         FROM payments p
         WHERE p.party_id = ${partyId}::uuid
           AND p.currency_id = ${query.currencyId}::uuid
+          AND p.cancelled_at IS NULL
 
         UNION ALL
 
@@ -539,7 +541,7 @@ export class LedgerService {
     });
 
     const trfConditions: Prisma.Sql[] = [Prisma.sql`status <> 'CANCELLED'`];
-    const payConditions: Prisma.Sql[] = [Prisma.sql`1 = 1`];
+    const payConditions: Prisma.Sql[] = [Prisma.sql`cancelled_at IS NULL`];
     const balConditions: Prisma.Sql[] = [Prisma.sql`1 = 1`];
 
     if (query.currencyId) {

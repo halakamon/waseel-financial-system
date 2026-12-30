@@ -127,7 +127,7 @@ export class DhimamService {
           COALESCE(SUM(pa.allocated_amount), 0) AS paid_cash
         FROM payment_allocations pa
         JOIN payments pay ON pay.id = pa.payment_id
-        WHERE pay.direction = 'PAYOUT'
+        WHERE pay.direction = 'PAYOUT' AND pay.cancelled_at IS NULL
         GROUP BY pa.transfer_id
       ),
       custody_deposits AS (
@@ -330,7 +330,7 @@ export class DhimamService {
           SELECT pa.transfer_id, COALESCE(SUM(pa.allocated_amount), 0) AS paid_cash
           FROM payment_allocations pa
           JOIN payments pay ON pay.id = pa.payment_id
-          WHERE pay.direction = 'PAYOUT'
+          WHERE pay.direction = 'PAYOUT' AND pay.cancelled_at IS NULL
           GROUP BY pa.transfer_id
         ),
         custody_deposits AS (
@@ -427,7 +427,7 @@ export class DhimamService {
           SELECT pa.transfer_id, COALESCE(SUM(pa.allocated_amount), 0) AS paid_cash
           FROM payment_allocations pa
           JOIN payments pay ON pay.id = pa.payment_id
-          WHERE pay.direction = 'PAYOUT'
+          WHERE pay.direction = 'PAYOUT' AND pay.cancelled_at IS NULL
           GROUP BY pa.transfer_id
         ),
         custody_deposits AS (
@@ -698,7 +698,7 @@ export class DhimamService {
 
       const [payoutAgg, custodyAgg] = await Promise.all([
         tx.paymentAllocation.aggregate({
-          where: { transferId: transfer.id, payment: { direction: PaymentDirection.PAYOUT } },
+          where: { transferId: transfer.id, payment: { direction: PaymentDirection.PAYOUT, cancelledAt: null } },
           _sum: { allocatedAmount: true },
         }),
         tx.accountEntry.aggregate({
@@ -859,7 +859,7 @@ export class DhimamService {
         const [trf, payoutAgg, custodyAgg] = await Promise.all([
           tx.transfer.findUnique({ where: { id: row.transfer_id } }),
           tx.paymentAllocation.aggregate({
-            where: { transferId: row.transfer_id, payment: { direction: PaymentDirection.PAYOUT } },
+            where: { transferId: row.transfer_id, payment: { direction: PaymentDirection.PAYOUT, cancelledAt: null } },
             _sum: { allocatedAmount: true },
           }),
           tx.accountEntry.aggregate({

@@ -132,12 +132,13 @@ export class SettlementsService {
           SELECT id, reference_no, party_id, currency_id, amount::text
           FROM payments
           WHERE id = ANY(${sortedPaymentIds}::uuid[])
+            AND cancelled_at IS NULL
           ORDER BY id ASC
           FOR UPDATE
         `;
 
         if (rows.length !== sortedPaymentIds.length) {
-          throw new BadRequestException('One or more referenced payments were not found');
+          throw new BadRequestException('One or more referenced payments were not found or were cancelled');
         }
         for (const row of rows) {
           paymentMap.set(row.id, row);

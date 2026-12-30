@@ -54,7 +54,7 @@ export class ExchangeVouchersController {
 
   @Post(':id/void')
   @HttpCode(HttpStatus.OK)
-  @RequirePermissions('transfers:cancel')
+  @RequirePermissions('payments:create')
   @ApiOperation({ summary: 'Void an exchange voucher and reverse linked entries' })
   voidVoucher(
     @Param('id', new ParseUUIDPipe()) id: string,

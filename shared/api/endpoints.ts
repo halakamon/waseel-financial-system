@@ -404,6 +404,8 @@ export function createWaseelApi(config: ApiClientConfig) {
         allocations?: Array<{ transferId: string; allocatedAmount: number }>;
         clientMutationId?: string;
       }) => http.request<Payment>('/payments', { method: 'POST', body }),
+      cancel: (id: string, reason: string) =>
+        http.request<Payment>(`/payments/${id}/cancel`, { method: 'POST', body: { reason } }),
     },
 
     settlements: {

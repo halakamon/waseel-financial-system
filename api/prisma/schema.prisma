@@ -86,6 +86,7 @@ model User {
   voidedCashCounts      CashCount[]       @relation("CashCountVoider")
   createdVouchers       ExchangeVoucher[] @relation("VoucherCreator")
   voidedVouchers        ExchangeVoucher[] @relation("VoucherVoider")
+  cancelledPayments     Payment[]         @relation("PaymentCanceller")
 
 
   @@map("users")
@@ -370,7 +371,11 @@ model Payment {
   syncDeviceId     String?          @map("sync_device_id") @db.Uuid
   clientMutationId String?          @map("client_mutation_id") @db.VarChar(80)
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz()
+  cancelledAt      DateTime?        @map("cancelled_at") @db.Timestamptz()
+  cancelledById    String?          @map("cancelled_by_id") @db.Uuid
+  cancelReason     String?          @map("cancel_reason") @db.VarChar(255)
 
+  cancelledBy     User?               @relation("PaymentCanceller", fields: [cancelledById], references: [id])
   party           Party               @relation(fields: [partyId], references: [id])
   currency        Currency            @relation(fields: [currencyId], references: [id])
   createdBy       User                @relation("PaymentCreator", fields: [createdById], references: [id])
