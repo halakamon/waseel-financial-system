@@ -49,12 +49,19 @@ jobs:
   build-and-push:
     name: Build & Push Image to GHCR
     needs: ci
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.ENABLE_WEB_CD == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (vars.ENABLE_WEB_GHCR == 'true' || vars.ENABLE_WEB_CD == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
+      - name: Validate NEXT_PUBLIC_API_URL
+        run: |
+          if [ -z "${{ vars.NEXT_PUBLIC_API_URL }}" ]; then
+            echo "ERROR: Repository variable NEXT_PUBLIC_API_URL is required before building the production image."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - name: Resolve lowercase image name
@@ -83,6 +90,7 @@ jobs:
         with:
           context: .
           file: web/Dockerfile
+          platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -102,11 +110,11 @@ jobs:
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
-          port: ${{ secrets.VPS_PORT }}
+          port: ${{ secrets.VPS_PORT || 22 }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            set -e
-            cd /opt/waseel
+            set -euo pipefail
+            cd "${{ vars.VPS_DEPLOY_DIR || '/opt/waseel' }}"
             docker compose -f docker-compose.prod.yml pull web
             docker compose -f docker-compose.prod.yml up -d --no-deps web
             docker image prune -f
