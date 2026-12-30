@@ -1,5 +1,6 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { ModulePlaceholder } from '@/components/layout/ModulePlaceholder';
+import LedgerClient from './_components/LedgerClient';
 
 export const metadata: Metadata = {
   title: 'الأرصدة وكشف الحساب',
@@ -7,10 +8,14 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <ModulePlaceholder
-      title="الأرصدة وكشف الحساب"
-      subtitle="الأرصدة متعددة العملات وكشف الحساب القابل للطباعة"
-      phase="Phase W4"
-    />
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-border bg-card p-6 text-center text-[14px] text-text-secondary">
+          جارٍ تحميل دفتر الأستاذ...
+        </div>
+      }
+    >
+      <LedgerClient />
+    </Suspense>
   );
 }

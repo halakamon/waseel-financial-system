@@ -127,7 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-bg text-text">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-e border-border lg:block">
+      <aside className="hidden w-64 shrink-0 border-e border-border lg:block print:hidden">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -146,7 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-divider bg-surface px-4 lg:hidden">
+        <header className="flex h-14 items-center justify-between border-b border-divider bg-surface px-4 lg:hidden print:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -159,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="w-9" />
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   );
