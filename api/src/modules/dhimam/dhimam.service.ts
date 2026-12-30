@@ -844,6 +844,17 @@ export class DhimamService {
         throw new BadRequestException('Account entry is already voided');
       }
 
+      // Voiding one side of a conversion would leave the voucher posted and the balances wrong
+      const voucher = await tx.exchangeVoucher.findFirst({
+        where: { OR: [{ fromEntryId: id }, { toEntryId: id }] },
+        select: { referenceNo: true },
+      });
+      if (voucher) {
+        throw new BadRequestException(
+          `هذا القيد جزء من سند الصرف ${voucher.referenceNo}، ألغِ السند من صفحة سندات الصرف`,
+        );
+      }
+
       const updated = await tx.accountEntry.update({
         where: { id },
         data: {

@@ -1,3 +1,5 @@
+import { AuditService } from '../../src/modules/audit/audit.service';
+import { DhimamService } from '../../src/modules/dhimam/dhimam.service';
 import { drawer, ids, ledger, payout, prisma, reset, voidVoucher, vouchers } from './world';
 
 beforeEach(reset);
@@ -51,4 +53,14 @@ test('cancelling a conversion restores both balances', async () => {
   await voidVoucher(v.id);
   expect(await balance(ids.usd)).toBe(100);
   expect(await balance(ids.syp)).toBe(0);
+});
+
+test('one side of a conversion cannot be voided on its own', async () => {
+  await owe();
+  const v = await convert(40);
+  const dhimam = new DhimamService(prisma, new AuditService(prisma));
+  for (const id of [v.fromEntryId!, v.toEntryId!]) {
+    await expect(dhimam.voidEntry(id, { reason: 'test reason' }, ids.user)).rejects.toThrow(v.referenceNo);
+  }
+  expect(await balance(ids.usd)).toBe(60);
 });
