@@ -1,10 +1,10 @@
 import type { PermissionCode } from '@shared';
 import type { LucideIcon } from 'lucide-react';
 import {
-  ArrowLeftRight,
   Banknote,
   BookOpenText,
   ClipboardCheck,
+  ArrowLeftRight,
   Coins,
   FileCheck2,
   History,
@@ -43,6 +43,12 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'القبض والدفع',
         icon: Banknote,
         permissions: ['payments:read'],
+      },
+      {
+        href: '/vouchers',
+        label: 'سندات الصرف',
+        icon: ArrowLeftRight,
+        permissions: ['ledger:read'],
       },
       {
         href: '/cash-counts',

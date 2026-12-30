@@ -14,6 +14,8 @@ import type {
   AccountEntryStatus,
   AccountEntryType,
   CashCountStatus,
+  ExchangeVoucherMode,
+  ExchangeVoucherStatus,
   CashCountVarianceType,
   FeeDirection,
   FeePartySide,
@@ -636,4 +638,41 @@ export interface CashCount {
   voidedBy?: { id: string; fullName: string } | null;
   voidedAt?: string | null;
   items: CashCountItem[];
+}
+
+export interface ExchangeVoucherQuote {
+  fromCurrencyId: string;
+  fromCurrencyCode: string;
+  toCurrencyId: string;
+  toCurrencyCode: string;
+  fromAmount: string;
+  systemRate: string;
+  appliedRate: string;
+  systemToAmount: string;
+  toAmount: string;
+  rateSource: RateSource;
+}
+
+export interface ExchangeVoucher {
+  id: string;
+  referenceNo: string;
+  mode: ExchangeVoucherMode;
+  status: ExchangeVoucherStatus;
+  partyId?: string | null;
+  customerName?: string | null;
+  fromCurrencyId: string;
+  fromAmount: string;
+  toCurrencyId: string;
+  toAmount: string;
+  appliedRate: string;
+  rateSource: RateSource;
+  affectsCashVault: boolean;
+  notes?: string | null;
+  voidReason?: string | null;
+  createdAt: string;
+  party?: { id: string; code: string; name: string; type: string } | null;
+  fromCurrency: CurrencyRef & { name?: string; decimalPlaces?: number };
+  toCurrency: CurrencyRef & { name?: string; decimalPlaces?: number };
+  createdBy?: { id: string; fullName: string } | null;
+  voidedBy?: { id: string; fullName: string } | null;
 }

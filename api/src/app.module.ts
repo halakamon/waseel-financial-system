@@ -13,6 +13,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CurrenciesModule } from './modules/currencies/currencies.module';
 import { CashCountsModule } from './modules/cash-counts/cash-counts.module';
+import { ExchangeVouchersModule } from './modules/exchange-vouchers/exchange-vouchers.module';
 import { DhimamModule } from './modules/dhimam/dhimam.module';
 import { HealthModule } from './modules/health/health.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
@@ -44,6 +45,7 @@ import { UsersModule } from './modules/users/users.module';
     LedgerModule,
     DhimamModule,
     CashCountsModule,
+    ExchangeVouchersModule,
     SyncModule,
   ],
   providers: [

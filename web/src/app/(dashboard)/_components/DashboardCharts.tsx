@@ -10,7 +10,7 @@ import {
 import { useAuthStore, waseelApi } from "@/lib/platform";
 import { Card } from "@/components/ui/Card";
 
-export default function DashboardCharts() {
+export default function DashboardCharts({ reloadTick = 0 }: { reloadTick?: number }) {
   const user = useAuthStore((s) => s.user);
   const canRead = hasPermission(user, "ledger:read");
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
@@ -28,7 +28,7 @@ export default function DashboardCharts() {
     return () => {
       cancelled = true;
     };
-  }, [canRead]);
+  }, [canRead, reloadTick]);
 
   if (!canRead || !summary || summary.byCurrency.length === 0) return null;
 

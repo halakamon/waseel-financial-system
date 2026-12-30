@@ -397,6 +397,11 @@ export default function DhimamClient() {
         subtitle="إدارة ذمم المكاتب والأشخاص، متابعة الحوالات غير المستلمة المحتجزة لدى المكاتب، والتحويل المباشر بين الذمم"
         action={
           <>
+            <Link href="/vouchers">
+              <Button variant="secondary" size="sm">
+                تحويل عملة / سند صرف
+              </Button>
+            </Link>
             <Button
               variant="secondary"
               size="sm"

@@ -1,11 +1,21 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PaymentDirection, PaymentMethod, Prisma, TransferStatus } from '@prisma/client';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  PaymentDirection,
+  PaymentMethod,
+  Prisma,
+  TransferStatus,
+} from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ExchangeRatesService } from '../currencies/exchange-rates.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { QueryPaymentsDto } from './dto/query-payments.dto';
+import { assertCash, lockCash } from '../../common/cash-guard';
 
 interface LockedTransferRow {
   id: string;
@@ -52,10 +62,14 @@ export class PaymentsService {
     let allocatedSum = new Prisma.Decimal(0);
     for (const item of allocations) {
       if (seenTransferIds.has(item.transferId)) {
-        throw new BadRequestException(`Duplicate transferId in allocations: ${item.transferId}`);
+        throw new BadRequestException(
+          `Duplicate transferId in allocations: ${item.transferId}`,
+        );
       }
       seenTransferIds.add(item.transferId);
-      allocatedSum = allocatedSum.plus(new Prisma.Decimal(item.allocatedAmount.toString()));
+      allocatedSum = allocatedSum.plus(
+        new Prisma.Decimal(item.allocatedAmount.toString()),
+      );
     }
 
     if (allocatedSum.gt(paymentAmount)) {
@@ -86,6 +100,14 @@ export class PaymentsService {
         },
       });
 
+      if (
+        payment.direction === PaymentDirection.PAYOUT &&
+        payment.method === PaymentMethod.CASH
+      ) {
+        await lockCash(tx, [payment.currencyId]);
+        await assertCash(tx, payment.currencyId, payment.amount);
+      }
+
       if (allocations.length > 0) {
         // Lock all referenced transfers in deterministic UUID order to prevent deadlocks
         const sortedIds = Array.from(seenTransferIds).sort();
@@ -101,7 +123,9 @@ export class PaymentsService {
         `;
 
         if (lockedRows.length !== sortedIds.length) {
-          throw new BadRequestException('One or more referenced transfers were not found');
+          throw new BadRequestException(
+            'One or more referenced transfers were not found',
+          );
         }
 
         const transferMap = new Map(lockedRows.map((row) => [row.id, row]));
@@ -109,7 +133,9 @@ export class PaymentsService {
         for (const item of allocations) {
           const transfer = transferMap.get(item.transferId)!;
           if (transfer.status === TransferStatus.CANCELLED) {
-            throw new BadRequestException(`Transfer ${transfer.reference_no} is cancelled`);
+            throw new BadRequestException(
+              `Transfer ${transfer.reference_no} is cancelled`,
+            );
           }
           if (transfer.currency_id !== dto.currencyId) {
             throw new BadRequestException(
@@ -117,7 +143,9 @@ export class PaymentsService {
             );
           }
 
-          const allocAmount = new Prisma.Decimal(item.allocatedAmount.toString());
+          const allocAmount = new Prisma.Decimal(
+            item.allocatedAmount.toString(),
+          );
 
           if (dto.direction === PaymentDirection.RECEIPT) {
             if (transfer.sender_party_id !== dto.partyId) {
@@ -132,7 +160,9 @@ export class PaymentsService {
               );
             }
             if (transfer.status === TransferStatus.PAID) {
-              throw new BadRequestException(`Transfer ${transfer.reference_no} is already PAID`);
+              throw new BadRequestException(
+                `Transfer ${transfer.reference_no} is already PAID`,
+              );
             }
           }
 
@@ -145,7 +175,8 @@ export class PaymentsService {
             _sum: { allocatedAmount: true },
           });
 
-          let alreadyAllocated = existingSumResult._sum.allocatedAmount ?? new Prisma.Decimal(0);
+          let alreadyAllocated =
+            existingSumResult._sum.allocatedAmount ?? new Prisma.Decimal(0);
           if (dto.direction === PaymentDirection.PAYOUT) {
             const custodySum = await tx.accountEntry.aggregate({
               where: {
@@ -155,22 +186,31 @@ export class PaymentsService {
               },
               _sum: { amount: true },
             });
-            alreadyAllocated = alreadyAllocated.plus(custodySum._sum.amount ?? new Prisma.Decimal(0));
+            alreadyAllocated = alreadyAllocated.plus(
+              custodySum._sum.amount ?? new Prisma.Decimal(0),
+            );
           }
           const principalDec = new Prisma.Decimal(transfer.amount);
           const feeDec = new Prisma.Decimal(transfer.fee_amount);
-          const sameFeeCurrency = transfer.fee_currency_id === transfer.currency_id && feeDec.gt(0);
+          const sameFeeCurrency =
+            transfer.fee_currency_id === transfer.currency_id && feeDec.gt(0);
           const maxCap =
             dto.direction === PaymentDirection.RECEIPT
               ? sameFeeCurrency && transfer.fee_party_side === 'SENDER'
                 ? transfer.fee_direction === 'FOR_SYSTEM'
                   ? principalDec.plus(feeDec)
-                  : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(feeDec))
+                  : Prisma.Decimal.max(
+                      new Prisma.Decimal(0),
+                      principalDec.minus(feeDec),
+                    )
                 : principalDec
               : sameFeeCurrency && transfer.fee_party_side === 'RECEIVER'
                 ? transfer.fee_direction === 'BY_SYSTEM'
                   ? principalDec.plus(feeDec)
-                  : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(feeDec))
+                  : Prisma.Decimal.max(
+                      new Prisma.Decimal(0),
+                      principalDec.minus(feeDec),
+                    )
                 : principalDec;
 
           const newTotal = alreadyAllocated.plus(allocAmount);
@@ -222,7 +262,15 @@ export class PaymentsService {
           currency: { select: { id: true, code: true, symbol: true } },
           allocations: {
             include: {
-              transfer: { select: { id: true, referenceNo: true, senderFullName: true, receiverFullName: true, status: true } },
+              transfer: {
+                select: {
+                  id: true,
+                  referenceNo: true,
+                  senderFullName: true,
+                  receiverFullName: true,
+                  status: true,
+                },
+              },
             },
           },
         },
@@ -263,7 +311,9 @@ export class PaymentsService {
       ...(query.direction ? { direction: query.direction } : {}),
       ...(query.method ? { method: query.method } : {}),
       ...(query.search?.trim()
-        ? { referenceNo: { contains: query.search.trim(), mode: 'insensitive' } }
+        ? {
+            referenceNo: { contains: query.search.trim(), mode: 'insensitive' },
+          }
         : {}),
       ...(query.from || query.to
         ? {
@@ -302,12 +352,22 @@ export class PaymentsService {
       where: { id },
       include: {
         party: { select: { id: true, code: true, name: true, type: true } },
-        currency: { select: { id: true, code: true, name: true, symbol: true } },
+        currency: {
+          select: { id: true, code: true, name: true, symbol: true },
+        },
         createdBy: { select: { id: true, fullName: true, email: true } },
         allocations: {
           include: {
             transfer: {
-              select: { id: true, referenceNo: true, senderFullName: true, receiverFullName: true, amount: true, feeAmount: true, status: true },
+              select: {
+                id: true,
+                referenceNo: true,
+                senderFullName: true,
+                receiverFullName: true,
+                amount: true,
+                feeAmount: true,
+                status: true,
+              },
             },
           },
         },

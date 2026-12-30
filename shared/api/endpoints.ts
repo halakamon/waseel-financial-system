@@ -26,6 +26,11 @@ import type {
   CashCount,
   CashCountPreviewResponse,
   CashCountStatus,
+  ExchangeVoucher,
+  ExchangeVoucherMode,
+  ExchangeVoucherQuote,
+  ExchangeVoucherStatus,
+  RateSource,
   ApplyRateSyncItem,
   ApplyRateSyncResponse,
   RateSyncPreviewResponse,
@@ -334,6 +339,49 @@ export function createWaseelApi(config: ApiClientConfig) {
         http.request<CashCount>(`/cash-counts/${id}/approve`, { method: 'POST' }),
       voidCount: (id: string, reason: string) =>
         http.request<CashCount>(`/cash-counts/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
+    },
+    exchangeVouchers: {
+      quote: (body: {
+        fromCurrencyId: string;
+        toCurrencyId: string;
+        fromAmount: number;
+        overrideRate?: number;
+      }) =>
+        http.request<ExchangeVoucherQuote>('/exchange-vouchers/quote', {
+          method: 'POST',
+          body,
+        }),
+      list: (query?: {
+        mode?: ExchangeVoucherMode;
+        status?: ExchangeVoucherStatus;
+        partyId?: string;
+        page?: number;
+        limit?: number;
+      }) =>
+        http.request<PaginatedResult<ExchangeVoucher>>('/exchange-vouchers', {
+          query: query ? { ...query } : undefined,
+        }),
+      create: (body: {
+        mode: ExchangeVoucherMode;
+        partyId?: string;
+        customerName?: string;
+        fromCurrencyId: string;
+        fromAmount: number;
+        toCurrencyId: string;
+        appliedRate?: number;
+        rateSource?: RateSource;
+        affectsCashVault?: boolean;
+        notes?: string;
+      }) =>
+        http.request<ExchangeVoucher>('/exchange-vouchers', {
+          method: 'POST',
+          body,
+        }),
+      voidVoucher: (id: string, reason: string) =>
+        http.request<ExchangeVoucher>(`/exchange-vouchers/${id}/void`, {
           method: 'POST',
           body: { reason },
         }),

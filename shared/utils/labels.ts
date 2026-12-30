@@ -10,6 +10,8 @@ import type {
   AccountEntryDirection,
   AccountEntryType,
   CashCountStatus,
+  ExchangeVoucherMode,
+  ExchangeVoucherStatus,
   CashCountVarianceType,
   FeeDirection,
   FeePartySide,
@@ -147,4 +149,14 @@ export const CASH_COUNT_VARIANCE_META: Record<CashCountVarianceType, LocalizedMe
   MATCHED: { ar: "تطابق", en: "Matched", tone: "success" },
   SURPLUS: { ar: "زيادة", en: "Surplus", tone: "info" },
   SHORTAGE: { ar: "نقص", en: "Shortage", tone: "danger" },
+};
+
+export const EXCHANGE_VOUCHER_MODE_META: Record<ExchangeVoucherMode, LocalizedMeta> = {
+  WALK_IN: { ar: "عميل خارجي", en: "Walk-in Exchange", tone: "info" },
+  PARTY_CONVERSION: { ar: "تحويل عملة ذمة", en: "Party Conversion", tone: "warning" },
+};
+
+export const EXCHANGE_VOUCHER_STATUS_META: Record<ExchangeVoucherStatus, LocalizedMeta> = {
+  POSTED: { ar: "مرحّل", en: "Posted", tone: "success" },
+  VOIDED: { ar: "ملغى", en: "Voided", tone: "danger" },
 };

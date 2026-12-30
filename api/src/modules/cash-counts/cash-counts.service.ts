@@ -60,13 +60,37 @@ export class CashCountsService {
       GROUP BY currency_id
     `;
 
+    const voucherFlows = await this.prisma.$queryRaw<CashMovementRow[]>`
+      WITH legs AS (
+        SELECT from_currency_id AS currency_id, from_amount AS inflow, 0::numeric(18,4) AS outflow
+        FROM exchange_vouchers
+        WHERE status = 'POSTED' AND affects_cash_vault = true
+          AND created_at <= ${asOf}::timestamptz
+          ${lastApproved ? Prisma.sql`AND created_at > ${lastApproved.countedAt}::timestamptz` : Prisma.empty}
+        UNION ALL
+        SELECT to_currency_id AS currency_id, 0::numeric(18,4) AS inflow, to_amount AS outflow
+        FROM exchange_vouchers
+        WHERE status = 'POSTED' AND affects_cash_vault = true
+          AND created_at <= ${asOf}::timestamptz
+          ${lastApproved ? Prisma.sql`AND created_at > ${lastApproved.countedAt}::timestamptz` : Prisma.empty}
+      )
+      SELECT
+        currency_id,
+        COALESCE(SUM(inflow), 0)::numeric(18,4)::text AS receipts,
+        COALESCE(SUM(outflow), 0)::numeric(18,4)::text AS payouts
+      FROM legs
+      GROUP BY currency_id
+    `;
+
     const movementMap = new Map(movements.map((m) => [m.currency_id, m]));
+    const voucherMap = new Map(voucherFlows.map((v) => [v.currency_id, v]));
 
     const items = currencies.map((c) => {
       const opening = baselineMap.get(c.id) ?? new Prisma.Decimal(0);
       const mv = movementMap.get(c.id);
-      const receipts = new Prisma.Decimal(mv?.receipts ?? '0');
-      const payouts = new Prisma.Decimal(mv?.payouts ?? '0');
+      const vf = voucherMap.get(c.id);
+      const receipts = new Prisma.Decimal(mv?.receipts ?? '0').plus(vf?.receipts ?? '0');
+      const payouts = new Prisma.Decimal(mv?.payouts ?? '0').plus(vf?.payouts ?? '0');
       const expected = opening.plus(receipts).minus(payouts);
 
       return {

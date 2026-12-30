@@ -73,3 +73,7 @@ export type PermissionCode =
 export type CashCountStatus = 'DRAFT' | 'APPROVED' | 'VOIDED';
 
 export type CashCountVarianceType = 'MATCHED' | 'SURPLUS' | 'SHORTAGE';
+
+export type ExchangeVoucherMode = 'WALK_IN' | 'PARTY_CONVERSION';
+
+export type ExchangeVoucherStatus = 'POSTED' | 'VOIDED';
