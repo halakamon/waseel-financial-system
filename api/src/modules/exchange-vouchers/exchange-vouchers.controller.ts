@@ -49,7 +49,7 @@ export class ExchangeVouchersController {
     @CurrentUser() actor: AuthenticatedUser,
     @Ip() ip: string,
   ) {
-    return this.vouchersService.create(dto, actor.id, ip);
+    return this.vouchersService.create(dto, actor.id, ip, actor.roleName === 'ADMIN');
   }
 
   @Post(':id/void')

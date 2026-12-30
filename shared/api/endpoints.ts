@@ -213,7 +213,14 @@ export function createWaseelApi(config: ApiClientConfig) {
         http.request<Currency>('/currencies', { method: 'POST', body }),
       update: (
         id: string,
-        body: { name?: string; symbol?: string; decimalPlaces?: number; isActive?: boolean },
+        body: {
+          name?: string;
+          symbol?: string;
+          decimalPlaces?: number;
+          isActive?: boolean;
+          buyRate?: number | null;
+          sellRate?: number | null;
+        },
       ) => http.request<Currency>(`/currencies/${id}`, { method: 'PATCH', body }),
       previewSyncRates: () =>
         http.request<RateSyncPreviewResponse>('/currencies/rates/sync/preview', {

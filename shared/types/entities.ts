@@ -96,6 +96,8 @@ export interface Currency extends CurrencyRef {
   isActive: boolean;
   isBase: boolean;
   latestRate?: ExchangeRate | null;
+  buyRate?: string | null;
+  sellRate?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

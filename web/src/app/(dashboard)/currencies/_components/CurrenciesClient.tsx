@@ -83,6 +83,8 @@ export default function CurrenciesPage() {
     symbol: '',
     decimalPlaces: '2',
     isActive: true,
+    buyRate: '',
+    sellRate: '',
   });
   const [editError, setEditError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
@@ -234,6 +236,8 @@ export default function CurrenciesPage() {
       symbol: c.symbol,
       decimalPlaces: String(c.decimalPlaces),
       isActive: c.isActive,
+      buyRate: c.buyRate ? String(Number(c.buyRate)) : '',
+      sellRate: c.sellRate ? String(Number(c.sellRate)) : '',
     });
     setEditError(null);
   }
@@ -256,6 +260,12 @@ export default function CurrenciesPage() {
         symbol: editForm.symbol.trim(),
         decimalPlaces: Math.min(4, Math.max(0, Math.trunc(decimals))),
         isActive: editingCurrency.isBase ? true : editForm.isActive,
+        ...(editingCurrency.isBase
+          ? {}
+          : {
+              buyRate: editForm.buyRate.trim() ? Number(editForm.buyRate) : null,
+              sellRate: editForm.sellRate.trim() ? Number(editForm.sellRate) : null,
+            }),
       });
       setSuccessMsg(`تم تحديث العملة ${editingCurrency.code} بنجاح`);
       setEditingCurrency(null);
@@ -733,6 +743,29 @@ export default function CurrenciesPage() {
               onChange={(e) => setEditForm((f) => ({ ...f, decimalPlaces: e.target.value }))}
             />
           </div>
+
+          {editingCurrency && !editingCurrency.isBase && (
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label={`سعر الشراء (مقابل 1 ${baseCurrency?.code ?? ''})`}
+                name="edit-buy"
+                type="number"
+                step="any"
+                dir="ltr"
+                value={editForm.buyRate}
+                onChange={(e) => setEditForm((f) => ({ ...f, buyRate: e.target.value }))}
+              />
+              <Input
+                label={`سعر المبيع (مقابل 1 ${baseCurrency?.code ?? ''})`}
+                name="edit-sell"
+                type="number"
+                step="any"
+                dir="ltr"
+                value={editForm.sellRate}
+                onChange={(e) => setEditForm((f) => ({ ...f, sellRate: e.target.value }))}
+              />
+            </div>
+          )}
 
           {editingCurrency && !editingCurrency.isBase && (
             <label className="flex items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-3 cursor-pointer">

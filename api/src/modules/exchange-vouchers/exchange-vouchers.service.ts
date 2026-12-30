@@ -71,17 +71,21 @@ export class ExchangeVouchersService {
     const toCurr = currencies.find((c) => c.id === toCurrencyId)!;
 
     const toIsWeaker = to.rateToBase.gte(from.rateToBase);
+    // Both are quoted as "units per 1 base". Receiving a currency uses its sell rate,
+    // handing it out uses its buy rate. Without one, the saved rate applies.
+    const fromRate = fromCurr.sellRate ?? from.rateToBase;
+    const toRate = toCurr.buyRate ?? to.rateToBase;
     const systemRate = (
       toIsWeaker
-        ? to.rateToBase.div(from.rateToBase)
-        : from.rateToBase.div(to.rateToBase)
+        ? toRate.div(fromRate)
+        : fromRate.div(toRate)
     ).toDecimalPlaces(6);
 
     const fromAmount = new Prisma.Decimal(amount.toString()).toDecimalPlaces(4);
     // Without an override, use the stored rates directly to avoid rounding drift
     const systemToAmount = fromAmount
-      .mul(to.rateToBase)
-      .div(from.rateToBase)
+      .mul(toRate)
+      .div(fromRate)
       .toDecimalPlaces(toCurr.decimalPlaces);
 
     const override = overrideRate
@@ -129,7 +133,7 @@ export class ExchangeVouchersService {
     };
   }
 
-  async create(dto: CreateVoucherDto, actorId: string, ipAddress?: string) {
+  async create(dto: CreateVoucherDto, actorId: string, ipAddress?: string, isAdmin = false) {
     const isConversion = dto.mode === ExchangeVoucherMode.PARTY_CONVERSION;
     if (isConversion && !dto.partyId) {
       throw new BadRequestException(
@@ -156,6 +160,15 @@ export class ExchangeVouchersService {
       dto.fromAmount,
       dto.appliedRate,
     );
+    if (
+      !isAdmin &&
+      dto.appliedRate &&
+      c.appliedRate.minus(c.systemRate).abs().gt(c.systemRate.mul('0.01'))
+    ) {
+      throw new BadRequestException(
+        `لا يمكن تعديل سعر الصرف بأكثر من 1% عن السعر المعتمد (${c.systemRate.toString()})، يلزم المدير`,
+      );
+    }
     if (c.toAmount.lte(0)) {
       throw new BadRequestException('المبلغ صغير جداً للتحويل');
     }

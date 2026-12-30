@@ -105,6 +105,15 @@ export class CurrenciesService {
       );
     }
 
+    const buy = dto.buyRate === undefined ? existing.buyRate : dto.buyRate;
+    const sell = dto.sellRate === undefined ? existing.sellRate : dto.sellRate;
+    if (existing.isBase && (buy !== null || sell !== null)) {
+      throw new BadRequestException('عملة الأساس ليس لها سعر شراء أو مبيع');
+    }
+    if (buy !== null && sell !== null && Number(sell) < Number(buy)) {
+      throw new BadRequestException('سعر المبيع يجب ألا يقل عن سعر الشراء');
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.currency.update({
         where: { id },
@@ -115,6 +124,8 @@ export class CurrenciesService {
             ? { decimalPlaces: dto.decimalPlaces }
             : {}),
           ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+          ...(dto.buyRate !== undefined ? { buyRate: dto.buyRate } : {}),
+          ...(dto.sellRate !== undefined ? { sellRate: dto.sellRate } : {}),
         },
       });
 
@@ -125,11 +136,15 @@ export class CurrenciesService {
           entityId: id,
           action: 'UPDATE',
           beforeData: {
+            buyRate: existing.buyRate?.toString() ?? null,
+            sellRate: existing.sellRate?.toString() ?? null,
             name: existing.name,
             symbol: existing.symbol,
             isActive: existing.isActive,
           },
           afterData: {
+            buyRate: updated.buyRate?.toString() ?? null,
+            sellRate: updated.sellRate?.toString() ?? null,
             name: updated.name,
             symbol: updated.symbol,
             isActive: updated.isActive,

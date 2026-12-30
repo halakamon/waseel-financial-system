@@ -2,6 +2,8 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsInt,
+  IsNumber,
+  IsPositive,
   IsOptional,
   IsString,
   Max,
@@ -33,4 +35,17 @@ export class UpdateCurrencyDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  // null clears the rate, so the saved rate is used again
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @IsPositive()
+  buyRate?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @IsPositive()
+  sellRate?: number | null;
 }

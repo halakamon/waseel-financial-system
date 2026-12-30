@@ -207,6 +207,8 @@ model Currency {
   name          String   @db.VarChar(80)
   symbol        String   @db.VarChar(10)
   decimalPlaces Int      @default(2) @map("decimal_places")
+  buyRate       Decimal? @map("buy_rate") @db.Decimal(18, 6)
+  sellRate      Decimal? @map("sell_rate") @db.Decimal(18, 6)
   isBase        Boolean  @default(false) @map("is_base")
   isActive      Boolean  @default(true) @map("is_active")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz()

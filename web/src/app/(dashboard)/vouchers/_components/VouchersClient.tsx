@@ -571,13 +571,13 @@ export default function VouchersClient() {
               }`}
             >
               <div className="flex justify-between">
-                <span className="text-text-secondary">المبلغ المستحق:</span>
+                <span className="text-text-secondary">سعر الصرف المطبّق:</span>
                 <span className="font-semibold text-text">
                   {quote.appliedRate}
                 </span>
               </div>
               <div className="mt-1 flex justify-between">
-                <span className="text-text-secondary">سعر الصرف:</span>
+                <span className="text-text-secondary">المبلغ المستحق:</span>
                 <span className="font-semibold text-success">
                   {formatMoney(quote.toAmount, {
                     decimals:
@@ -589,6 +589,22 @@ export default function VouchersClient() {
               </div>
             </div>
           )}
+
+          {quote && overrideRate.trim() && Number(quote.systemRate) > 0 && (() => {
+            const diff =
+              ((Number(quote.appliedRate) - Number(quote.systemRate)) /
+                Number(quote.systemRate)) *
+              100;
+            return (
+              <div
+                className={`text-[12px] ${Math.abs(diff) > 1 ? "text-error" : "text-text-secondary"}`}
+              >
+                السعر المعتمد {quote.systemRate}، الفرق{" "}
+                <span dir="ltr">{diff.toFixed(2)}%</span>
+                {Math.abs(diff) > 1 && " — أكثر من 1%، يحتاج المدير"}
+              </div>
+            );
+          })()}
 
           <VoucherLimit
             partyId={mode === "PARTY_CONVERSION" && partyId ? partyId : null}
