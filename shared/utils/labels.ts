@@ -7,8 +7,11 @@ import type {
   SettlementStatus,
   StatementEntryType,
   SyncMutationStatus,
+  AccountEntryDirection,
+  AccountEntryType,
   FeeDirection,
   FeePartySide,
+  SettlementMode,
   TransferStatus,
 } from "../types";
 
@@ -77,6 +80,30 @@ export const STATEMENT_ENTRY_META: Record<StatementEntryType, LocalizedMeta> = {
   },
   PAYMENT_RECEIPT: { ar: "سند قبض", en: "Receipt", tone: "success" },
   PAYMENT_PAYOUT: { ar: "سند دفع", en: "Payout", tone: "danger" },
+  OPENING_BALANCE: { ar: "رصيد افتتاحي", en: "Opening Balance", tone: "info" },
+  DIRECT_DEBIT: { ar: "ذمة مباشرة (لنا)", en: "Direct Receivable", tone: "warning" },
+  DIRECT_CREDIT: { ar: "ذمة مباشرة (علينا)", en: "Direct Payable", tone: "success" },
+  DHIMMA_TRANSFER_OUT: { ar: "تحويل من الذمة", en: "Dhimma Transfer Out", tone: "info" },
+  DHIMMA_TRANSFER_IN: { ar: "تحويل إلى الذمة", en: "Dhimma Transfer In", tone: "success" },
+  CUSTODY_DEPOSIT_OUT: { ar: "ترحيل أمانة لذمة مستلم", en: "Custody Released", tone: "neutral" },
+  CUSTODY_DEPOSIT_IN: { ar: "إيداع حوالة في الذمة", en: "Transfer Deposited", tone: "success" },
+};
+
+export const SETTLEMENT_MODE_META: Record<SettlementMode, LocalizedMeta> = {
+  CASH: { ar: "نقدي (ذمة المكتب)", en: "Cash (Office)", tone: "neutral" },
+  ACCOUNT: { ar: "ذمة الشخص", en: "Person Account", tone: "info" },
+};
+
+export const ACCOUNT_ENTRY_TYPE_META: Record<AccountEntryType, LocalizedMeta> = {
+  OPENING_BALANCE: { ar: "رصيد افتتاحي", en: "Opening Balance", tone: "info" },
+  DIRECT_OBLIGATION: { ar: "ذمة مباشرة / دين", en: "Direct Obligation", tone: "warning" },
+  DHIMMA_TRANSFER: { ar: "تحويل بين ذمتين", en: "Dhimma Transfer", tone: "success" },
+  CUSTODY_DEPOSIT: { ar: "إيداع أمانة في ذمة", en: "Custody Deposit", tone: "neutral" },
+};
+
+export const ACCOUNT_ENTRY_DIRECTION_META: Record<AccountEntryDirection, LocalizedMeta> = {
+  RECEIVABLE: { ar: "لنا (مدين على الطرف)", en: "Receivable", tone: "warning" },
+  PAYABLE: { ar: "علينا (دائن للطرف)", en: "Payable", tone: "success" },
 };
 
 export const FEE_DIRECTION_META: Record<FeeDirection, LocalizedMeta> = {

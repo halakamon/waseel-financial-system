@@ -10,8 +10,12 @@ import type {
   SettlementStatus,
   SyncEntityType,
   SyncMutationStatus,
+  AccountEntryDirection,
+  AccountEntryStatus,
+  AccountEntryType,
   FeeDirection,
   FeePartySide,
+  SettlementMode,
   TransferStatus,
 } from './enums';
 
@@ -168,6 +172,10 @@ export interface Transfer {
   referenceNo: string;
   senderPartyId: string;
   receiverPartyId: string;
+  senderPersonPartyId?: string | null;
+  receiverPersonPartyId?: string | null;
+  senderSettlementMode?: SettlementMode;
+  receiverSettlementMode?: SettlementMode;
   senderFullName?: string | null;
   receiverFullName?: string | null;
   currencyId: string;
@@ -187,6 +195,8 @@ export interface Transfer {
   createdById: string;
   senderParty: PartyRef;
   receiverParty: PartyRef;
+  senderPersonParty?: (PartyRef & { type?: PartyType }) | null;
+  receiverPersonParty?: (PartyRef & { type?: PartyType }) | null;
   currency: CurrencyRef;
   feeCurrency?: CurrencyRef;
   createdBy?: { id: string; fullName: string; email?: string };
@@ -317,7 +327,14 @@ export type StatementEntryType =
   | 'TRANSFER_FEE_FOR_SYSTEM'
   | 'TRANSFER_FEE_BY_SYSTEM'
   | 'PAYMENT_RECEIPT'
-  | 'PAYMENT_PAYOUT';
+  | 'PAYMENT_PAYOUT'
+  | 'OPENING_BALANCE'
+  | 'DIRECT_DEBIT'
+  | 'DIRECT_CREDIT'
+  | 'DHIMMA_TRANSFER_OUT'
+  | 'DHIMMA_TRANSFER_IN'
+  | 'CUSTODY_DEPOSIT_OUT'
+  | 'CUSTODY_DEPOSIT_IN';
 
 export interface PartyStatementEntry {
   id: string;
@@ -325,6 +342,10 @@ export interface PartyStatementEntry {
   type: StatementEntryType;
   referenceNo: string;
   counterpartyName: string | null;
+  senderPersonPartyId?: string | null;
+  receiverPersonPartyId?: string | null;
+  senderSettlementMode?: SettlementMode;
+  receiverSettlementMode?: SettlementMode;
   senderFullName?: string | null;
   receiverFullName?: string | null;
   status: string;
@@ -432,4 +453,91 @@ export interface HealthStatus {
   status?: string;
   database: string;
   [key: string]: unknown;
+}
+export interface DhimamBalanceItem {
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  partyType: PartyType;
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  decimalPlaces: number;
+  netBalance: string;
+  position: PositionType;
+  unclaimedHeld: string;
+  unclaimedCount: number;
+  ownBalance: string;
+  ownPosition: PositionType;
+}
+
+export interface DhimamCurrencyTotals {
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  decimalPlaces: number;
+  officesReceivables: string;
+  officesPayables: string;
+  officesNet: string;
+  peopleReceivables: string;
+  peoplePayables: string;
+  peopleNet: string;
+  totalUnclaimedHeld: string;
+  totalUnclaimedCount: number;
+}
+
+export interface DhimamOverviewResponse {
+  items: DhimamBalanceItem[];
+  totalsByCurrency: DhimamCurrencyTotals[];
+}
+
+export interface UnclaimedTransferItem {
+  id: string;
+  referenceNo: string;
+  recordedAt: string;
+  status: TransferStatus;
+  senderParty: PartyRef;
+  receiverParty: PartyRef;
+  senderPersonParty?: PartyRef | null;
+  receiverPersonParty?: PartyRef | null;
+  senderFullName?: string | null;
+  receiverFullName?: string | null;
+  currency: CurrencyRef & { decimalPlaces?: number };
+  amount: string;
+  receiverTotalDue: string;
+  paidCash: string;
+  depositedToAccount: string;
+  remainingUnclaimed: string;
+  notes?: string | null;
+}
+
+export interface AccountEntry {
+  id: string;
+  referenceNo: string;
+  entryType: AccountEntryType;
+  direction: AccountEntryDirection;
+  status: AccountEntryStatus;
+  partyId: string;
+  counterpartyId?: string | null;
+  transferId?: string | null;
+  currencyId: string;
+  amount: string;
+  appliedRateToBase: string;
+  baseEquivalentAmount: string;
+  dueDate?: string | null;
+  recordedAt: string;
+  notes?: string | null;
+  voidReason?: string | null;
+  party: PartyRef & { type?: PartyType };
+  counterparty?: (PartyRef & { type?: PartyType }) | null;
+  currency: CurrencyRef & { decimalPlaces?: number };
+  transfer?: {
+    id: string;
+    referenceNo: string;
+    senderFullName?: string | null;
+    receiverFullName?: string | null;
+  } | null;
+  createdBy?: { id: string; fullName: string } | null;
+  voidedBy?: { id: string; fullName: string } | null;
+  voidedAt?: string | null;
 }

@@ -6,6 +6,18 @@ export type FeeDirection = 'FOR_SYSTEM' | 'BY_SYSTEM';
 
 export type FeePartySide = 'SENDER' | 'RECEIVER';
 
+export type SettlementMode = 'CASH' | 'ACCOUNT';
+
+export type AccountEntryType =
+  | 'OPENING_BALANCE'
+  | 'DIRECT_OBLIGATION'
+  | 'DHIMMA_TRANSFER'
+  | 'CUSTODY_DEPOSIT';
+
+export type AccountEntryDirection = 'RECEIVABLE' | 'PAYABLE';
+
+export type AccountEntryStatus = 'POSTED' | 'VOIDED';
+
 export type SettlementState = 'UNSETTLED' | 'PARTIALLY_SETTLED' | 'SETTLED';
 
 export type SettlementStatus =
@@ -38,9 +50,11 @@ export type PermissionCode =
   | 'users:manage'
   | 'audit:read'
   | 'parties:read'
+  | 'parties:write'
   | 'parties:create'
   | 'parties:update'
   | 'currencies:read'
+  | 'currencies:write'
   | 'currencies:manage'
   | 'rates:sync'
   | 'rates:manual'

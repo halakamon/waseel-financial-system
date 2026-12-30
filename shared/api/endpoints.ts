@@ -22,9 +22,16 @@ import type {
   SyncPullResponse,
   SyncPushResponse,
   TokenPair,
+  AccountEntry,
+  AccountEntryDirection,
+  AccountEntryStatus,
+  AccountEntryType,
+  DhimamOverviewResponse,
   FeeDirection,
   FeePartySide,
+  SettlementMode,
   Transfer,
+  UnclaimedTransferItem,
   TransferStatus,
   User,
 } from '../types';
@@ -217,6 +224,10 @@ export function createWaseelApi(config: ApiClientConfig) {
       create: (body: {
         senderPartyId: string;
         receiverPartyId: string;
+        senderPersonPartyId?: string;
+        receiverPersonPartyId?: string;
+        senderSettlementMode?: SettlementMode;
+        receiverSettlementMode?: SettlementMode;
         senderFullName: string;
         receiverFullName: string;
         currencyId: string;
@@ -231,6 +242,65 @@ export function createWaseelApi(config: ApiClientConfig) {
       }) => http.request<Transfer>('/transfers', { method: 'POST', body }),
       cancel: (id: string, reason: string) =>
         http.request<Transfer>(`/transfers/${id}/cancel`, { method: 'POST', body: { reason } }),
+      depositToPerson: (
+        id: string,
+        body: { personPartyId: string; amount?: number; notes?: string },
+      ) =>
+        http.request<AccountEntry>(`/transfers/${id}/deposit-to-person`, {
+          method: 'POST',
+          body,
+        }),
+    },
+
+    dhimam: {
+      getOverview: (query?: {
+        partyType?: PartyType;
+        currencyId?: string;
+        position?: 'RECEIVABLE' | 'PAYABLE';
+        search?: string;
+        includeZero?: boolean;
+      }) =>
+        http.request<DhimamOverviewResponse>('/dhimam/overview', {
+          query: query ? { ...query } : undefined,
+        }),
+      getUnclaimed: (query?: {
+        officePartyId?: string;
+        personPartyId?: string;
+        currencyId?: string;
+        search?: string;
+        page?: number;
+        limit?: number;
+      }) =>
+        http.request<PaginatedResult<UnclaimedTransferItem>>('/dhimam/unclaimed', {
+          query: query ? { ...query } : undefined,
+        }),
+      listEntries: (query?: {
+        entryType?: AccountEntryType;
+        status?: AccountEntryStatus;
+        partyId?: string;
+        currencyId?: string;
+        search?: string;
+        page?: number;
+        limit?: number;
+      }) =>
+        http.request<PaginatedResult<AccountEntry>>('/dhimam/entries', {
+          query: query ? { ...query } : undefined,
+        }),
+      createEntry: (body: {
+        entryType: 'OPENING_BALANCE' | 'DIRECT_OBLIGATION' | 'DHIMMA_TRANSFER';
+        partyId: string;
+        counterpartyId?: string;
+        direction?: AccountEntryDirection;
+        currencyId: string;
+        amount: number;
+        dueDate?: string;
+        notes?: string;
+      }) => http.request<AccountEntry>('/dhimam/entries', { method: 'POST', body }),
+      voidEntry: (id: string, reason: string) =>
+        http.request<AccountEntry>(`/dhimam/entries/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
     },
 
     payments: {

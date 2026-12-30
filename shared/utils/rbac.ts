@@ -5,12 +5,24 @@ import type {
   TransferStatus,
 } from '../types';
 
+const PERMISSION_ALIASES: Record<string, PermissionCode[]> = {
+  'parties:create': ['parties:create', 'parties:write'],
+  'parties:update': ['parties:update', 'parties:write'],
+  'parties:write': ['parties:write', 'parties:create', 'parties:update'],
+  'currencies:manage': ['currencies:manage', 'currencies:write'],
+  'rates:sync': ['rates:sync', 'currencies:write'],
+  'rates:manual': ['rates:manual', 'currencies:write'],
+  'currencies:write': ['currencies:write', 'currencies:manage'],
+  'users:read': ['users:read', 'users:manage'],
+};
+
 export function hasPermission(
   user: AuthenticatedUser | null | undefined,
   permission: PermissionCode,
 ): boolean {
   if (!user) return false;
-  return user.permissions.includes(permission);
+  const accepted = PERMISSION_ALIASES[permission] ?? [permission];
+  return accepted.some((code) => user.permissions.includes(code));
 }
 
 export function hasAnyPermission(
@@ -18,7 +30,7 @@ export function hasAnyPermission(
   permissions: PermissionCode[],
 ): boolean {
   if (!user) return false;
-  return permissions.some((p) => user.permissions.includes(p));
+  return permissions.some((p) => hasPermission(user, p));
 }
 
 export function canCancelTransfer(

@@ -78,7 +78,9 @@ model User {
   createdSettlements   Settlement[]            @relation("SettlementCreator")
   syncDevices          SyncDevice[]
   auditLogs            AuditLog[]
-  reviewedSettlements Settlement[] @relation("SettlementReviewer")
+  reviewedSettlements   Settlement[]   @relation("SettlementReviewer")
+  createdAccountEntries AccountEntry[] @relation("AccountEntryCreator")
+  voidedAccountEntries  AccountEntry[] @relation("AccountEntryVoider")
 
 
   @@map("users")
@@ -147,8 +149,12 @@ model Party {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
 
-  sentTransfers     Transfer[]   @relation("TransferSender")
-  receivedTransfers Transfer[]   @relation("TransferReceiver")
+  sentTransfers              Transfer[]     @relation("TransferSender")
+  receivedTransfers          Transfer[]     @relation("TransferReceiver")
+  sentPersonTransfers        Transfer[]     @relation("TransferSenderPerson")
+  receivedPersonTransfers    Transfer[]     @relation("TransferReceiverPerson")
+  accountEntries             AccountEntry[] @relation("AccountEntryParty")
+  counterpartyAccountEntries AccountEntry[] @relation("AccountEntryCounterparty")
   payments          Payment[]
   settlements       Settlement[]
 
@@ -166,6 +172,28 @@ enum FeePartySide {
   RECEIVER
 }
 
+enum SettlementMode {
+  CASH
+  ACCOUNT
+}
+
+enum AccountEntryType {
+  OPENING_BALANCE
+  DIRECT_OBLIGATION
+  DHIMMA_TRANSFER
+  CUSTODY_DEPOSIT
+}
+
+enum AccountEntryDirection {
+  RECEIVABLE
+  PAYABLE
+}
+
+enum AccountEntryStatus {
+  POSTED
+  VOIDED
+}
+
 model Currency {
   id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
   code          String   @unique @db.VarChar(10) // USD, SYP, EUR, TRY
@@ -181,7 +209,8 @@ model Currency {
   transfers    Transfer[]   @relation("TransferCurrency")
   feeTransfers Transfer[]   @relation("TransferFeeCurrency")
   payments     Payment[]
-  settlements  Settlement[]
+  settlements    Settlement[]
+  accountEntries AccountEntry[]
 
   @@map("currencies")
 }
@@ -214,8 +243,12 @@ model Transfer {
   referenceNo           String         @unique @map("reference_no") @db.VarChar(40)
   senderPartyId         String         @map("sender_party_id") @db.Uuid
   receiverPartyId       String         @map("receiver_party_id") @db.Uuid
-  senderFullName        String?        @map("sender_full_name") @db.VarChar(150)
-  receiverFullName      String?        @map("receiver_full_name") @db.VarChar(150)
+  senderPersonPartyId       String?        @map("sender_person_party_id") @db.Uuid
+  receiverPersonPartyId     String?        @map("receiver_person_party_id") @db.Uuid
+  senderSettlementMode      SettlementMode @default(CASH) @map("sender_settlement_mode")
+  receiverSettlementMode    SettlementMode @default(CASH) @map("receiver_settlement_mode")
+  senderFullName            String?        @map("sender_full_name") @db.VarChar(150)
+  receiverFullName          String?        @map("receiver_full_name") @db.VarChar(150)
   currencyId            String         @map("currency_id") @db.Uuid
   amount                Decimal        @db.Decimal(18, 4)
   feeAmount                 Decimal        @default(0) @map("fee_amount") @db.Decimal(18, 4)
@@ -237,7 +270,9 @@ model Transfer {
   updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz()
 
   senderParty        Party                   @relation("TransferSender", fields: [senderPartyId], references: [id])
-  receiverParty      Party                   @relation("TransferReceiver", fields: [receiverPartyId], references: [id])
+  receiverParty       Party                   @relation("TransferReceiver", fields: [receiverPartyId], references: [id])
+  senderPersonParty   Party?                  @relation("TransferSenderPerson", fields: [senderPersonPartyId], references: [id])
+  receiverPersonParty Party?                  @relation("TransferReceiverPerson", fields: [receiverPersonPartyId], references: [id])
   currency           Currency                @relation("TransferCurrency", fields: [currencyId], references: [id])
   feeCurrency        Currency                @relation("TransferFeeCurrency", fields: [feeCurrencyId], references: [id])
   exchangeRate       ExchangeRate?           @relation(fields: [exchangeRateId], references: [id])
@@ -246,13 +281,53 @@ model Transfer {
   statusHistory      TransferStatusHistory[]
   paymentAllocations PaymentAllocation[]
   settlementItems    SettlementItem[]
+  accountEntries     AccountEntry[]
 
   @@unique([syncDeviceId, clientMutationId])
   @@index([senderPartyId, currencyId, recordedAt])
   @@index([receiverPartyId, currencyId, recordedAt])
   @@index([status, recordedAt])
   @@index([feeCurrencyId, recordedAt])
+  @@index([senderPersonPartyId, currencyId, recordedAt])
+  @@index([receiverPersonPartyId, currencyId, recordedAt])
   @@map("transfers")
+}
+
+model AccountEntry {
+  id                   String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  referenceNo          String                @unique @map("reference_no") @db.VarChar(40)
+  entryType            AccountEntryType      @map("entry_type")
+  direction            AccountEntryDirection @default(RECEIVABLE)
+  status               AccountEntryStatus    @default(POSTED)
+  partyId              String                @map("party_id") @db.Uuid
+  counterpartyId       String?               @map("counterparty_id") @db.Uuid
+  transferId           String?               @map("transfer_id") @db.Uuid
+  currencyId           String                @map("currency_id") @db.Uuid
+  amount               Decimal               @db.Decimal(18, 4)
+  appliedRateToBase    Decimal               @default(1) @map("applied_rate_to_base") @db.Decimal(18, 6)
+  baseEquivalentAmount Decimal               @default(0) @map("base_equivalent_amount") @db.Decimal(18, 4)
+  dueDate              DateTime?             @map("due_date") @db.Timestamptz()
+  recordedAt           DateTime              @default(now()) @map("recorded_at") @db.Timestamptz()
+  notes                String?
+  voidReason           String?               @map("void_reason") @db.VarChar(255)
+  createdById          String                @map("created_by_id") @db.Uuid
+  voidedById           String?               @map("voided_by_id") @db.Uuid
+  voidedAt             DateTime?             @map("voided_at") @db.Timestamptz()
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz()
+
+  party        Party     @relation("AccountEntryParty", fields: [partyId], references: [id])
+  counterparty Party?    @relation("AccountEntryCounterparty", fields: [counterpartyId], references: [id])
+  transfer     Transfer? @relation(fields: [transferId], references: [id])
+  currency     Currency  @relation(fields: [currencyId], references: [id])
+  createdBy    User      @relation("AccountEntryCreator", fields: [createdById], references: [id])
+  voidedBy     User?     @relation("AccountEntryVoider", fields: [voidedById], references: [id])
+
+  @@index([partyId, currencyId, recordedAt])
+  @@index([counterpartyId, currencyId, recordedAt])
+  @@index([transferId, entryType, status])
+  @@index([entryType, status, recordedAt])
+  @@map("account_entries")
 }
 
 model TransferStatusHistory {

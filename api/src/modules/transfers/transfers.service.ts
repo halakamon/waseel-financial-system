@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PaymentDirection, Prisma, SettlementStatus, TransferStatus, FeeDirection, FeePartySide } from '@prisma/client';
+import { PaymentDirection, Prisma, SettlementStatus, TransferStatus, AccountEntryStatus, AccountEntryType, FeeDirection, FeePartySide, SettlementMode } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -55,9 +55,32 @@ export class TransfersService {
       throw new BadRequestException('Receiver full name is required (at least 2 characters)');
     }
 
-    const [sender, receiver, rateInfo] = await Promise.all([
+    const senderSettlementMode = dto.senderSettlementMode ?? SettlementMode.CASH;
+    const receiverSettlementMode = dto.receiverSettlementMode ?? SettlementMode.CASH;
+
+    if (senderSettlementMode === SettlementMode.ACCOUNT && !dto.senderPersonPartyId) {
+      throw new BadRequestException('Sender person account is required when sender settlement mode is ACCOUNT');
+    }
+    if (receiverSettlementMode === SettlementMode.ACCOUNT && !dto.receiverPersonPartyId) {
+      throw new BadRequestException('Receiver person account is required when receiver settlement mode is ACCOUNT');
+    }
+    if (
+      senderSettlementMode === SettlementMode.ACCOUNT &&
+      receiverSettlementMode === SettlementMode.ACCOUNT &&
+      dto.senderPersonPartyId === dto.receiverPersonPartyId
+    ) {
+      throw new BadRequestException('Sender and receiver person accounts must be distinct');
+    }
+
+    const [sender, receiver, senderPerson, receiverPerson, rateInfo] = await Promise.all([
       this.prisma.party.findUnique({ where: { id: dto.senderPartyId } }),
       this.prisma.party.findUnique({ where: { id: dto.receiverPartyId } }),
+      dto.senderPersonPartyId
+        ? this.prisma.party.findUnique({ where: { id: dto.senderPersonPartyId } })
+        : Promise.resolve(null),
+      dto.receiverPersonPartyId
+        ? this.prisma.party.findUnique({ where: { id: dto.receiverPersonPartyId } })
+        : Promise.resolve(null),
       this.exchangeRatesService.resolveRateToBase(dto.currencyId),
     ]);
 
@@ -66,6 +89,12 @@ export class TransfersService {
     }
     if (!receiver || !receiver.isActive) {
       throw new BadRequestException('Receiver party not found or inactive');
+    }
+    if (dto.senderPersonPartyId && (!senderPerson || !senderPerson.isActive)) {
+      throw new BadRequestException('Sender person party not found or inactive');
+    }
+    if (dto.receiverPersonPartyId && (!receiverPerson || !receiverPerson.isActive)) {
+      throw new BadRequestException('Receiver person party not found or inactive');
     }
 
     const amount = new Prisma.Decimal(dto.amount.toString());
@@ -100,6 +129,10 @@ export class TransfersService {
           referenceNo,
           senderPartyId: dto.senderPartyId,
           receiverPartyId: dto.receiverPartyId,
+          senderPersonPartyId: dto.senderPersonPartyId ?? null,
+          receiverPersonPartyId: dto.receiverPersonPartyId ?? null,
+          senderSettlementMode,
+          receiverSettlementMode,
           senderFullName,
           receiverFullName,
           currencyId: dto.currencyId,
@@ -123,6 +156,8 @@ export class TransfersService {
         include: {
           senderParty: { select: { id: true, code: true, name: true } },
           receiverParty: { select: { id: true, code: true, name: true } },
+          senderPersonParty: { select: { id: true, code: true, name: true, type: true } },
+          receiverPersonParty: { select: { id: true, code: true, name: true, type: true } },
           currency: { select: { id: true, code: true, symbol: true } },
           feeCurrency: { select: { id: true, code: true, symbol: true } },
         },
@@ -190,7 +225,7 @@ export class TransfersService {
       ...(settledFilter ? { id: settledFilter } : {}),
       AND: [
         ...(query.partyId
-          ? [{ OR: [{ senderPartyId: query.partyId }, { receiverPartyId: query.partyId }] }]
+          ? [{ OR: [{ senderPartyId: query.partyId }, { receiverPartyId: query.partyId }, { senderPersonPartyId: query.partyId }, { receiverPersonPartyId: query.partyId }] }]
           : []),
         ...(query.search?.trim()
           ? [
@@ -227,6 +262,8 @@ export class TransfersService {
         include: {
           senderParty: { select: { id: true, code: true, name: true } },
           receiverParty: { select: { id: true, code: true, name: true } },
+          senderPersonParty: { select: { id: true, code: true, name: true, type: true } },
+          receiverPersonParty: { select: { id: true, code: true, name: true, type: true } },
           currency: { select: { id: true, code: true, symbol: true } },
           feeCurrency: { select: { id: true, code: true, symbol: true } },
           createdBy: { select: { id: true, fullName: true } },
@@ -257,6 +294,8 @@ export class TransfersService {
       include: {
         senderParty: { select: { id: true, code: true, name: true, type: true } },
         receiverParty: { select: { id: true, code: true, name: true, type: true } },
+        senderPersonParty: { select: { id: true, code: true, name: true, type: true } },
+        receiverPersonParty: { select: { id: true, code: true, name: true, type: true } },
         currency: { select: { id: true, code: true, name: true, symbol: true } },
         feeCurrency: { select: { id: true, code: true, name: true, symbol: true } },
         exchangeRate: true,
@@ -271,6 +310,10 @@ export class TransfersService {
               select: { id: true, referenceNo: true, direction: true, method: true, paidAt: true },
             },
           },
+        },
+        accountEntries: {
+          where: { entryType: AccountEntryType.CUSTODY_DEPOSIT, status: AccountEntryStatus.POSTED },
+          select: { id: true, referenceNo: true, amount: true, recordedAt: true, counterparty: { select: { id: true, code: true, name: true } } },
         },
       },
     });
@@ -288,6 +331,10 @@ export class TransfersService {
       } else {
         totalPaidToReceiver = totalPaidToReceiver.plus(alloc.allocatedAmount);
       }
+    }
+
+    for (const custody of transfer.accountEntries) {
+      totalPaidToReceiver = totalPaidToReceiver.plus(custody.amount);
     }
 
     const { senderDue: senderTotalDue, receiverDue: receiverTotalDue } = this.computeTransferDues(transfer);
@@ -396,9 +443,23 @@ export class TransfersService {
       SELECT t.id
       FROM transfers t
       LEFT JOIN posted_sums ps_s
-        ON ps_s.transfer_id = t.id AND ps_s.party_id = t.sender_party_id
+        ON ps_s.transfer_id = t.id
+        AND ps_s.party_id = (
+          CASE
+            WHEN t.sender_settlement_mode = 'ACCOUNT' AND t.sender_person_party_id IS NOT NULL
+              THEN t.sender_person_party_id
+            ELSE t.sender_party_id
+          END
+        )
       LEFT JOIN posted_sums ps_r
-        ON ps_r.transfer_id = t.id AND ps_r.party_id = t.receiver_party_id
+        ON ps_r.transfer_id = t.id
+        AND ps_r.party_id = (
+          CASE
+            WHEN t.receiver_settlement_mode = 'ACCOUNT' AND t.receiver_person_party_id IS NOT NULL
+              THEN t.receiver_person_party_id
+            ELSE t.receiver_party_id
+          END
+        )
       WHERE t.status <> 'CANCELLED'
         AND COALESCE(ps_s.total_settled, 0) >= (
           CASE
@@ -454,6 +515,10 @@ export class TransfersService {
       id: string;
       senderPartyId: string;
       receiverPartyId: string;
+      senderPersonPartyId?: string | null;
+      receiverPersonPartyId?: string | null;
+      senderSettlementMode?: SettlementMode;
+      receiverSettlementMode?: SettlementMode;
       currencyId: string;
       feeCurrencyId: string;
       feeDirection: FeeDirection;
@@ -496,10 +561,12 @@ export class TransfersService {
 
       for (const row of grouped.get(t.id) ?? []) {
         const amt = new Prisma.Decimal(row.sum_amount);
-        if (row.party_id === t.senderPartyId) {
+        const effSender = t.senderSettlementMode === SettlementMode.ACCOUNT && t.senderPersonPartyId ? t.senderPersonPartyId : t.senderPartyId;
+        const effReceiver = t.receiverSettlementMode === SettlementMode.ACCOUNT && t.receiverPersonPartyId ? t.receiverPersonPartyId : t.receiverPartyId;
+        if (row.party_id === effSender) {
           if (row.status === 'POSTED') senderPosted = senderPosted.plus(amt);
           else senderPending = senderPending.plus(amt);
-        } else if (row.party_id === t.receiverPartyId) {
+        } else if (row.party_id === effReceiver) {
           if (row.status === 'POSTED') receiverPosted = receiverPosted.plus(amt);
           else receiverPending = receiverPending.plus(amt);
         }

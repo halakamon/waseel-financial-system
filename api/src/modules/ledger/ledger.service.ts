@@ -195,7 +195,13 @@ export class LedgerService {
         WITH prior_entries AS (
           SELECT amount AS delta
           FROM transfers
-          WHERE sender_party_id = ${partyId}::uuid
+          WHERE (
+              CASE
+                WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL
+                  THEN sender_person_party_id
+                ELSE sender_party_id
+              END
+            ) = ${partyId}::uuid
             AND currency_id = ${query.currencyId}::uuid
             AND status <> 'CANCELLED'
             AND recorded_at < ${fromDate}::timestamptz
@@ -204,7 +210,13 @@ export class LedgerService {
 
           SELECT -amount AS delta
           FROM transfers
-          WHERE receiver_party_id = ${partyId}::uuid
+          WHERE (
+              CASE
+                WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL
+                  THEN receiver_person_party_id
+                ELSE receiver_party_id
+              END
+            ) = ${partyId}::uuid
             AND currency_id = ${query.currencyId}::uuid
             AND status <> 'CANCELLED'
             AND recorded_at < ${fromDate}::timestamptz
@@ -216,10 +228,46 @@ export class LedgerService {
           WHERE fee_amount > 0
             AND fee_currency_id = ${query.currencyId}::uuid
             AND (
-              (fee_party_side = 'SENDER' AND sender_party_id = ${partyId}::uuid)
-              OR (fee_party_side = 'RECEIVER' AND receiver_party_id = ${partyId}::uuid)
-            )
+              CASE
+                WHEN fee_party_side = 'SENDER' THEN
+                  CASE
+                    WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL
+                      THEN sender_person_party_id
+                    ELSE sender_party_id
+                  END
+                ELSE
+                  CASE
+                    WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL
+                      THEN receiver_person_party_id
+                    ELSE receiver_party_id
+                  END
+              END
+            ) = ${partyId}::uuid
             AND status <> 'CANCELLED'
+            AND recorded_at < ${fromDate}::timestamptz
+
+          UNION ALL
+
+          SELECT
+            CASE
+              WHEN entry_type IN ('DHIMMA_TRANSFER', 'CUSTODY_DEPOSIT') THEN amount
+              WHEN direction = 'RECEIVABLE' THEN amount
+              ELSE -amount
+            END AS delta
+          FROM account_entries
+          WHERE status = 'POSTED'
+            AND party_id = ${partyId}::uuid
+            AND currency_id = ${query.currencyId}::uuid
+            AND recorded_at < ${fromDate}::timestamptz
+
+          UNION ALL
+
+          SELECT -amount AS delta
+          FROM account_entries
+          WHERE status = 'POSTED'
+            AND counterparty_id = ${partyId}::uuid
+            AND entry_type IN ('DHIMMA_TRANSFER', 'CUSTODY_DEPOSIT')
+            AND currency_id = ${query.currencyId}::uuid
             AND recorded_at < ${fromDate}::timestamptz
 
           UNION ALL
@@ -262,7 +310,13 @@ export class LedgerService {
           t.notes
         FROM transfers t
         JOIN parties rp ON rp.id = t.receiver_party_id
-        WHERE t.sender_party_id = ${partyId}::uuid
+        WHERE (
+            CASE
+              WHEN t.sender_settlement_mode = 'ACCOUNT' AND t.sender_person_party_id IS NOT NULL
+                THEN t.sender_person_party_id
+              ELSE t.sender_party_id
+            END
+          ) = ${partyId}::uuid
           AND t.currency_id = ${query.currencyId}::uuid
           AND t.status <> 'CANCELLED'
 
@@ -283,7 +337,13 @@ export class LedgerService {
           t.notes
         FROM transfers t
         JOIN parties sp ON sp.id = t.sender_party_id
-        WHERE t.receiver_party_id = ${partyId}::uuid
+        WHERE (
+            CASE
+              WHEN t.receiver_settlement_mode = 'ACCOUNT' AND t.receiver_person_party_id IS NOT NULL
+                THEN t.receiver_person_party_id
+              ELSE t.receiver_party_id
+            END
+          ) = ${partyId}::uuid
           AND t.currency_id = ${query.currencyId}::uuid
           AND t.status <> 'CANCELLED'
 
@@ -311,9 +371,21 @@ export class LedgerService {
         WHERE t.fee_amount > 0
           AND t.fee_currency_id = ${query.currencyId}::uuid
           AND (
-            (t.fee_party_side = 'SENDER' AND t.sender_party_id = ${partyId}::uuid)
-            OR (t.fee_party_side = 'RECEIVER' AND t.receiver_party_id = ${partyId}::uuid)
-          )
+            CASE
+              WHEN t.fee_party_side = 'SENDER' THEN
+                CASE
+                  WHEN t.sender_settlement_mode = 'ACCOUNT' AND t.sender_person_party_id IS NOT NULL
+                    THEN t.sender_person_party_id
+                  ELSE t.sender_party_id
+                END
+              ELSE
+                CASE
+                  WHEN t.receiver_settlement_mode = 'ACCOUNT' AND t.receiver_person_party_id IS NOT NULL
+                    THEN t.receiver_person_party_id
+                  ELSE t.receiver_party_id
+                END
+            END
+          ) = ${partyId}::uuid
           AND t.status <> 'CANCELLED'
 
         UNION ALL
@@ -334,6 +406,67 @@ export class LedgerService {
         FROM payments p
         WHERE p.party_id = ${partyId}::uuid
           AND p.currency_id = ${query.currencyId}::uuid
+
+        UNION ALL
+
+        SELECT
+          ae.id::text AS id,
+          ae.recorded_at AS entry_date,
+          CASE
+            WHEN ae.entry_type = 'OPENING_BALANCE' THEN 'OPENING_BALANCE'::text
+            WHEN ae.entry_type = 'DIRECT_OBLIGATION' AND ae.direction = 'RECEIVABLE' THEN 'DIRECT_DEBIT'::text
+            WHEN ae.entry_type = 'DIRECT_OBLIGATION' AND ae.direction = 'PAYABLE' THEN 'DIRECT_CREDIT'::text
+            WHEN ae.entry_type = 'DHIMMA_TRANSFER' THEN 'DHIMMA_TRANSFER_OUT'::text
+            ELSE 'CUSTODY_DEPOSIT_OUT'::text
+          END AS entry_type,
+          ae.reference_no,
+          CASE
+            WHEN ae.entry_type IN ('DHIMMA_TRANSFER', 'CUSTODY_DEPOSIT') OR ae.direction = 'RECEIVABLE' THEN ae.amount
+            ELSE 0::numeric(18,4)
+          END AS debit,
+          CASE
+            WHEN ae.entry_type NOT IN ('DHIMMA_TRANSFER', 'CUSTODY_DEPOSIT') AND ae.direction = 'PAYABLE' THEN ae.amount
+            ELSE 0::numeric(18,4)
+          END AS credit,
+          CASE
+            WHEN ae.entry_type IN ('DHIMMA_TRANSFER', 'CUSTODY_DEPOSIT') OR ae.direction = 'RECEIVABLE' THEN ae.amount
+            ELSE -ae.amount
+          END AS delta,
+          ae.status::text AS status,
+          cp.name AS counterparty_name,
+          NULL::text AS sender_full_name,
+          NULL::text AS receiver_full_name,
+          ae.notes
+        FROM account_entries ae
+        LEFT JOIN parties cp ON cp.id = ae.counterparty_id
+        WHERE ae.status = 'POSTED'
+          AND ae.party_id = ${partyId}::uuid
+          AND ae.currency_id = ${query.currencyId}::uuid
+
+        UNION ALL
+
+        SELECT
+          (ae.id::text || ':cp') AS id,
+          ae.recorded_at AS entry_date,
+          CASE
+            WHEN ae.entry_type = 'DHIMMA_TRANSFER' THEN 'DHIMMA_TRANSFER_IN'::text
+            ELSE 'CUSTODY_DEPOSIT_IN'::text
+          END AS entry_type,
+          ae.reference_no,
+          0::numeric(18,4) AS debit,
+          ae.amount AS credit,
+          -ae.amount AS delta,
+          ae.status::text AS status,
+          sp.name AS counterparty_name,
+          NULL::text AS sender_full_name,
+          NULL::text AS receiver_full_name,
+          ae.notes
+        FROM account_entries ae
+        JOIN parties sp ON sp.id = ae.party_id
+        WHERE ae.status = 'POSTED'
+          AND ae.counterparty_id = ${partyId}::uuid
+          AND ae.entry_type IN ('DHIMMA_TRANSFER', 'CUSTODY_DEPOSIT')
+          AND ae.currency_id = ${query.currencyId}::uuid
       )
       SELECT
         id,

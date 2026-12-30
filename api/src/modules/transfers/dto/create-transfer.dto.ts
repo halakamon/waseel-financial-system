@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { FeeDirection, FeePartySide } from '@prisma/client';
+import { FeeDirection, FeePartySide, SettlementMode } from '@prisma/client';
 import {
   IsDateString,
   IsEnum,
@@ -15,13 +15,33 @@ import {
 } from 'class-validator';
 
 export class CreateTransferDto {
-  @ApiProperty({ description: 'Sender party (office) UUID' })
+  @ApiProperty({ description: 'Sender office party UUID' })
   @IsUUID()
   senderPartyId!: string;
 
-  @ApiProperty({ description: 'Receiver party (office) UUID (must differ from sender)' })
+  @ApiProperty({ description: 'Receiver office party UUID (must differ from sender)' })
   @IsUUID()
   receiverPartyId!: string;
+
+  @ApiPropertyOptional({ description: 'Optional sender individual party UUID (required when senderSettlementMode=ACCOUNT)' })
+  @IsOptional()
+  @IsUUID()
+  senderPersonPartyId?: string;
+
+  @ApiPropertyOptional({ description: 'Optional receiver individual party UUID (required when receiverSettlementMode=ACCOUNT)' })
+  @IsOptional()
+  @IsUUID()
+  receiverPersonPartyId?: string;
+
+  @ApiPropertyOptional({ enum: SettlementMode, default: SettlementMode.CASH })
+  @IsOptional()
+  @IsEnum(SettlementMode)
+  senderSettlementMode?: SettlementMode = SettlementMode.CASH;
+
+  @ApiPropertyOptional({ enum: SettlementMode, default: SettlementMode.CASH })
+  @IsOptional()
+  @IsEnum(SettlementMode)
+  receiverSettlementMode?: SettlementMode = SettlementMode.CASH;
 
   @ApiProperty({ description: 'Full name of the person handing over the transfer', example: 'أحمد محمد العلي' })
   @IsString()

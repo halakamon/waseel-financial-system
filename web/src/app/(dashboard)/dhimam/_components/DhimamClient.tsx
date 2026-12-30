@@ -123,15 +123,31 @@ export default function DhimamClient() {
     let cancelled = false;
     async function loadRefs() {
       try {
-        const [partyRes, currRes] = await Promise.all([
-          waseelApi.parties.list({ limit: 500 }),
+        const [firstParties, currRes] = await Promise.all([
+          waseelApi.parties.list({ page: 1, limit: 100 }),
           waseelApi.currencies.list(),
         ]);
         if (cancelled) return;
-        setParties(partyRes.items.filter((p) => p.isActive));
+
+        const allParties = [...firstParties.items];
+        const totalPages = firstParties.meta?.totalPages ?? 1;
+        if (totalPages > 1) {
+          const rest = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, i) =>
+              waseelApi.parties.list({ page: i + 2, limit: 100 }),
+            ),
+          );
+          if (cancelled) return;
+          for (const res of rest) {
+            allParties.push(...res.items);
+          }
+        }
+
+        setParties(allParties.filter((p) => p.isActive));
         setCurrencies(currRes.filter((c) => c.isActive));
-      } catch {
-        // Non-blocking
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof WaseelApiError ? err.message : 'تعذر تحميل قائمة الأطراف والعملات');
       }
     }
     void loadRefs();

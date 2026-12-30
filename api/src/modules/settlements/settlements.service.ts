@@ -108,7 +108,9 @@ export class SettlementsService {
       if (transferIds.size > 0) {
         const sortedTransferIds = Array.from(transferIds).sort();
         const rows = await tx.$queryRaw<LockedTransferRow[]>`
-          SELECT id, reference_no, sender_party_id, receiver_party_id,
+          SELECT id, reference_no,
+                 CASE WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL THEN sender_person_party_id ELSE sender_party_id END AS sender_party_id,
+                 CASE WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL THEN receiver_person_party_id ELSE receiver_party_id END AS receiver_party_id,
                  currency_id, fee_currency_id, fee_direction::text, fee_party_side::text, amount::text, fee_amount::text, status
           FROM transfers
           WHERE id = ANY(${sortedTransferIds}::uuid[])

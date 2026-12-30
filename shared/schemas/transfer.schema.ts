@@ -4,6 +4,10 @@ export const createTransferSchema = z
   .object({
     senderPartyId: z.string().uuid('اختر مكتب الإرسال'),
     receiverPartyId: z.string().uuid('اختر مكتب الاستلام'),
+    senderPersonPartyId: z.string().uuid('اختر حساب الشخص المرسل').optional().or(z.literal('')),
+    receiverPersonPartyId: z.string().uuid('اختر حساب الشخص المستلم').optional().or(z.literal('')),
+    senderSettlementMode: z.enum(['CASH', 'ACCOUNT']).default('CASH'),
+    receiverSettlementMode: z.enum(['CASH', 'ACCOUNT']).default('CASH'),
     senderFullName: z
       .string()
       .trim()
@@ -27,6 +31,33 @@ export const createTransferSchema = z
     path: ['receiverPartyId'],
     message: 'مكتب الإرسال ومكتب الاستلام يجب أن يكونا مختلفين',
   })
+  .refine(
+    (data) => data.senderSettlementMode !== 'ACCOUNT' || Boolean(data.senderPersonPartyId),
+    {
+      path: ['senderPersonPartyId'],
+      message: 'اختر الشخص صاحب الذمة عند الخصم من الذمة',
+    },
+  )
+  .refine(
+    (data) => data.receiverSettlementMode !== 'ACCOUNT' || Boolean(data.receiverPersonPartyId),
+    {
+      path: ['receiverPersonPartyId'],
+      message: 'اختر الشخص صاحب الذمة عند الإيداع المباشر في الذمة',
+    },
+  )
+  .refine(
+    (data) =>
+      !(
+        data.senderSettlementMode === 'ACCOUNT' &&
+        data.receiverSettlementMode === 'ACCOUNT' &&
+        data.senderPersonPartyId &&
+        data.senderPersonPartyId === data.receiverPersonPartyId
+      ),
+    {
+      path: ['receiverPersonPartyId'],
+      message: 'ذمة المرسل وذمة المستلم يجب أن تكونا مختلفتين',
+    },
+  )
   .refine(
     (data) => {
       const sameCurrency = !data.feeCurrencyId || data.feeCurrencyId === data.currencyId;

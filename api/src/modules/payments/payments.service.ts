@@ -90,7 +90,9 @@ export class PaymentsService {
         // Lock all referenced transfers in deterministic UUID order to prevent deadlocks
         const sortedIds = Array.from(seenTransferIds).sort();
         const lockedRows = await tx.$queryRaw<LockedTransferRow[]>`
-          SELECT id, reference_no, sender_party_id, receiver_party_id,
+          SELECT id, reference_no,
+                 CASE WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL THEN sender_person_party_id ELSE sender_party_id END AS sender_party_id,
+                 CASE WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL THEN receiver_person_party_id ELSE receiver_party_id END AS receiver_party_id,
                  currency_id, fee_currency_id, fee_direction::text, fee_party_side::text, amount::text, fee_amount::text, status
           FROM transfers
           WHERE id = ANY(${sortedIds}::uuid[])
@@ -143,7 +145,18 @@ export class PaymentsService {
             _sum: { allocatedAmount: true },
           });
 
-          const alreadyAllocated = existingSumResult._sum.allocatedAmount ?? new Prisma.Decimal(0);
+          let alreadyAllocated = existingSumResult._sum.allocatedAmount ?? new Prisma.Decimal(0);
+          if (dto.direction === PaymentDirection.PAYOUT) {
+            const custodySum = await tx.accountEntry.aggregate({
+              where: {
+                transferId: transfer.id,
+                entryType: 'CUSTODY_DEPOSIT',
+                status: 'POSTED',
+              },
+              _sum: { amount: true },
+            });
+            alreadyAllocated = alreadyAllocated.plus(custodySum._sum.amount ?? new Prisma.Decimal(0));
+          }
           const principalDec = new Prisma.Decimal(transfer.amount);
           const feeDec = new Prisma.Decimal(transfer.fee_amount);
           const sameFeeCurrency = transfer.fee_currency_id === transfer.currency_id && feeDec.gt(0);
