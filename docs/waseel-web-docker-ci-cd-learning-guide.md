@@ -8,8 +8,8 @@ This guide explains how the **Next.js (`web/`)** client, the **`shared/`** folde
 
 Think of **GitHub** and **GHCR** as two different warehouses:
 
-* **GitHub** stores your **raw source code** (`web/`, `shared/`, `api/`, `mobile/`).
-* **GHCR (`ghcr.io`)** stores your **finished, runnable Docker image** (compiled Next.js standalone output—no raw TypeScript, no `devDependencies`, no `shared/` source files).
+- **GitHub** stores your **raw source code** (`web/`, `shared/`, `api/`, `mobile/`).
+- **GHCR (`ghcr.io`)** stores your **finished, runnable Docker image** (compiled Next.js standalone output—no raw TypeScript, no `devDependencies`, no `shared/` source files).
 
 ```text
 Your Laptop / PR ──(git push)──▶ GitHub Actions (CI)
@@ -26,9 +26,9 @@ Your Laptop / PR ──(git push)──▶ GitHub Actions (CI)
 
 ### Why NOT compile Next.js directly on the VPS?
 
-* `npm ci` + `next build` frequently spikes RAM to **1.5–2 GB+**. On a small VPS (1–2 GB RAM), building on the server often crashes with Out-Of-Memory (OOM) errors or slows down your live PostgreSQL 18 + NestJS API.
-* Pushing pre-built images to GHCR means your VPS only downloads compressed layers and restarts the container in seconds.
-* If a release breaks, you can roll back to the previous commit SHA tag immediately without rebuilding.
+- `npm ci` + `next build` frequently spikes RAM to **1.5–2 GB+**. On a small VPS (1–2 GB RAM), building on the server often crashes with Out-Of-Memory (OOM) errors or slows down your live PostgreSQL 18 + NestJS API.
+- Pushing pre-built images to GHCR means your VPS only downloads compressed layers and restarts the container in seconds.
+- If a release breaks, you can roll back to the previous commit SHA tag immediately without rebuilding.
 
 ---
 
@@ -38,13 +38,13 @@ Because `web/` imports TypeScript files directly from `../shared/*` (outside `we
 
 ### A. Build Context Must Be the Repo Root (`.`)
 
-* Running `docker build ./web` **fails**, because Docker can only see files inside the build context directory.
-* Instead, we run `docker build` from the **repo root (`.`)** and point Docker to `web/Dockerfile` (`-f web/Dockerfile`).
+- Running `docker build ./web` **fails**, because Docker can only see files inside the build context directory.
+- Instead, we run `docker build` from the **repo root (`.`)** and point Docker to `web/Dockerfile` (`-f web/Dockerfile`).
 
 ### B. `web/Dockerfile.dockerignore` Keeps Uploads Lean
 
-* When the build context is `.`, Docker would otherwise send `api/`, `mobile/`, `docs/`, and `.git` into the build daemon.
-* With BuildKit, creating `web/Dockerfile.dockerignore` automatically excludes those folders **only** when building `web/Dockerfile`, without touching your `api/` Docker setup.
+- When the build context is `.`, Docker would otherwise send `api/`, `mobile/`, `docs/`, and `.git` into the build daemon.
+- With BuildKit, creating `web/Dockerfile.dockerignore` automatically excludes those folders **only** when building `web/Dockerfile`, without touching your `api/` Docker setup.
 
 ```text
 .git
@@ -61,12 +61,12 @@ web/.env*
 In `web/next.config.ts`:
 
 ```ts
-import path from 'node:path';
-import type { NextConfig } from 'next';
+import path from "node:path";
+import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
-  outputFileTracingRoot: path.resolve(process.cwd(), '..'),
+  output: "standalone",
+  outputFileTracingRoot: path.resolve(process.cwd(), ".."),
   experimental: {
     externalDir: true,
   },
@@ -75,18 +75,18 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 ```
 
-* **`experimental.externalDir: true`** lets Next.js compile source files imported from `../shared`.
-* **`output: 'standalone'`** traces only the exact files needed at runtime and skips copying all of `node_modules` into the final image.
-* **`outputFileTracingRoot: path.resolve(process.cwd(), '..')`** tells Next.js to trace from the repo root so files from `../shared` are included properly.
-* **Important side effect:** Because tracing starts at the repo root, Next.js mirrors the directory structure inside `.next/standalone/`, so the server entry point is **`.next/standalone/web/server.js`** (not `.next/standalone/server.js`).
+- **`experimental.externalDir: true`** lets Next.js compile source files imported from `../shared`.
+- **`output: 'standalone'`** traces only the exact files needed at runtime and skips copying all of `node_modules` into the final image.
+- **`outputFileTracingRoot: path.resolve(process.cwd(), '..')`** tells Next.js to trace from the repo root so files from `../shared` are included properly.
+- **Important side effect:** Because tracing starts at the repo root, Next.js mirrors the directory structure inside `.next/standalone/`, so the server entry point is **`.next/standalone/web/server.js`** (not `.next/standalone/server.js`).
 
 ### D. `NEXT_PUBLIC_API_URL` Is Baked at Build Time
 
-* Next.js replaces `process.env.NEXT_PUBLIC_*` strings inside browser JavaScript **during `next build`**.
-* Passing `NEXT_PUBLIC_API_URL` only in `docker-compose.prod.yml`'s runtime `environment:` block **will not work** for client-side fetches—it must be passed as a Docker build `ARG` (`--build-arg NEXT_PUBLIC_API_URL=...`).
-* **Browser URL vs. Internal URL:**
-  * Browser requests (`NEXT_PUBLIC_API_URL`) must use your public HTTPS API domain (e.g., `https://api.yourdomain.com/api/v1`), **never** `http://api:3000/api/v1`.
-  * Server-side Next.js fetches (if added later) can use a separate runtime variable like `INTERNAL_API_URL=http://api:3000/api/v1` over the internal Docker network.
+- Next.js replaces `process.env.NEXT_PUBLIC_*` strings inside browser JavaScript **during `next build`**.
+- Passing `NEXT_PUBLIC_API_URL` only in `docker-compose.prod.yml`'s runtime `environment:` block **will not work** for client-side fetches—it must be passed as a Docker build `ARG` (`--build-arg NEXT_PUBLIC_API_URL=...`).
+- **Browser URL vs. Internal URL:**
+  - Browser requests (`NEXT_PUBLIC_API_URL`) must use your public HTTPS API domain (e.g., `https://api.yourdomain.com/api/v1`), **never** `http://api:3000/api/v1`.
+  - Server-side Next.js fetches (if added later) can use a separate runtime variable like `INTERNAL_API_URL=http://api:3000/api/v1` over the internal Docker network.
 
 ---
 
@@ -132,19 +132,19 @@ CMD ["node", "web/server.js"]
 
 **Why multi-stage builds matter:**
 
-* Stage 1 (`builder`) installs dev tools, TypeScript, Tailwind, and compiles `web/` + `shared/`.
-* Stage 2 (`runner`) throws away Stage 1's source code and dev dependencies, keeping only the minimal runtime bundle.
+- Stage 1 (`builder`) installs dev tools, TypeScript, Tailwind, and compiles `web/` + `shared/`.
+- Stage 2 (`runner`) throws away Stage 1's source code and dev dependencies, keeping only the minimal runtime bundle.
 
 ---
 
 ## 4. The 4 Credentials & Variables (Keep Their Scopes Separate)
 
-| Where Used | Name | Type | Purpose |
-| --- | --- | --- | --- |
-| **GitHub Actions → GHCR (push)** | `secrets.GITHUB_TOKEN` | Built-in, automatic | Provided automatically when the job sets `permissions: packages: write`. No manual setup needed. |
-| **VPS → GHCR (pull)** | Classic PAT (`read:packages`) | One-time `docker login` on VPS | Required only if the GHCR package is **private**. Give it read-only `read:packages` scope. |
-| **GitHub Actions → VPS (SSH)** | `VPS_HOST`, `VPS_USER`, `VPS_PORT`, `VPS_SSH_KEY` | GitHub Actions **Secrets** | Dedicated `ed25519` SSH deploy keypair. Public key goes in VPS `~/.ssh/authorized_keys`; private key goes in GitHub Secrets. |
-| **Inside `next build`** | `NEXT_PUBLIC_API_URL` | GitHub Actions **Variable** | Public HTTPS API URL (e.g., `https://api.yourdomain.com/api/v1`). Stored as a Variable (not a Secret) because it ends up in browser JS. |
+| Where Used                       | Name                                              | Type                           | Purpose                                                                                                                                 |
+| -------------------------------- | ------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **GitHub Actions → GHCR (push)** | `secrets.GITHUB_TOKEN`                            | Built-in, automatic            | Provided automatically when the job sets `permissions: packages: write`. No manual setup needed.                                        |
+| **VPS → GHCR (pull)**            | Classic PAT (`read:packages`)                     | One-time `docker login` on VPS | Required only if the GHCR package is **private**. Give it read-only `read:packages` scope.                                              |
+| **GitHub Actions → VPS (SSH)**   | `VPS_HOST`, `VPS_USER`, `VPS_PORT`, `VPS_SSH_KEY` | GitHub Actions **Secrets**     | Dedicated `ed25519` SSH deploy keypair. Public key goes in VPS `~/.ssh/authorized_keys`; private key goes in GitHub Secrets.            |
+| **Inside `next build`**          | `NEXT_PUBLIC_API_URL`                             | GitHub Actions **Variable**    | Public HTTPS API URL (e.g., `https://api.yourdomain.com/api/v1`). Stored as a Variable (not a Secret) because it ends up in browser JS. |
 
 ### One-Time VPS Prep (Do This When Your VPS Is Ready)
 
@@ -154,10 +154,10 @@ CMD ["node", "web/server.js"]
    ssh-keygen -t ed25519 -C "waseel-gh-actions" -f "$env:USERPROFILE\.ssh\waseel_deploy"
    ```
 
-   * Copy the contents of `waseel_deploy.pub` into `~/.ssh/authorized_keys` on your VPS.
-   * Copy the contents of `waseel_deploy` (the private key) into GitHub: **Settings → Secrets and variables → Actions → New repository secret** as `VPS_SSH_KEY`.
-   * Also add `VPS_HOST`, `VPS_USER`, and `VPS_PORT` (usually `22`) as repository secrets.
-   * Add `NEXT_PUBLIC_API_URL` under the **Variables** tab.
+   - Copy the contents of `waseel_deploy.pub` into `~/.ssh/authorized_keys` on your VPS.
+   - Copy the contents of `waseel_deploy` (the private key) into GitHub: **Settings → Secrets and variables → Actions → New repository secret** as `VPS_SSH_KEY`.
+   - Also add `VPS_HOST`, `VPS_USER`, and `VPS_PORT` (usually `22`) as repository secrets.
+   - Add `NEXT_PUBLIC_API_URL` under the **Variables** tab.
 
 2. **Log Docker into GHCR on the VPS once** (only needed if the image package is private):
 
@@ -340,8 +340,8 @@ jobs:
 
 ## 7. Quick Troubleshooting Checklist
 
-* **`Module not found: @shared/...` during Docker build:** Make sure `context: .` is set and `COPY shared ./shared` runs before `npm run build`.
-* **GHCR rejects push with `repository name must be lowercase`:** Lowercase `IMAGE_NAME` completely (even if your GitHub username has capital letters).
-* **Browser calls `localhost:3000` in production:** `NEXT_PUBLIC_API_URL` was missing or empty during `docker build`. Remember it is baked at build time via `ARG`, not runtime `environment:`.
-* **`Cannot find module '/app/web/server.js'`:** Check that `output: 'standalone'` and `outputFileTracingRoot: path.resolve(process.cwd(), '..')` are both set in `web/next.config.ts`.
-* **VPS `docker compose pull` says `unauthorized`:** Run `docker login ghcr.io` on the VPS with a classic PAT that has `read:packages`.
+- **`Module not found: @shared/...` during Docker build:** Make sure `context: .` is set and `COPY shared ./shared` runs before `npm run build`.
+- **GHCR rejects push with `repository name must be lowercase`:** Lowercase `IMAGE_NAME` completely (even if your GitHub username has capital letters).
+- **Browser calls `localhost:3000` in production:** `NEXT_PUBLIC_API_URL` was missing or empty during `docker build`. Remember it is baked at build time via `ARG`, not runtime `environment:`.
+- **`Cannot find module '/app/web/server.js'`:** Check that `output: 'standalone'` and `outputFileTracingRoot: path.resolve(process.cwd(), '..')` are both set in `web/next.config.ts`.
+- **VPS `docker compose pull` says `unauthorized`:** Run `docker login ghcr.io` on the VPS with a classic PAT that has `read:packages`.
