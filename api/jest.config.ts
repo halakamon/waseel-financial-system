@@ -25,6 +25,10 @@ const config: Config = {
   ],
   coverageDirectory: './coverage',
   testEnvironment: 'node',
+  // The money tests share one test database, so files run one at a time
+  globalSetup: '<rootDir>/test/money/global-setup.ts',
+  setupFiles: ['<rootDir>/test/money/env.ts'],
+  maxWorkers: 1,
 };
 
 export default config;

@@ -84,7 +84,32 @@ export class PaymentsService {
       dto.direction === PaymentDirection.RECEIPT ? 'RCP' : 'PAY',
     );
 
+    const isCash = (dto.method ?? PaymentMethod.CASH) === PaymentMethod.CASH;
+    const now = new Date();
+    let paidAt = dto.paidAt ? new Date(dto.paidAt) : now;
+    if (isCash && paidAt > now) {
+      // Tolerate a device clock that runs slightly ahead; a later date would be counted twice after a جرد
+      if (paidAt.getTime() - now.getTime() > 5 * 60_000) {
+        throw new BadRequestException('لا يمكن تسجيل حركة نقدية بتاريخ مستقبلي');
+      }
+      paidAt = now;
+    }
+
     return this.prisma.$transaction(async (tx) => {
+      // The drawer ignores anything dated before the last count, so a backdated cash entry would skip the guard.
+      // Offline entries are accepted: that cash had already moved when the count was taken.
+      if (isCash && dto.paidAt && !syncDeviceId) {
+        const lastCount = await tx.cashCount.findFirst({
+          where: { status: { not: 'VOIDED' } },
+          orderBy: { countedAt: 'desc' },
+        });
+        if (lastCount && paidAt <= lastCount.countedAt) {
+          throw new BadRequestException(
+            `لا يمكن تسجيل حركة نقدية بتاريخ يسبق آخر جرد (${lastCount.referenceNo})`,
+          );
+        }
+      }
+
       const payment = await tx.payment.create({
         data: {
           referenceNo,
@@ -94,7 +119,7 @@ export class PaymentsService {
           method: dto.method ?? PaymentMethod.CASH,
           amount: paymentAmount,
           appliedRateToBase: rateInfo.rateToBase,
-          paidAt: dto.paidAt ? new Date(dto.paidAt) : new Date(),
+          paidAt,
           notes: dto.notes?.trim() || null,
           createdById: actorId,
           syncDeviceId: syncDeviceId ?? null,
