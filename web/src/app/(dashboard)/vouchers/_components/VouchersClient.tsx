@@ -568,7 +568,11 @@ export default function VouchersClient() {
           </div>
 
           {quote && (
-            <div className="rounded-xl border border-border bg-surface p-3 text-[13px] tabular-nums">
+            <div
+              className={`rounded-xl border border-border bg-surface p-3 text-[13px] tabular-nums transition-opacity ${
+                quoting ? "opacity-60" : ""
+              }`}
+            >
               <div className="flex justify-between">
                 <span className="text-text-secondary">المبلغ المستحق:</span>
                 <span className="font-semibold text-text">
@@ -586,11 +590,6 @@ export default function VouchersClient() {
                   {quote.toCurrencyCode}
                 </span>
               </div>
-              {quoting && (
-                <div className="mt-1 text-[11px] text-text-secondary">
-                  جارٍ التحديث...
-                </div>
-              )}
             </div>
           )}
 
