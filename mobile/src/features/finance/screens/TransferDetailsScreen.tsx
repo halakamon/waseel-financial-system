@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { colors } from "../../../constants/colors";
 import {
   ArrowRight,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react-native";
 import styles from "./TransferDetailsScreen.styles";
 import { logInfo, logWarn } from "@/core/logging/logger";
+
 type Props = {
   onBack?: () => void;
   onAddPayment?: () => void;
@@ -57,7 +59,7 @@ export default function TransferDetailsScreen({
       >
         <View style={styles.header}>
           <TouchableOpacity style={styles.back} onPress={onBack}>
-            <ArrowRight size={21} color="#E8EEE9" />
+            <ArrowRight size={21} color={colors.text} />
           </TouchableOpacity>
           <View>
             <Text style={styles.title}>تفاصيل الحوالة</Text>
@@ -67,7 +69,7 @@ export default function TransferDetailsScreen({
 
         <View style={styles.statusCard}>
           <View style={styles.statusIcon}>
-            <Clock3 size={23} color="#E9B96E" />
+            <Clock3 size={23} color={colors.warning} />
           </View>
           <Text style={styles.statusTitle}>مدفوعة جزئياً</Text>
           <Text style={styles.statusDescription}>
@@ -98,7 +100,7 @@ export default function TransferDetailsScreen({
           <Text style={styles.sectionTitle}>أطراف الحوالة</Text>
           <View style={styles.partyRow}>
             <View style={styles.partyIcon}>
-              <UserRound size={19} color="#34B98A" />
+              <UserRound size={19} color={colors.success} />
             </View>
             <View style={styles.partyInfo}>
               <Text style={styles.partyLabel}>المرسل</Text>
@@ -139,7 +141,7 @@ export default function TransferDetailsScreen({
           {payments.map((payment) => (
             <View key={payment.id} style={styles.paymentRow}>
               <View style={styles.paymentIcon}>
-                <CheckCircle2 size={18} color="#34B98A" />
+                <CheckCircle2 size={18} color={colors.success} />
               </View>
               <View style={styles.paymentInfo}>
                 <Text style={styles.paymentAmount}>{payment.amount}</Text>
@@ -156,7 +158,7 @@ export default function TransferDetailsScreen({
               onAddPayment?.();
             }}
           >
-            <Plus size={18} color="#101412" />
+            <Plus size={18} color={colors.onPrimary} />
             <Text style={styles.addPaymentText}>تسجيل دفعة جديدة</Text>
           </TouchableOpacity>
         </View>
@@ -168,7 +170,7 @@ export default function TransferDetailsScreen({
             onShareReceipt?.();
           }}
         >
-          <Share2 size={18} color="#34B98A" />
+          <Share2 size={18} color={colors.primary} />
           <Text style={styles.shareText}>مشاركة الإيصال</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -178,7 +180,7 @@ export default function TransferDetailsScreen({
             onCancelTransfer?.();
           }}
         >
-          <XCircle size={18} color="#F07178" />
+          <XCircle size={18} color={colors.error} />
           <Text style={styles.cancelText}>إلغاء الحوالة</Text>
         </TouchableOpacity>
       </ScrollView>

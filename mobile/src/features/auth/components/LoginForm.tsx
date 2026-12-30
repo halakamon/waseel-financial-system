@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import styles from '../screens/LoginScreen.styles';
 import { ShieldCheck } from 'lucide-react-native';
+import { colors } from '../../../constants/colors';
 
 type Props = {
   email: string;
@@ -43,7 +44,7 @@ export default function LoginForm({
         <Text style={styles.title}>{T.title}</Text>
         <Text style={styles.description}>{T.description}</Text>
     <View style={styles.security}>
-  <ShieldCheck size={17} color="#27836B" />
+  <ShieldCheck size={17} color={colors.security} />
   <Text style={styles.securityText}>اتصال آمن ومحمي</Text>
 </View>
       </View>
@@ -55,7 +56,7 @@ export default function LoginForm({
           value={email}
           onChangeText={onEmailChange}
           placeholder={T.emailPlaceholder}
-          placeholderTextColor="#A1AAB8"
+          placeholderTextColor={colors.placeholder}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -71,7 +72,7 @@ export default function LoginForm({
           value={password}
           onChangeText={onPasswordChange}
           placeholder={T.passwordPlaceholder}
-          placeholderTextColor="#A1AAB8"
+          placeholderTextColor={colors.placeholder}
           secureTextEntry
           textAlign="right"
           editable={!loading}
@@ -95,7 +96,7 @@ export default function LoginForm({
         disabled={loading}
       >
         {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={styles.buttonText}>{T.submit}</Text>
         )}

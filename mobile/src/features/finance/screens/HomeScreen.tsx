@@ -1,12 +1,11 @@
 import React from "react";
-import { logInfo, logWarn } from "@/core/logging/logger";
+import { logInfo } from "@/core/logging/logger";
 import {
   SafeAreaView,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
-  Alert,
 } from "react-native";
 import {
   ArrowDownLeft,
@@ -20,6 +19,7 @@ import {
   ChevronLeft,
   Clock3,
 } from "lucide-react-native";
+import { colors } from "../../../constants/colors";
 import styles from "./HomeScreen.styles";
 
 type Props = {
@@ -51,7 +51,6 @@ const transfers = [
 ];
 
 const rtlText = {
-  // textAlign: 'right' as const,
   writingDirection: "rtl" as const,
   textAlign: "left" as const,
 };
@@ -87,18 +86,18 @@ export default function HomeScreen({
           <TouchableOpacity
             style={styles.notification}
             onPress={() => {
-  logInfo("HOME.NOTIFICATIONS.PRESS");
-  onNotificationsPress?.();
-}}
+              logInfo("HOME.NOTIFICATIONS.PRESS");
+              onNotificationsPress?.();
+            }}
             activeOpacity={0.75}
           >
-            <Bell size={21} color="#E8EEE9" />
+            <Bell size={21} color={colors.text} />
             <View style={styles.notificationDot} />
           </TouchableOpacity>
         </View>
 
         <View style={[styles.connection, { direction: "rtl" }]}>
-          <CheckCircle2 size={15} color="#34B98A" />
+          <CheckCircle2 size={15} color={colors.success} />
           <Text style={[styles.muted, rtlText]}>متصل بالخادم</Text>
           <View style={styles.onlineDot} />
         </View>
@@ -108,14 +107,14 @@ export default function HomeScreen({
           onPress={onNewTransfer}
           activeOpacity={0.85}
         >
-          <Plus size={23} color="#101412" />
+          <Plus size={23} color={colors.text} />
           <View style={[styles.primaryText, { alignItems: "flex-end" }]}>
             <Text style={[styles.primaryTitle, rtlText]}>حوالة جديدة</Text>
             <Text style={[styles.primarySubtitle, rtlText]}>
               إنشاء وتسجيل حوالة مالية جديدة
             </Text>
           </View>
-          <ArrowLeftRight size={22} color="#101412" />
+          <ArrowLeftRight size={22} color={colors.text} />
         </TouchableOpacity>
 
         <Text style={[styles.sectionTitle, rtlText]}>العمليات السريعة</Text>
@@ -124,13 +123,13 @@ export default function HomeScreen({
           <TouchableOpacity
             style={[styles.actionCard, { direction: "rtl" }]}
             onPress={() => {
-  logInfo("HOME.RECEIVE.PRESS");
-  onReceive?.();
-}}
+              logInfo("HOME.RECEIVE.PRESS");
+              onReceive?.();
+            }}
             activeOpacity={0.8}
           >
             <View style={[styles.actionIcon, styles.receiveIcon]}>
-              <ArrowDownLeft size={22} color="#34B98A" />
+              <ArrowDownLeft size={22} color={colors.success} />
             </View>
             <Text style={[styles.cardTitle, rtlText]}>قبض</Text>
             <Text style={[styles.cardSubtitle, rtlText]}>
@@ -141,13 +140,13 @@ export default function HomeScreen({
           <TouchableOpacity
             style={[styles.actionCard, { direction: "rtl" }]}
             onPress={() => {
-  logInfo("HOME.PAY.PRESS");
-  onPay?.();
-}}
+              logInfo("HOME.PAY.PRESS");
+              onPay?.();
+            }}
             activeOpacity={0.8}
           >
             <View style={[styles.actionIcon, styles.payIcon]}>
-              <ArrowUpRight size={22} color="#F0A45D" />
+              <ArrowUpRight size={22} color={colors.warning} />
             </View>
             <Text style={[styles.cardTitle, rtlText]}>دفع</Text>
             <Text style={[styles.cardSubtitle, rtlText]}>
@@ -166,10 +165,13 @@ export default function HomeScreen({
             </View>
           </View>
 
-          <TouchableOpacity onPress={() => {
-  logInfo("HOME.TRANSFERS.VIEW_ALL");
-  onViewAllTransfers?.();
-}} activeOpacity={0.7}>
+          <TouchableOpacity
+            onPress={() => {
+              logInfo("HOME.TRANSFERS.VIEW_ALL");
+              onViewAllTransfers?.();
+            }}
+            activeOpacity={0.7}
+          >
             <Text style={[styles.link, rtlText]}>عرض الكل</Text>
           </TouchableOpacity>
         </View>
@@ -179,20 +181,22 @@ export default function HomeScreen({
             key={item.id}
             style={[styles.transferCard, { direction: "rtl" }]}
             onPress={() => {
-  logInfo("HOME.TRANSFER.PRESS", { transferId: item.id });
-  onTransferPress?.(item.id);
-}}
+              logInfo("HOME.TRANSFER.PRESS", {
+                transferId: item.id,
+              });
+              onTransferPress?.(item.id);
+            }}
             activeOpacity={0.8}
           >
             <View style={[styles.transferTop, { direction: "rtl" }]}>
               <View style={styles.transferIcon}>
-                <Wallet size={19} color="#34B98A" />
+                <Wallet size={19} color={colors.success} />
               </View>
               <View style={[styles.transferInfo, { alignItems: "flex-end" }]}>
                 <Text style={[styles.cardTitle, rtlText]}>{item.name}</Text>
                 <Text style={[styles.cardSubtitle, rtlText]}>{item.id}</Text>
               </View>
-              <ChevronLeft size={19} color="#84928A" />
+              <ChevronLeft size={19} color={colors.muted} />
             </View>
 
             <View style={styles.divider} />
@@ -207,15 +211,17 @@ export default function HomeScreen({
               </View>
 
               <View style={[styles.pendingBadge, { direction: "rtl" }]}>
-                <Clock3 size={13} color="#E9B96E" />
-                <Text style={[styles.pendingText, rtlText]}>بانتظار الدفع</Text>
+                <Clock3 size={13} color={colors.warning} />
+                <Text style={[styles.pendingText, rtlText]}>
+                  بانتظار الدفع
+                </Text>
               </View>
             </View>
           </TouchableOpacity>
         ))}
 
         <View style={[styles.syncCard, { direction: "rtl" }]}>
-          <RefreshCw size={18} color="#34B98A" />
+          <RefreshCw size={18} color={colors.success} />
           <View style={[styles.syncInfo, { alignItems: "flex-end" }]}>
             <Text style={[styles.cardTitle, rtlText]}>المزامنة مكتملة</Text>
             <Text style={[styles.cardSubtitle, rtlText]}>

@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   ChevronDown,
 } from "lucide-react-native";
+import { colors } from "../../../constants/colors";
 import styles from "./NewTransferScreen.styles";
 
 type Props = {
@@ -41,6 +42,7 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
   const samePerson =
     sender.trim().length > 0 &&
     sender.trim().toLowerCase() === receiver.trim().toLowerCase();
+
   const received = useMemo(() => {
     const value = Number(amount) * Number(rate);
     return Number.isFinite(value)
@@ -61,7 +63,7 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
         value={value}
         onChangeText={setter}
         placeholder={placeholder}
-        placeholderTextColor="#718078"
+        placeholderTextColor={colors.placeholder}
         keyboardType={keyboardType}
         style={styles.input}
         textAlign="right"
@@ -77,7 +79,7 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
-            <ArrowRight size={21} color="#E8EEE9" />
+            <ArrowRight size={21} color={colors.text} />
           </TouchableOpacity>
           <View>
             <Text style={styles.title}>حوالة جديدة</Text>
@@ -87,21 +89,24 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>أطراف الحوالة</Text>
+
           <View style={styles.personField}>
-            <UserRound size={18} color="#34B98A" />
+            <UserRound size={18} color={colors.success} />
             <View style={styles.personInput}>
               {field("اسم المرسل", sender, setSender, "أدخل اسم المرسل")}
             </View>
           </View>
+
           <View style={styles.personField}>
-            <UserRound size={18} color="#34B98A" />
+            <UserRound size={18} color={colors.success} />
             <View style={styles.personInput}>
               {field("اسم المستلم", receiver, setReceiver, "أدخل اسم المستلم")}
             </View>
           </View>
+
           {samePerson && (
             <View style={styles.warning}>
-              <AlertTriangle size={17} color="#E9B96E" />
+              <AlertTriangle size={17} color={colors.warning} />
               <Text style={styles.warningText}>
                 المرسل والمستلم يحملان الاسم نفسه. يرجى التأكد من البيانات.
               </Text>
@@ -111,7 +116,9 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>تفاصيل المبلغ</Text>
+
           {field("مبلغ الحوالة", amount, setAmount, "أدخل المبلغ", "numeric")}
+
           <View style={styles.currencyRow}>
             <View style={styles.currencyField}>
               <Text style={styles.label}>عملة الإرسال</Text>
@@ -124,46 +131,58 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
                   if (receiveCurrency === next) {
                     setReceiveCurrency(sendCurrency);
                   }
+
+                  logInfo("TRANSFER.CREATE.SEND_CURRENCY_CHANGED", {
+                    currency: next,
+                  });
                 }}
               >
                 <Text style={styles.selectText}>{sendCurrency}</Text>
-                <ChevronDown size={17} color="#84928A" />
+                <ChevronDown size={17} color={colors.muted} />
               </TouchableOpacity>
             </View>
+
             <View style={styles.currencyField}>
               <Text style={styles.label}>عملة الاستلام</Text>
               <TouchableOpacity
                 style={styles.select}
-               onPress={() => {
-  const next = receiveCurrency === "SYP" ? "USD" : "SYP";
-  logInfo("TRANSFER.CREATE.RECEIVE_CURRENCY_CHANGED", { currency: next });
-  setReceiveCurrency(next);
-}}
+                onPress={() => {
+                  const next = receiveCurrency === "SYP" ? "USD" : "SYP";
+                  logInfo("TRANSFER.CREATE.RECEIVE_CURRENCY_CHANGED", {
+                    currency: next,
+                  });
+                  setReceiveCurrency(next);
+                }}
               >
                 <Text style={styles.selectText}>{receiveCurrency}</Text>
-                <ChevronDown size={17} color="#84928A" />
+                <ChevronDown size={17} color={colors.muted} />
               </TouchableOpacity>
             </View>
           </View>
+
           {field("سعر الصرف", rate, setRate, "أدخل سعر الصرف", "numeric")}
           {field("العمولة", fee, setFee, "أدخل العمولة", "numeric")}
         </View>
 
         <View style={styles.summary}>
           <Text style={styles.summaryTitle}>ملخص الحوالة</Text>
+
           <View style={styles.summaryLine}>
             <Text style={styles.summaryValue}>
               {amount || "0"} {sendCurrency}
             </Text>
             <Text style={styles.summaryLabel}>مبلغ الإرسال</Text>
           </View>
+
           <View style={styles.summaryLine}>
             <Text style={styles.summaryValue}>
               {fee || "0"} {sendCurrency}
             </Text>
             <Text style={styles.summaryLabel}>العمولة</Text>
           </View>
+
           <View style={styles.summaryDivider} />
+
           <View style={styles.summaryLine}>
             <Text style={styles.total}>
               {received} {receiveCurrency}
@@ -189,37 +208,37 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
             Number(amount) <= 0 ||
             Number(rate) <= 0
           }
-        onPress={() => {
-  if (
-    !sender.trim() ||
-    !receiver.trim() ||
-    samePerson ||
-    Number(amount) <= 0 ||
-    Number(rate) <= 0
-  ) {
-    logWarn("TRANSFER.CREATE.VALIDATION_FAILED");
-    return;
-  }
+          onPress={() => {
+            if (
+              !sender.trim() ||
+              !receiver.trim() ||
+              samePerson ||
+              Number(amount) <= 0 ||
+              Number(rate) <= 0
+            ) {
+              logWarn("TRANSFER.CREATE.VALIDATION_FAILED");
+              return;
+            }
 
-  logInfo("TRANSFER.CREATE.REVIEW", {
-    amountProvided: Boolean(amount),
-    feeProvided: Boolean(fee),
-    currenciesProvided: Boolean(sendCurrency && receiveCurrency),
-  });
+            logInfo("TRANSFER.CREATE.REVIEW", {
+              amountProvided: Boolean(amount),
+              feeProvided: Boolean(fee),
+              currenciesProvided: Boolean(sendCurrency && receiveCurrency),
+            });
 
-  onReview?.({
-    senderFullName: sender,
-    receiverFullName: receiver,
-    amount,
-    sendCurrency,
-    receiveCurrency,
-    rate,
-    fee,
-  });
-}}
+            onReview?.({
+              senderFullName: sender,
+              receiverFullName: receiver,
+              amount,
+              sendCurrency,
+              receiveCurrency,
+              rate,
+              fee,
+            });
+          }}
         >
           <Text style={styles.submitText}>مراجعة الحوالة وتأكيدها</Text>
-          <ArrowRight size={19} color="#101412" />
+          <ArrowRight size={19} color={colors.onPrimary} />
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

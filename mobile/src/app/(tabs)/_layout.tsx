@@ -1,27 +1,20 @@
 import { Tabs } from 'expo-router';
 import { House, MoreHorizontal } from 'lucide-react-native';
-
-const colors = {
-  background: '#101412',
-  bar: '#19211D',
-  border: '#303A34',
-  active: '#C9A96E',
-  inactive: '#87918A',
-};
+import { colors } from '../../constants/colors';
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.active,
-        tabBarInactiveTintColor: colors.inactive,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           display: 'flex',
           height: 76,
           paddingTop: 9,
           paddingBottom: 10,
-          backgroundColor: colors.bar,
+          backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
           elevation: 0,
