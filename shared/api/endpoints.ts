@@ -1,0 +1,314 @@
+import type {
+  AuditLog,
+  AuthenticatedUser,
+  BalancesResponse,
+  Currency,
+  ExchangeRate,
+  FinancialSummary,
+  HealthStatus,
+  PaginatedResult,
+  PaginationQuery,
+  Party,
+  PartyStatement,
+  PartyType,
+  Payment,
+  PaymentDirection,
+  PaymentMethod,
+  Role,
+  Settlement,
+  SettlementStatus,
+  SyncDevice,
+  SyncEntityType,
+  SyncPullResponse,
+  SyncPushResponse,
+  TokenPair,
+  Transfer,
+  TransferStatus,
+  User,
+} from '../types';
+import { createHttpClient, type ApiClientConfig } from './client';
+
+export interface ListUsersQuery {
+  search?: string;
+  isActive?: boolean;
+}
+
+export interface ListAuditLogsQuery extends PaginationQuery {
+  entityType?: string;
+  action?: string;
+}
+
+export interface ListPartiesQuery extends PaginationQuery {
+  search?: string;
+  type?: PartyType;
+  isActive?: boolean;
+}
+
+export interface ListRateHistoryQuery extends PaginationQuery {
+  quoteCurrencyId?: string;
+  source?: string;
+}
+
+export interface ListTransfersQuery extends PaginationQuery {
+  partyId?: string;
+  senderPartyId?: string;
+  receiverPartyId?: string;
+  currencyId?: string;
+  status?: TransferStatus;
+  isSettled?: boolean;
+  search?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface ListPaymentsQuery extends PaginationQuery {
+  partyId?: string;
+  currencyId?: string;
+  direction?: PaymentDirection;
+  method?: PaymentMethod;
+  search?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface ListSettlementsQuery extends PaginationQuery {
+  partyId?: string;
+  currencyId?: string;
+  status?: SettlementStatus;
+  search?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface BalancesQuery {
+  partyId?: string;
+  currencyId?: string;
+  search?: string;
+  nonZeroOnly?: boolean;
+}
+
+export interface SummaryQuery {
+  currencyId?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface StatementQuery {
+  currencyId: string;
+  from?: string;
+  to?: string;
+}
+
+export function createWaseelApi(config: ApiClientConfig) {
+  const http = createHttpClient(config);
+
+  return {
+    http,
+
+    health: {
+      check: () => http.request<HealthStatus>('/health', { auth: false }),
+    },
+
+    auth: {
+      login: (body: { email: string; password: string }) =>
+        http.request<TokenPair & { user?: AuthenticatedUser }>('/auth/login', {
+          method: 'POST',
+          body,
+          auth: false,
+        }),
+      refresh: (refreshToken: string) =>
+        http.request<TokenPair>('/auth/refresh', {
+          method: 'POST',
+          body: { refreshToken },
+          auth: false,
+        }),
+      me: () => http.request<AuthenticatedUser>('/auth/me'),
+      logout: (refreshToken: string) =>
+        http.request<{ loggedOut: boolean }>('/auth/logout', {
+          method: 'POST',
+          body: { refreshToken },
+        }),
+    },
+
+    users: {
+      list: (query?: ListUsersQuery) =>
+        http.request<User[]>('/users', { query: query ? { ...query } : undefined }),
+      listRoles: () => http.request<Role[]>('/users/roles'),
+      create: (body: {
+        fullName: string;
+        email: string;
+        phone?: string;
+        password: string;
+        roleId: string;
+      }) => http.request<User>('/users', { method: 'POST', body }),
+      update: (
+        id: string,
+        body: {
+          fullName?: string;
+          phone?: string;
+          roleId?: string;
+          isActive?: boolean;
+          password?: string;
+        },
+      ) => http.request<User>(`/users/${id}`, { method: 'PATCH', body }),
+    },
+
+    auditLogs: {
+      list: (query?: ListAuditLogsQuery) =>
+        http.request<PaginatedResult<AuditLog>>('/audit-logs', {
+          query: query ? { ...query } : undefined,
+        }),
+    },
+
+    parties: {
+      list: (query?: ListPartiesQuery) =>
+        http.request<PaginatedResult<Party>>('/parties', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Party>(`/parties/${id}`),
+      create: (body: {
+        name: string;
+        type: PartyType;
+        phone?: string;
+        address?: string;
+        notes?: string;
+      }) => http.request<Party>('/parties', { method: 'POST', body }),
+      update: (
+        id: string,
+        body: {
+          name?: string;
+          type?: PartyType;
+          phone?: string;
+          address?: string;
+          notes?: string;
+          isActive?: boolean;
+        },
+      ) => http.request<Party>(`/parties/${id}`, { method: 'PATCH', body }),
+    },
+
+    currencies: {
+      list: (onlyActive?: boolean) =>
+        http.request<Currency[]>('/currencies', { query: { onlyActive } }),
+      create: (body: { code: string; name: string; symbol: string; decimalPlaces?: number }) =>
+        http.request<Currency>('/currencies', { method: 'POST', body }),
+      update: (
+        id: string,
+        body: { name?: string; symbol?: string; decimalPlaces?: number; isActive?: boolean },
+      ) => http.request<Currency>(`/currencies/${id}`, { method: 'PATCH', body }),
+      syncRates: () =>
+        http.request<Record<string, unknown>>('/currencies/rates/sync', { method: 'POST' }),
+      recordManualRate: (body: { quoteCurrencyId: string; rate: number }) =>
+        http.request<ExchangeRate>('/currencies/rates/manual', { method: 'POST', body }),
+      getLatestRates: () => http.request<ExchangeRate[]>('/currencies/rates/latest'),
+      getRateHistory: (query?: ListRateHistoryQuery) =>
+        http.request<PaginatedResult<ExchangeRate>>('/currencies/rates/history', {
+          query: query ? { ...query } : undefined,
+        }),
+    },
+
+    transfers: {
+      list: (query?: ListTransfersQuery) =>
+        http.request<PaginatedResult<Transfer>>('/transfers', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Transfer>(`/transfers/${id}`),
+      create: (body: {
+        senderPartyId: string;
+        receiverPartyId: string;
+        currencyId: string;
+        amount: number;
+        feeAmount?: number;
+        recordedAt?: string;
+        notes?: string;
+        clientMutationId?: string;
+      }) => http.request<Transfer>('/transfers', { method: 'POST', body }),
+      cancel: (id: string, reason: string) =>
+        http.request<Transfer>(`/transfers/${id}/cancel`, { method: 'POST', body: { reason } }),
+    },
+
+    payments: {
+      list: (query?: ListPaymentsQuery) =>
+        http.request<PaginatedResult<Payment>>('/payments', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Payment>(`/payments/${id}`),
+      create: (body: {
+        partyId: string;
+        currencyId: string;
+        direction: PaymentDirection;
+        method?: PaymentMethod;
+        amount: number;
+        paidAt?: string;
+        notes?: string;
+        allocations?: Array<{ transferId: string; allocatedAmount: number }>;
+        clientMutationId?: string;
+      }) => http.request<Payment>('/payments', { method: 'POST', body }),
+    },
+
+    settlements: {
+      list: (query?: ListSettlementsQuery) =>
+        http.request<PaginatedResult<Settlement>>('/settlements', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Settlement>(`/settlements/${id}`),
+      create: (body: {
+        partyId: string;
+        currencyId: string;
+        settledAt?: string;
+        notes?: string;
+        submitForApproval?: boolean;
+        items: Array<{ transferId?: string; paymentId?: string; settledAmount: number }>;
+        clientMutationId?: string;
+      }) => http.request<Settlement>('/settlements', { method: 'POST', body }),
+      submit: (id: string) =>
+        http.request<Settlement>(`/settlements/${id}/submit`, { method: 'POST' }),
+      approve: (id: string) =>
+        http.request<Settlement>(`/settlements/${id}/approve`, { method: 'POST' }),
+      reject: (id: string, reason: string) =>
+        http.request<Settlement>(`/settlements/${id}/reject`, {
+          method: 'POST',
+          body: { reason },
+        }),
+      void: (id: string, reason: string) =>
+        http.request<Settlement>(`/settlements/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
+    },
+
+    ledger: {
+      getBalances: (query?: BalancesQuery) =>
+        http.request<BalancesResponse>('/ledger/balances', {
+          query: query ? { ...query } : undefined,
+        }),
+      getSummary: (query?: SummaryQuery) =>
+        http.request<FinancialSummary>('/ledger/summary', {
+          query: query ? { ...query } : undefined,
+        }),
+      getPartyStatement: (partyId: string, query: StatementQuery) =>
+        http.request<PartyStatement>(`/ledger/parties/${partyId}/statement`, {
+          query: { ...query },
+        }),
+    },
+
+    sync: {
+      registerDevice: (body: { deviceKey: string; deviceName?: string; platform?: string }) =>
+        http.request<SyncDevice>('/sync/devices', { method: 'POST', body }),
+      listDevices: () => http.request<SyncDevice[]>('/sync/devices'),
+      push: (body: {
+        deviceKey: string;
+        mutations: Array<{
+          clientMutationId: string;
+          entityType: SyncEntityType;
+          payload: Record<string, unknown>;
+        }>;
+      }) => http.request<SyncPushResponse>('/sync/push', { method: 'POST', body }),
+      pull: (query?: { deviceKey?: string; since?: string }) =>
+        http.request<SyncPullResponse>('/sync/pull', {
+          query: query ? { ...query } : undefined,
+        }),
+    },
+  };
+}
+
+export type WaseelApi = ReturnType<typeof createWaseelApi>;

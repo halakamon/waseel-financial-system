@@ -1,0 +1,412 @@
+import type {
+  PartyType,
+  PaymentDirection,
+  PaymentMethod,
+  PermissionCode,
+  PositionType,
+  RateSource,
+  RoleName,
+  SettlementState,
+  SettlementStatus,
+  SyncEntityType,
+  SyncMutationStatus,
+  TransferStatus,
+} from './enums';
+
+export interface RolePermissionEntry {
+  permission?: { id?: string; code: PermissionCode; description?: string | null };
+  code?: PermissionCode;
+}
+
+export interface Role {
+  id: string;
+  name: RoleName;
+  description?: string | null;
+  permissions?: RolePermissionEntry[] | PermissionCode[];
+}
+
+export interface User {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  isActive: boolean;
+  roleId?: string;
+  role?: { id: string; name: RoleName };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  fullName?: string;
+  phone?: string | null;
+  roleName: RoleName;
+  permissions: PermissionCode[];
+}
+
+export interface AuditLog {
+  id: string;
+  actorId?: string | null;
+  actor?: { id: string; fullName: string; email: string } | null;
+  entityType: string;
+  entityId: string;
+  action: string;
+  beforeData?: Record<string, unknown> | null;
+  afterData?: Record<string, unknown> | null;
+  ipAddress?: string | null;
+  createdAt: string;
+}
+
+export interface CurrencyRef {
+  id: string;
+  code: string;
+  name?: string;
+  symbol: string;
+  isBase?: boolean;
+  decimalPlaces?: number;
+  isActive?: boolean;
+}
+
+export interface ExchangeRate {
+  id: string;
+  baseCurrencyId?: string;
+  quoteCurrencyId: string;
+  quoteCurrency?: CurrencyRef;
+  rate: string;
+  source: RateSource;
+  effectiveAt?: string;
+  createdAt: string;
+}
+
+export interface Currency extends CurrencyRef {
+  name: string;
+  decimalPlaces: number;
+  isActive: boolean;
+  isBase: boolean;
+  latestRate?: ExchangeRate | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PartyRef {
+  id: string;
+  code: string;
+  name: string;
+  type?: PartyType;
+}
+
+export interface PartyBalanceSnapshot {
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  netBalance: string;
+  position?: PositionType;
+}
+
+export interface Party extends PartyRef {
+  type: PartyType;
+  phone?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  isActive: boolean;
+  balances?: PartyBalanceSnapshot[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TransferSettlementSummary {
+  isSettled: boolean;
+  settlementState: SettlementState;
+  senderTotalDue: string;
+  senderSettled: string;
+  senderPending: string;
+  senderRemainingToSettle: string;
+  receiverTotalDue: string;
+  receiverSettled: string;
+  receiverPending: string;
+  receiverRemainingToSettle: string;
+}
+
+export interface TransferAllocationSummary {
+  senderTotalDue: string;
+  receivedFromSender: string;
+  remainingFromSender: string;
+  receiverTotalDue: string;
+  paidToReceiver: string;
+  remainingToReceiver: string;
+}
+
+export interface TransferStatusHistoryEntry {
+  id: string;
+  fromStatus: TransferStatus | null;
+  toStatus: TransferStatus;
+  reason?: string | null;
+  changedAt: string;
+  changedBy?: { id: string; fullName: string } | null;
+}
+
+export interface TransferPaymentAllocation {
+  id: string;
+  paymentId: string;
+  transferId: string;
+  allocatedAmount: string;
+  payment: {
+    id: string;
+    referenceNo: string;
+    direction: PaymentDirection;
+    method: PaymentMethod;
+    paidAt: string;
+  };
+}
+
+export interface Transfer {
+  id: string;
+  referenceNo: string;
+  senderPartyId: string;
+  receiverPartyId: string;
+  currencyId: string;
+  amount: string;
+  feeAmount: string;
+  exchangeRateId?: string | null;
+  appliedRateToBase: string;
+  baseEquivalentAmount: string;
+  status: TransferStatus;
+  recordedAt: string;
+  notes?: string | null;
+  createdById: string;
+  senderParty: PartyRef;
+  receiverParty: PartyRef;
+  currency: CurrencyRef;
+  createdBy?: { id: string; fullName: string; email?: string };
+  isSettled?: boolean;
+  settlementSummary?: TransferSettlementSummary;
+  allocationSummary?: TransferAllocationSummary;
+  statusHistory?: TransferStatusHistoryEntry[];
+  paymentAllocations?: TransferPaymentAllocation[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PaymentAllocationDetail {
+  id: string;
+  paymentId?: string;
+  transferId: string;
+  allocatedAmount: string;
+  transfer: {
+    id: string;
+    referenceNo: string;
+    amount?: string;
+    feeAmount?: string;
+    status: TransferStatus;
+  };
+}
+
+export interface Payment {
+  id: string;
+  referenceNo: string;
+  partyId: string;
+  currencyId: string;
+  direction: PaymentDirection;
+  method: PaymentMethod;
+  amount: string;
+  appliedRateToBase: string;
+  paidAt: string;
+  notes?: string | null;
+  createdById: string;
+  party: PartyRef;
+  currency: CurrencyRef;
+  createdBy?: { id: string; fullName: string; email?: string };
+  allocations?: PaymentAllocationDetail[];
+  _count?: { allocations: number };
+  createdAt?: string;
+}
+
+export interface SettlementItem {
+  id: string;
+  settlementId?: string;
+  transferId?: string | null;
+  paymentId?: string | null;
+  settledAmount: string;
+  transfer?: {
+    id: string;
+    referenceNo: string;
+    amount: string;
+    feeAmount?: string;
+    status: TransferStatus;
+  } | null;
+  payment?: {
+    id: string;
+    referenceNo: string;
+    amount: string;
+    direction: PaymentDirection;
+    method?: PaymentMethod;
+  } | null;
+}
+
+export interface Settlement {
+  id: string;
+  referenceNo: string;
+  partyId: string;
+  currencyId: string;
+  totalAmount: string;
+  status: SettlementStatus;
+  submittedAt?: string | null;
+  reviewedById?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+  settledAt: string;
+  notes?: string | null;
+  createdById: string;
+  party: PartyRef;
+  currency: CurrencyRef;
+  createdBy?: { id: string; fullName: string; email?: string };
+  reviewedBy?: { id: string; fullName: string; email?: string } | null;
+  items?: SettlementItem[];
+  _count?: { items: number };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BalanceItem {
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  partyType: PartyType;
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  netBalance: string;
+  position: PositionType;
+}
+
+export interface BalanceCurrencyTotal {
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  totalReceivables: string;
+  totalPayables: string;
+  netPosition: string;
+}
+
+export interface BalancesResponse {
+  items: BalanceItem[];
+  totalsByCurrency: BalanceCurrencyTotal[];
+}
+
+export type StatementEntryType =
+  | 'TRANSFER_SENT'
+  | 'TRANSFER_RECEIVED'
+  | 'PAYMENT_RECEIPT'
+  | 'PAYMENT_PAYOUT';
+
+export interface PartyStatementEntry {
+  id: string;
+  date: string;
+  type: StatementEntryType;
+  referenceNo: string;
+  counterpartyName: string | null;
+  status: string;
+  debit: string;
+  credit: string;
+  runningBalance: string;
+  notes: string | null;
+}
+
+export interface PartyStatement {
+  party: PartyRef & { type: PartyType };
+  currency: CurrencyRef & { name: string };
+  period: { from: string | null; to: string | null };
+  openingBalance: string;
+  totalDebit: string;
+  totalCredit: string;
+  closingBalance: string;
+  position: PositionType;
+  entryCount: number;
+  entries: PartyStatementEntry[];
+}
+
+export interface FinancialSummaryCurrency {
+  currency: CurrencyRef & { name: string; isBase: boolean };
+  transfers: {
+    count: number;
+    openCount: number;
+    volume: string;
+    totalFees: string;
+  };
+  payments: {
+    receiptCount: number;
+    receiptVolume: string;
+    payoutCount: number;
+    payoutVolume: string;
+  };
+  balances: {
+    totalReceivables: string;
+    totalPayables: string;
+    netPosition: string;
+  };
+}
+
+export interface FinancialSummary {
+  period: { from: string | null; to: string | null };
+  byCurrency: FinancialSummaryCurrency[];
+}
+
+export interface SyncDevice {
+  id: string;
+  userId: string;
+  deviceKey: string;
+  deviceName?: string | null;
+  platform?: string | null;
+  lastSyncedAt?: string | null;
+  createdAt: string;
+  user?: { id: string; fullName: string; email: string };
+  _count?: { syncLogs: number };
+}
+
+export interface SyncMutationResult {
+  clientMutationId: string;
+  entityType: SyncEntityType;
+  status: SyncMutationStatus;
+  entityId: string | null;
+  referenceNo?: string | null;
+  error?: string | null;
+}
+
+export interface SyncPushResponse {
+  deviceId: string;
+  syncedAt: string;
+  summary: {
+    total: number;
+    appliedCount: number;
+    alreadyAppliedCount: number;
+    failedCount: number;
+  };
+  results: SyncMutationResult[];
+}
+
+export interface SyncPullResponse {
+  serverTime: string;
+  isFullSync: boolean;
+  changes: {
+    currencies: Currency[];
+    latestRates: ExchangeRate[];
+    parties: Party[];
+    transfers: Transfer[];
+    payments: Payment[];
+    settlements: Settlement[];
+    balances: Array<{
+      partyId: string;
+      currencyId: string;
+      currencyCode: string;
+      netBalance: string;
+    }>;
+  };
+}
+
+export interface HealthStatus {
+  status?: string;
+  database: string;
+  [key: string]: unknown;
+}

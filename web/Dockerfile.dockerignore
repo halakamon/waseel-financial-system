@@ -1,0 +1,7 @@
+.git
+api
+mobile
+docs
+**/node_modules
+web/.next
+web/.env*
