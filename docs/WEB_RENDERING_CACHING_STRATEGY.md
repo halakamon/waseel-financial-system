@@ -74,3 +74,17 @@ This document is the living architectural registry for `web/` (Next.js 16.5 App 
 | `src/components/ui/Select.tsx` | **Server/Shared Component (No `'use client'`)** | **Stateless** | Pure styled `<select>` wrapper; no internal state or hooks. |
 | `src/components/ui/Modal.tsx` | **Client Component (`'use client'`)** | **Stateless** | Uses `useEffect` + `window.addEventListener('keydown')` for `Escape` key dismissal. |
 | `src/components/ui/Pagination.tsx` | **Client Component (`'use client'`)** | **Stateless** | Requires an interactive `onPageChange` callback prop that cannot cross a Server→Client boundary. |
+
+---
+
+## 6. Phase W3 Additions (DFD 4.0–6.0 Core Operations)
+
+| File | Rendering Strategy | Caching Strategy | Why |
+|---|---|---|---|
+| `src/app/(dashboard)/transfers/page.tsx` | **Server Component (`○ Static` Shell)** | **Tier 1 (Build-Time Static)** | Exports Arabic route `metadata` and mounts `<TransfersClient />`. |
+| `src/app/(dashboard)/transfers/_components/TransfersClient.tsx` | **Client Component (`'use client'`)** | **Tier 3 (`no-store`)** for list/detail/cancel + **Tier 2 (`useReferenceStore`)** for party/currency/rate dropdowns | Interactive filters (`status`, derived `isSettled`, debounced search), live `useTransferPreview` decimal math, and uncached `settlementSummary` / `allocationSummary`. |
+| `src/app/(dashboard)/payments/page.tsx` | **Server Component (`○ Static` Shell)** | **Tier 1 (Build-Time Static)** | Exports route `metadata` and mounts `<PaymentsClient />`. |
+| `src/app/(dashboard)/payments/_components/PaymentsClient.tsx` | **Client Component (`'use client'`)** | **Tier 3 (`no-store`)** for payments list, detail, and eligible transfer allocation picker + **Tier 2 (`useReferenceStore`)** for party/currency pickers | `0..N` transfer allocation picker must query live transfer states to prevent over-allocation. |
+| `src/app/(dashboard)/settlements/page.tsx` | **Server Component (`○ Static` Shell)** | **Tier 1 (Build-Time Static)** | Exports route `metadata` and mounts `<SettlementsClient />`. |
+| `src/app/(dashboard)/settlements/_components/SettlementsClient.tsx` | **Client Component (`'use client'`)** | **Tier 3 (`no-store`)** for approval queue, details, candidate transfers/payments, and maker-checker mutations + **Tier 2 (`useReferenceStore`)** for party/currency pickers | Approval queue (`DRAFT` / `PENDING_APPROVAL` / `POSTED` / `REJECTED` / `VOIDED`) and remaining settleable capacities must never serve cached state. |
+| `src/components/ui/ReasonModal.tsx` | **Client Component (`'use client'`)** | **Stateless (No Cache)** | Holds local reason form state, validates via `@shared` `reasonSchema`, and delegates cancel/reject/void mutations to parent islands. |
