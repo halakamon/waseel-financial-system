@@ -20,6 +20,9 @@ interface LockedTransferRow {
   sender_party_id: string;
   receiver_party_id: string;
   currency_id: string;
+  fee_currency_id: string;
+  fee_direction: string;
+  fee_party_side: string;
   amount: string;
   fee_amount: string;
   status: TransferStatus;
@@ -106,7 +109,7 @@ export class SettlementsService {
         const sortedTransferIds = Array.from(transferIds).sort();
         const rows = await tx.$queryRaw<LockedTransferRow[]>`
           SELECT id, reference_no, sender_party_id, receiver_party_id,
-                 currency_id, amount::text, fee_amount::text, status
+                 currency_id, fee_currency_id, fee_direction::text, fee_party_side::text, amount::text, fee_amount::text, status
           FROM transfers
           WHERE id = ANY(${sortedTransferIds}::uuid[])
           ORDER BY id ASC
@@ -173,9 +176,20 @@ export class SettlementsService {
           });
 
           const alreadyReserved = existingSum._sum.settledAmount ?? new Prisma.Decimal(0);
+          const principalDec = new Prisma.Decimal(transfer.amount);
+          const feeDec = new Prisma.Decimal(transfer.fee_amount);
+          const sameFeeCurrency = transfer.fee_currency_id === transfer.currency_id && feeDec.gt(0);
           const cap = isSender
-            ? new Prisma.Decimal(transfer.amount).plus(new Prisma.Decimal(transfer.fee_amount))
-            : new Prisma.Decimal(transfer.amount);
+            ? sameFeeCurrency && transfer.fee_party_side === 'SENDER'
+              ? transfer.fee_direction === 'FOR_SYSTEM'
+                ? principalDec.plus(feeDec)
+                : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(feeDec))
+              : principalDec
+            : sameFeeCurrency && transfer.fee_party_side === 'RECEIVER'
+              ? transfer.fee_direction === 'BY_SYSTEM'
+                ? principalDec.plus(feeDec)
+                : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(feeDec))
+              : principalDec;
 
           if (alreadyReserved.plus(settledAmount).gt(cap)) {
             throw new BadRequestException(

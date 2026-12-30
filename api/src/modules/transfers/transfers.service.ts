@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PaymentDirection, Prisma, SettlementStatus, TransferStatus } from '@prisma/client';
+import { PaymentDirection, Prisma, SettlementStatus, TransferStatus, FeeDirection, FeePartySide } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -70,7 +70,28 @@ export class TransfersService {
 
     const amount = new Prisma.Decimal(dto.amount.toString());
     const feeAmount = new Prisma.Decimal((dto.feeAmount ?? 0).toString());
+    const feeCurrencyId = dto.feeCurrencyId ?? dto.currencyId;
+    const feeDirection = dto.feeDirection ?? FeeDirection.FOR_SYSTEM;
+    const feePartySide = dto.feePartySide ?? FeePartySide.SENDER;
+
+    const feeRateInfo =
+      feeCurrencyId === dto.currencyId
+        ? rateInfo
+        : await this.exchangeRatesService.resolveRateToBase(feeCurrencyId);
+
+    const isSameCurrencyDeduction =
+      feeCurrencyId === dto.currencyId &&
+      ((feeDirection === FeeDirection.FOR_SYSTEM && feePartySide === FeePartySide.RECEIVER) ||
+        (feeDirection === FeeDirection.BY_SYSTEM && feePartySide === FeePartySide.SENDER));
+
+    if (isSameCurrencyDeduction && feeAmount.gt(amount)) {
+      throw new BadRequestException('Same-currency deducted fee cannot exceed the transfer amount');
+    }
+
     const baseEquivalentAmount = amount.div(rateInfo.rateToBase).toDecimalPlaces(4);
+    const feeBaseEquivalentAmount = feeAmount.gt(0)
+      ? feeAmount.div(feeRateInfo.rateToBase).toDecimalPlaces(4)
+      : new Prisma.Decimal(0);
     const referenceNo = this.generateReferenceNo('TRF');
 
     return this.prisma.$transaction(async (tx) => {
@@ -84,6 +105,11 @@ export class TransfersService {
           currencyId: dto.currencyId,
           amount,
           feeAmount,
+          feeCurrencyId,
+          feeDirection,
+          feePartySide,
+          feeAppliedRateToBase: feeRateInfo.rateToBase,
+          feeBaseEquivalentAmount,
           exchangeRateId: rateInfo.exchangeRateId,
           appliedRateToBase: rateInfo.rateToBase,
           baseEquivalentAmount,
@@ -98,6 +124,7 @@ export class TransfersService {
           senderParty: { select: { id: true, code: true, name: true } },
           receiverParty: { select: { id: true, code: true, name: true } },
           currency: { select: { id: true, code: true, symbol: true } },
+          feeCurrency: { select: { id: true, code: true, symbol: true } },
         },
       });
 
@@ -126,6 +153,9 @@ export class TransfersService {
             currencyId: transfer.currencyId,
             amount: transfer.amount.toString(),
             feeAmount: transfer.feeAmount.toString(),
+            feeCurrencyId: transfer.feeCurrencyId,
+            feeDirection: transfer.feeDirection,
+            feePartySide: transfer.feePartySide,
             appliedRateToBase: transfer.appliedRateToBase.toString(),
             baseEquivalentAmount: transfer.baseEquivalentAmount.toString(),
           },
@@ -198,6 +228,7 @@ export class TransfersService {
           senderParty: { select: { id: true, code: true, name: true } },
           receiverParty: { select: { id: true, code: true, name: true } },
           currency: { select: { id: true, code: true, symbol: true } },
+          feeCurrency: { select: { id: true, code: true, symbol: true } },
           createdBy: { select: { id: true, fullName: true } },
         },
       }),
@@ -227,6 +258,7 @@ export class TransfersService {
         senderParty: { select: { id: true, code: true, name: true, type: true } },
         receiverParty: { select: { id: true, code: true, name: true, type: true } },
         currency: { select: { id: true, code: true, name: true, symbol: true } },
+        feeCurrency: { select: { id: true, code: true, name: true, symbol: true } },
         exchangeRate: true,
         createdBy: { select: { id: true, fullName: true, email: true } },
         statusHistory: {
@@ -258,7 +290,7 @@ export class TransfersService {
       }
     }
 
-    const senderTotalDue = transfer.amount.plus(transfer.feeAmount);
+    const { senderDue: senderTotalDue, receiverDue: receiverTotalDue } = this.computeTransferDues(transfer);
     const summaryMap = await this.buildSettlementSummaries([transfer]);
     const settlementSummary = summaryMap.get(transfer.id)!;
 
@@ -269,9 +301,9 @@ export class TransfersService {
         senderTotalDue: senderTotalDue.toFixed(4),
         receivedFromSender: totalReceivedFromSender.toFixed(4),
         remainingFromSender: senderTotalDue.minus(totalReceivedFromSender).toFixed(4),
-        receiverTotalDue: transfer.amount.toFixed(4),
+        receiverTotalDue: receiverTotalDue.toFixed(4),
         paidToReceiver: totalPaidToReceiver.toFixed(4),
-        remainingToReceiver: transfer.amount.minus(totalPaidToReceiver).toFixed(4),
+        remainingToReceiver: receiverTotalDue.minus(totalPaidToReceiver).toFixed(4),
       },
       settlementSummary,
     };
@@ -368,10 +400,53 @@ export class TransfersService {
       LEFT JOIN posted_sums ps_r
         ON ps_r.transfer_id = t.id AND ps_r.party_id = t.receiver_party_id
       WHERE t.status <> 'CANCELLED'
-        AND COALESCE(ps_s.total_settled, 0) >= (t.amount + t.fee_amount)
-        AND COALESCE(ps_r.total_settled, 0) >= t.amount
+        AND COALESCE(ps_s.total_settled, 0) >= (
+          CASE
+            WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'SENDER' AND t.fee_direction = 'FOR_SYSTEM'
+              THEN t.amount + t.fee_amount
+            WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'SENDER' AND t.fee_direction = 'BY_SYSTEM'
+              THEN GREATEST(0, t.amount - t.fee_amount)
+            ELSE t.amount
+          END
+        )
+        AND COALESCE(ps_r.total_settled, 0) >= (
+          CASE
+            WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'BY_SYSTEM'
+              THEN t.amount + t.fee_amount
+            WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'FOR_SYSTEM'
+              THEN GREATEST(0, t.amount - t.fee_amount)
+            ELSE t.amount
+          END
+        )
     `;
     return rows.map((r) => r.id);
+  }
+
+  private computeTransferDues(t: {
+    currencyId: string;
+    feeCurrencyId: string;
+    feeDirection: FeeDirection;
+    feePartySide: FeePartySide;
+    amount: Prisma.Decimal;
+    feeAmount: Prisma.Decimal;
+  }): { senderDue: Prisma.Decimal; receiverDue: Prisma.Decimal } {
+    const zero = new Prisma.Decimal(0);
+    if (t.feeCurrencyId !== t.currencyId || t.feeAmount.lte(0)) {
+      return { senderDue: t.amount, receiverDue: t.amount };
+    }
+    const senderDue =
+      t.feePartySide === FeePartySide.SENDER
+        ? t.feeDirection === FeeDirection.FOR_SYSTEM
+          ? t.amount.plus(t.feeAmount)
+          : Prisma.Decimal.max(zero, t.amount.minus(t.feeAmount))
+        : t.amount;
+    const receiverDue =
+      t.feePartySide === FeePartySide.RECEIVER
+        ? t.feeDirection === FeeDirection.BY_SYSTEM
+          ? t.amount.plus(t.feeAmount)
+          : Prisma.Decimal.max(zero, t.amount.minus(t.feeAmount))
+        : t.amount;
+    return { senderDue, receiverDue };
   }
 
   private async buildSettlementSummaries(
@@ -379,6 +454,10 @@ export class TransfersService {
       id: string;
       senderPartyId: string;
       receiverPartyId: string;
+      currencyId: string;
+      feeCurrencyId: string;
+      feeDirection: FeeDirection;
+      feePartySide: FeePartySide;
       amount: Prisma.Decimal;
       feeAmount: Prisma.Decimal;
       status: TransferStatus;
@@ -426,8 +505,7 @@ export class TransfersService {
         }
       }
 
-      const senderDue = t.amount.plus(t.feeAmount);
-      const receiverDue = t.amount;
+      const { senderDue, receiverDue } = this.computeTransferDues(t);
       const isSettled =
         t.status !== TransferStatus.CANCELLED &&
         senderPosted.gte(senderDue) &&

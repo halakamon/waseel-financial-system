@@ -2,6 +2,10 @@ export type Locale = 'ar' | 'en';
 
 export type TransferStatus = 'PENDING' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED';
 
+export type FeeDirection = 'FOR_SYSTEM' | 'BY_SYSTEM';
+
+export type FeePartySide = 'SENDER' | 'RECEIVER';
+
 export type SettlementState = 'UNSETTLED' | 'PARTIALLY_SETTLED' | 'SETTLED';
 
 export type SettlementStatus =

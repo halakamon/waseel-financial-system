@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { FeeDirection, FeePartySide } from '@prisma/client';
 import {
   IsDateString,
+  IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -49,6 +51,21 @@ export class CreateTransferDto {
   @IsNumber({ maxDecimalPlaces: 4 })
   @Min(0)
   feeAmount?: number = 0;
+
+  @ApiPropertyOptional({ description: 'Fee currency UUID; defaults to transfer currencyId' })
+  @IsOptional()
+  @IsUUID()
+  feeCurrencyId?: string;
+
+  @ApiPropertyOptional({ enum: FeeDirection, default: FeeDirection.FOR_SYSTEM })
+  @IsOptional()
+  @IsEnum(FeeDirection)
+  feeDirection?: FeeDirection = FeeDirection.FOR_SYSTEM;
+
+  @ApiPropertyOptional({ enum: FeePartySide, default: FeePartySide.SENDER })
+  @IsOptional()
+  @IsEnum(FeePartySide)
+  feePartySide?: FeePartySide = FeePartySide.SENDER;
 
   @ApiPropertyOptional({ description: 'Optional override timestamp; defaults to now' })
   @IsOptional()

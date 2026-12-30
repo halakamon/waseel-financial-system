@@ -7,6 +7,8 @@ import type {
   SettlementStatus,
   StatementEntryType,
   SyncMutationStatus,
+  FeeDirection,
+  FeePartySide,
   TransferStatus,
 } from "../types";
 
@@ -63,8 +65,28 @@ export const STATEMENT_ENTRY_META: Record<StatementEntryType, LocalizedMeta> = {
     en: "Transfer Received",
     tone: "warning",
   },
+  TRANSFER_FEE_FOR_SYSTEM: {
+    ar: "عمولة حوالة (للنظام)",
+    en: "Transfer Fee (For System)",
+    tone: "warning",
+  },
+  TRANSFER_FEE_BY_SYSTEM: {
+    ar: "عمولة حوالة (من النظام)",
+    en: "Transfer Fee (By System)",
+    tone: "success",
+  },
   PAYMENT_RECEIPT: { ar: "سند قبض", en: "Receipt", tone: "success" },
   PAYMENT_PAYOUT: { ar: "سند دفع", en: "Payout", tone: "danger" },
+};
+
+export const FEE_DIRECTION_META: Record<FeeDirection, LocalizedMeta> = {
+  FOR_SYSTEM: { ar: "لصالح النظام (إيراد)", en: "For System", tone: "success" },
+  BY_SYSTEM: { ar: "يدفعها النظام (مصروف)", en: "By System", tone: "warning" },
+};
+
+export const FEE_PARTY_SIDE_META: Record<FeePartySide, LocalizedMeta> = {
+  SENDER: { ar: "مكتب الإرسال", en: "Sender Office", tone: "info" },
+  RECEIVER: { ar: "مكتب الاستلام", en: "Receiver Office", tone: "neutral" },
 };
 
 export const SYNC_STATUS_META: Record<SyncMutationStatus, LocalizedMeta> = {

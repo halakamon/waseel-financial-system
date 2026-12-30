@@ -31,6 +31,7 @@ import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { Select } from '@/components/ui/Select';
+import { CrossRatesSection } from './CrossRatesSection';
 
 type TabKey = 'currencies' | 'history';
 
@@ -387,6 +388,7 @@ export default function CurrenciesPage() {
       </div>
 
       {activeTab === 'currencies' ? (
+        <div className="space-y-6">
         <Card noPadding>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-right text-[14px]">
@@ -489,6 +491,8 @@ export default function CurrenciesPage() {
             </table>
           </div>
         </Card>
+        <CrossRatesSection currencies={currencies} latestRates={latestRates} />
+        </div>
       ) : (
         <div className="space-y-4">
           <Card>

@@ -179,12 +179,35 @@ export default function DashboardHomePage() {
                     decimals: activeCurrency.currency.decimalPlaces ?? 2,
                   })}
                 </div>
-                <div className="mt-2 border-t border-divider pt-2 text-[12px] text-text-secondary tabular-nums">
-                  العمولات:{' '}
-                  {formatMoney(activeCurrency.transfers.totalFees, {
-                    symbol: activeCurrency.currency.symbol,
-                    decimals: activeCurrency.currency.decimalPlaces ?? 2,
-                  })}
+                <div className="mt-2 space-y-0.5 border-t border-divider pt-2 text-[12px] text-text-secondary tabular-nums">
+                  <div>
+                    صافي العمولات:{' '}
+                    <strong className="text-text">
+                      {formatMoney(activeCurrency.transfers.netFees ?? activeCurrency.transfers.totalFees, {
+                        symbol: activeCurrency.currency.symbol,
+                        decimals: activeCurrency.currency.decimalPlaces ?? 2,
+                        showSign: true,
+                      })}
+                    </strong>
+                  </div>
+                  {(activeCurrency.transfers.feesForSystem || activeCurrency.transfers.feesBySystem) && (
+                    <div className="flex flex-wrap gap-2 text-[11px]">
+                      <span className="text-success">
+                        للنظام:{' '}
+                        {formatMoney(activeCurrency.transfers.feesForSystem ?? '0', {
+                          symbol: activeCurrency.currency.symbol,
+                          decimals: activeCurrency.currency.decimalPlaces ?? 2,
+                        })}
+                      </span>
+                      <span className="text-warning">
+                        من النظام:{' '}
+                        {formatMoney(activeCurrency.transfers.feesBySystem ?? '0', {
+                          symbol: activeCurrency.currency.symbol,
+                          decimals: activeCurrency.currency.decimalPlaces ?? 2,
+                        })}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </Card>
 

@@ -4,8 +4,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   canCancelTransfer,
   createTransferSchema,
+  FEE_DIRECTION_META,
+  FEE_PARTY_SIDE_META,
   formatDateTime,
   formatMoney,
+  toDecimal,
   hasPermission,
   PAYMENT_DIRECTION_META,
   SETTLEMENT_STATE_META,
@@ -16,6 +19,8 @@ import {
   WaseelApiError,
   type PaginationMeta,
   type Transfer,
+  type FeeDirection,
+  type FeePartySide,
   type TransferStatus,
 } from '@shared';
 import {
@@ -49,6 +54,9 @@ const EMPTY_FORM = {
   currencyId: '',
   amount: '',
   feeAmount: '0',
+  feeCurrencyId: '',
+  feeDirection: 'FOR_SYSTEM' as FeeDirection,
+  feePartySide: 'SENDER' as FeePartySide,
   notes: '',
 };
 
@@ -93,6 +101,9 @@ export default function TransfersClient() {
     amount: form.amount,
     feeAmount: form.feeAmount,
     currencyId: form.currencyId,
+    feeCurrencyId: form.feeCurrencyId || form.currencyId,
+    feeDirection: form.feeDirection,
+    feePartySide: form.feePartySide,
     currencies,
     latestRates,
   });
@@ -143,7 +154,7 @@ export default function TransfersClient() {
 
   function openCreateModal() {
     const defaultCurrency = baseCurrency?.id ?? currencies[0]?.id ?? '';
-    setForm({ ...EMPTY_FORM, currencyId: defaultCurrency });
+    setForm({ ...EMPTY_FORM, currencyId: defaultCurrency, feeCurrencyId: defaultCurrency });
     setFieldErrors({});
     setFormError(null);
     setCreateOpen(true);
@@ -193,6 +204,9 @@ export default function TransfersClient() {
         currencyId: parsed.data.currencyId,
         amount: parsed.data.amount,
         feeAmount: parsed.data.feeAmount,
+        feeCurrencyId: parsed.data.feeCurrencyId || parsed.data.currencyId,
+        feeDirection: parsed.data.feeDirection,
+        feePartySide: parsed.data.feePartySide,
         notes: parsed.data.notes || undefined,
       });
       setCreateOpen(false);
@@ -426,9 +440,21 @@ export default function TransfersClient() {
                         <div className="font-semibold text-text">
                           {formatMoney(t.amount, { symbol: t.currency.symbol, decimals })}
                         </div>
-                        <div className="text-[12px] text-text-secondary">
-                          عمولة:{' '}
-                          {formatMoney(t.feeAmount, { symbol: t.currency.symbol, decimals })}
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-text-secondary">
+                          <span>
+                            عمولة:{' '}
+                            {formatMoney(t.feeAmount, {
+                              symbol: t.feeCurrency?.symbol ?? t.currency.symbol,
+                              decimals: t.feeCurrency?.decimalPlaces ?? decimals,
+                            })}
+                          </span>
+                          {toDecimal(t.feeAmount).gt(0) && (
+                            <Badge tone={(t.feeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? 'success' : 'warning'}>
+                              {(t.feeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? 'للنظام' : 'من النظام'}
+                              {' • '}
+                              {(t.feePartySide ?? 'SENDER') === 'SENDER' ? 'المرسل' : 'المستلم'}
+                            </Badge>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -539,15 +565,22 @@ export default function TransfersClient() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select
-              label="العملة"
+              label="عملة المبلغ"
               name="currencyId"
               value={form.currencyId}
-              onChange={(e) => setForm((f) => ({ ...f, currencyId: e.target.value }))}
+              onChange={(e) => {
+                const nextCurr = e.target.value;
+                setForm((f) => ({
+                  ...f,
+                  currencyId: nextCurr,
+                  feeCurrencyId: !f.feeCurrencyId || f.feeCurrencyId === f.currencyId ? nextCurr : f.feeCurrencyId,
+                }));
+              }}
               error={fieldErrors.currencyId}
             >
-              <option value="">اختر العملة</option>
+              <option value="">اختر عملة المبلغ</option>
               {currencies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.code} ({c.symbol})
@@ -567,19 +600,92 @@ export default function TransfersClient() {
               error={fieldErrors.amount}
               className="text-left tabular-nums"
             />
+          </div>
 
-            <Input
-              label="العمولة"
-              name="feeAmount"
-              type="number"
-              step="any"
-              dir="ltr"
-              placeholder="0"
-              value={form.feeAmount}
-              onChange={(e) => setForm((f) => ({ ...f, feeAmount: e.target.value }))}
-              error={fieldErrors.feeAmount}
-              className="text-left tabular-nums"
-            />
+          <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
+            <div className="text-[12px] font-semibold text-text">تفاصيل العمولة (تدعم أي عملة)</div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="قيمة العمولة"
+                name="feeAmount"
+                type="number"
+                step="any"
+                dir="ltr"
+                placeholder="0"
+                value={form.feeAmount}
+                onChange={(e) => setForm((f) => ({ ...f, feeAmount: e.target.value }))}
+                error={fieldErrors.feeAmount}
+                className="text-left tabular-nums"
+              />
+
+              <Select
+                label="عملة العمولة"
+                name="feeCurrencyId"
+                value={form.feeCurrencyId || form.currencyId}
+                onChange={(e) => setForm((f) => ({ ...f, feeCurrencyId: e.target.value }))}
+                error={fieldErrors.feeCurrencyId}
+              >
+                <option value="">نفس عملة الحوالة</option>
+                {currencies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} ({c.symbol})
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <span className="mb-1.5 block text-[12px] font-medium text-text-secondary">
+                  اتجاه العمولة
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(['FOR_SYSTEM', 'BY_SYSTEM'] as const).map((dir) => {
+                    const selected = form.feeDirection === dir;
+                    return (
+                      <button
+                        key={dir}
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, feeDirection: dir }))}
+                        className={`rounded-xl border px-2.5 py-2 text-[12px] font-medium transition-colors cursor-pointer ${
+                          selected
+                            ? 'border-primary/40 bg-primary-tint text-primary'
+                            : 'border-border bg-card text-text-secondary hover:text-text'
+                        }`}
+                      >
+                        {dir === 'FOR_SYSTEM' ? 'لصالح النظام' : 'يدفعها النظام'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[12px] font-medium text-text-secondary">
+                  الطرف المرتبط بالعمولة
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(['SENDER', 'RECEIVER'] as const).map((side) => {
+                    const selected = form.feePartySide === side;
+                    return (
+                      <button
+                        key={side}
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, feePartySide: side }))}
+                        className={`rounded-xl border px-2.5 py-2 text-[12px] font-medium transition-colors cursor-pointer ${
+                          selected
+                            ? 'border-primary/40 bg-primary-tint text-primary'
+                            : 'border-border bg-card text-text-secondary hover:text-text'
+                        }`}
+                      >
+                        {side === 'SENDER' ? 'مكتب الإرسال' : 'مكتب الاستلام'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Live Decimal-Safe Calculation Preview */}
@@ -587,7 +693,9 @@ export default function TransfersClient() {
             <div className="text-[12px] font-medium text-text-secondary">معاينة الاحتساب الفوري</div>
             <div className="grid grid-cols-2 gap-2.5 tabular-nums">
               <div>
-                <div className="text-[11px] text-text-secondary">المطلوب من المرسل (المبلغ + العمولة)</div>
+                <div className="text-[11px] text-text-secondary">
+                  المطلوب من مكتب الإرسال ({preview.currency?.code ?? ''})
+                </div>
                 <div className="font-semibold text-text">
                   {formatMoney(preview.senderTotalDue, {
                     symbol: preview.currency?.symbol,
@@ -596,7 +704,9 @@ export default function TransfersClient() {
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-text-secondary">المستحق للمستلم</div>
+                <div className="text-[11px] text-text-secondary">
+                  المستحق لمكتب الاستلام ({preview.currency?.code ?? ''})
+                </div>
                 <div className="font-semibold text-success">
                   {formatMoney(preview.receiverTotalDue, {
                     symbol: preview.currency?.symbol,
@@ -604,6 +714,22 @@ export default function TransfersClient() {
                   })}
                 </div>
               </div>
+
+              {!preview.isSameCurrencyFee && toDecimal(preview.feeAmount).gt(0) && (
+                <div className="col-span-2 rounded-lg border border-warning/30 bg-warning-tint px-3 py-2 text-[12px]">
+                  <span className="font-medium text-text">
+                    قيد عمولة منفصل بعملة {preview.feeCurrency?.code}:{' '}
+                  </span>
+                  <span className="font-semibold text-text">
+                    {formatMoney(preview.feeAmount, {
+                      symbol: preview.feeCurrency?.symbol,
+                      decimals: preview.feeCurrency?.decimalPlaces ?? 2,
+                    })}
+                  </span>{' '}
+                  ({FEE_DIRECTION_META[preview.feeDirection].ar} — {FEE_PARTY_SIDE_META[preview.feePartySide].ar})
+                </div>
+              )}
+
               <div>
                 <div className="text-[11px] text-text-secondary">سعر الصرف المطبّق</div>
                 <div className="text-text-secondary">{formatMoney(preview.appliedRateToBase, { decimals: 4 })}</div>
@@ -705,8 +831,23 @@ export default function TransfersClient() {
                 <div>
                   <div className="text-text-secondary">المبلغ والعمولة</div>
                   <div className="mt-0.5 font-semibold text-text tabular-nums">
-                    {formatMoney(detail.amount, { symbol: detail.currency.symbol })} +{' '}
-                    {formatMoney(detail.feeAmount, { symbol: detail.currency.symbol })}
+                    {formatMoney(detail.amount, { symbol: detail.currency.symbol })}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-text-secondary tabular-nums">
+                    <span>
+                      عمولة:{' '}
+                      <strong className="text-text">
+                        {formatMoney(detail.feeAmount, {
+                          symbol: detail.feeCurrency?.symbol ?? detail.currency.symbol,
+                        })}
+                      </strong>
+                    </span>
+                    {toDecimal(detail.feeAmount).gt(0) && (
+                      <Badge tone={(detail.feeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? 'success' : 'warning'}>
+                        {FEE_DIRECTION_META[detail.feeDirection ?? 'FOR_SYSTEM'].ar} •{' '}
+                        {FEE_PARTY_SIDE_META[detail.feePartySide ?? 'SENDER'].ar}
+                      </Badge>
+                    )}
                   </div>
                 </div>
                 <div>

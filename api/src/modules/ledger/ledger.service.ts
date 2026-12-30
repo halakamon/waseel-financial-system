@@ -52,6 +52,13 @@ interface TransferSummaryRow {
   total_fees: string;
 }
 
+interface FeeSummaryRow {
+  currency_id: string;
+  fees_for_system: string;
+  fees_by_system: string;
+  net_fees: string;
+}
+
 interface PaymentSummaryRow {
   currency_id: string;
   receipt_count: number;
@@ -186,7 +193,7 @@ export class LedgerService {
     if (fromDate) {
       const openingRows = await this.prisma.$queryRaw<OpeningBalanceRow[]>`
         WITH prior_entries AS (
-          SELECT (amount + fee_amount) AS delta
+          SELECT amount AS delta
           FROM transfers
           WHERE sender_party_id = ${partyId}::uuid
             AND currency_id = ${query.currencyId}::uuid
@@ -199,6 +206,19 @@ export class LedgerService {
           FROM transfers
           WHERE receiver_party_id = ${partyId}::uuid
             AND currency_id = ${query.currencyId}::uuid
+            AND status <> 'CANCELLED'
+            AND recorded_at < ${fromDate}::timestamptz
+
+          UNION ALL
+
+          SELECT CASE WHEN fee_direction = 'FOR_SYSTEM' THEN fee_amount ELSE -fee_amount END AS delta
+          FROM transfers
+          WHERE fee_amount > 0
+            AND fee_currency_id = ${query.currencyId}::uuid
+            AND (
+              (fee_party_side = 'SENDER' AND sender_party_id = ${partyId}::uuid)
+              OR (fee_party_side = 'RECEIVER' AND receiver_party_id = ${partyId}::uuid)
+            )
             AND status <> 'CANCELLED'
             AND recorded_at < ${fromDate}::timestamptz
 
@@ -228,13 +248,13 @@ export class LedgerService {
     const rawEntries = await this.prisma.$queryRaw<StatementRawRow[]>`
       WITH raw_entries AS (
         SELECT
-          t.id,
+          t.id::text AS id,
           t.recorded_at AS entry_date,
           'TRANSFER_SENT'::text AS entry_type,
           t.reference_no,
-          (t.amount + t.fee_amount) AS debit,
+          t.amount AS debit,
           0::numeric(18,4) AS credit,
-          (t.amount + t.fee_amount) AS delta,
+          t.amount AS delta,
           t.status::text AS status,
           rp.name AS counterparty_name,
           t.sender_full_name,
@@ -249,7 +269,7 @@ export class LedgerService {
         UNION ALL
 
         SELECT
-          t.id,
+          t.id::text AS id,
           t.recorded_at AS entry_date,
           'TRANSFER_RECEIVED'::text AS entry_type,
           t.reference_no,
@@ -270,7 +290,36 @@ export class LedgerService {
         UNION ALL
 
         SELECT
-          p.id,
+          (t.id::text || ':fee') AS id,
+          t.recorded_at AS entry_date,
+          CASE
+            WHEN t.fee_direction = 'FOR_SYSTEM' THEN 'TRANSFER_FEE_FOR_SYSTEM'::text
+            ELSE 'TRANSFER_FEE_BY_SYSTEM'::text
+          END AS entry_type,
+          t.reference_no,
+          CASE WHEN t.fee_direction = 'FOR_SYSTEM' THEN t.fee_amount ELSE 0::numeric(18,4) END AS debit,
+          CASE WHEN t.fee_direction = 'BY_SYSTEM' THEN t.fee_amount ELSE 0::numeric(18,4) END AS credit,
+          CASE WHEN t.fee_direction = 'FOR_SYSTEM' THEN t.fee_amount ELSE -t.fee_amount END AS delta,
+          t.status::text AS status,
+          CASE WHEN t.fee_party_side = 'SENDER' THEN rp.name ELSE sp.name END AS counterparty_name,
+          t.sender_full_name,
+          t.receiver_full_name,
+          t.notes
+        FROM transfers t
+        JOIN parties sp ON sp.id = t.sender_party_id
+        JOIN parties rp ON rp.id = t.receiver_party_id
+        WHERE t.fee_amount > 0
+          AND t.fee_currency_id = ${query.currencyId}::uuid
+          AND (
+            (t.fee_party_side = 'SENDER' AND t.sender_party_id = ${partyId}::uuid)
+            OR (t.fee_party_side = 'RECEIVER' AND t.receiver_party_id = ${partyId}::uuid)
+          )
+          AND t.status <> 'CANCELLED'
+
+        UNION ALL
+
+        SELECT
+          p.id::text AS id,
           p.paid_at AS entry_date,
           CASE WHEN p.direction = 'RECEIPT' THEN 'PAYMENT_RECEIPT' ELSE 'PAYMENT_PAYOUT' END AS entry_type,
           p.reference_no,
@@ -376,7 +425,7 @@ export class LedgerService {
       payConditions.push(Prisma.sql`paid_at <= ${toDate}::timestamptz`);
     }
 
-    const [transferRows, paymentRows, balanceRows] = await Promise.all([
+    const [transferRows, feeRows, paymentRows, balanceRows] = await Promise.all([
       this.prisma.$queryRaw<TransferSummaryRow[]>`
         SELECT
           currency_id,
@@ -387,6 +436,21 @@ export class LedgerService {
         FROM transfers
         WHERE ${Prisma.join(trfConditions, ' AND ')}
         GROUP BY currency_id
+      `,
+      this.prisma.$queryRaw<FeeSummaryRow[]>`
+        SELECT
+          fee_currency_id AS currency_id,
+          COALESCE(SUM(fee_amount) FILTER (WHERE fee_direction = 'FOR_SYSTEM'), 0)::numeric(18,4)::text AS fees_for_system,
+          COALESCE(SUM(fee_amount) FILTER (WHERE fee_direction = 'BY_SYSTEM'), 0)::numeric(18,4)::text AS fees_by_system,
+          COALESCE(
+            SUM(CASE WHEN fee_direction = 'FOR_SYSTEM' THEN fee_amount ELSE -fee_amount END),
+            0
+          )::numeric(18,4)::text AS net_fees
+        FROM transfers
+        WHERE status <> 'CANCELLED'
+          ${query.from ? Prisma.sql`AND recorded_at >= ${new Date(query.from)}::timestamptz` : Prisma.empty}
+          ${query.to ? Prisma.sql`AND recorded_at <= ${new Date(query.to)}::timestamptz` : Prisma.empty}
+        GROUP BY fee_currency_id
       `,
       this.prisma.$queryRaw<PaymentSummaryRow[]>`
         SELECT
@@ -415,6 +479,7 @@ export class LedgerService {
     ]);
 
     const trfMap = new Map(transferRows.map((r) => [r.currency_id, r]));
+    const feeMap = new Map(feeRows.map((r) => [r.currency_id, r]));
     const payMap = new Map(paymentRows.map((r) => [r.currency_id, r]));
     const balMap = new Map(balanceRows.map((r) => [r.currency_id, r]));
 
@@ -422,6 +487,7 @@ export class LedgerService {
       period: { from: query.from ?? null, to: query.to ?? null },
       byCurrency: currencies.map((c) => {
         const t = trfMap.get(c.id);
+        const f = feeMap.get(c.id);
         const p = payMap.get(c.id);
         const b = balMap.get(c.id);
         return {
@@ -430,7 +496,10 @@ export class LedgerService {
             count: t?.transfer_count ?? 0,
             openCount: t?.pending_count ?? 0,
             volume: t?.transfer_volume ?? '0.0000',
-            totalFees: t?.total_fees ?? '0.0000',
+            totalFees: f?.net_fees ?? '0.0000',
+            feesForSystem: f?.fees_for_system ?? '0.0000',
+            feesBySystem: f?.fees_by_system ?? '0.0000',
+            netFees: f?.net_fees ?? '0.0000',
           },
           payments: {
             receiptCount: p?.receipt_count ?? 0,

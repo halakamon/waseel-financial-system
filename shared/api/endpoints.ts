@@ -22,6 +22,8 @@ import type {
   SyncPullResponse,
   SyncPushResponse,
   TokenPair,
+  FeeDirection,
+  FeePartySide,
   Transfer,
   TransferStatus,
   User,
@@ -220,6 +222,9 @@ export function createWaseelApi(config: ApiClientConfig) {
         currencyId: string;
         amount: number;
         feeAmount?: number;
+        feeCurrencyId?: string;
+        feeDirection?: FeeDirection;
+        feePartySide?: FeePartySide;
         recordedAt?: string;
         notes?: string;
         clientMutationId?: string;

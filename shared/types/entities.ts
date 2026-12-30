@@ -10,6 +10,8 @@ import type {
   SettlementStatus,
   SyncEntityType,
   SyncMutationStatus,
+  FeeDirection,
+  FeePartySide,
   TransferStatus,
 } from './enums';
 
@@ -171,6 +173,11 @@ export interface Transfer {
   currencyId: string;
   amount: string;
   feeAmount: string;
+  feeCurrencyId?: string;
+  feeDirection?: FeeDirection;
+  feePartySide?: FeePartySide;
+  feeAppliedRateToBase?: string;
+  feeBaseEquivalentAmount?: string;
   exchangeRateId?: string | null;
   appliedRateToBase: string;
   baseEquivalentAmount: string;
@@ -181,6 +188,7 @@ export interface Transfer {
   senderParty: PartyRef;
   receiverParty: PartyRef;
   currency: CurrencyRef;
+  feeCurrency?: CurrencyRef;
   createdBy?: { id: string; fullName: string; email?: string };
   isSettled?: boolean;
   settlementSummary?: TransferSettlementSummary;
@@ -221,6 +229,7 @@ export interface Payment {
   createdById: string;
   party: PartyRef;
   currency: CurrencyRef;
+  feeCurrency?: CurrencyRef;
   createdBy?: { id: string; fullName: string; email?: string };
   allocations?: PaymentAllocationDetail[];
   _count?: { allocations: number };
@@ -267,6 +276,7 @@ export interface Settlement {
   createdById: string;
   party: PartyRef;
   currency: CurrencyRef;
+  feeCurrency?: CurrencyRef;
   createdBy?: { id: string; fullName: string; email?: string };
   reviewedBy?: { id: string; fullName: string; email?: string } | null;
   items?: SettlementItem[];
@@ -304,6 +314,8 @@ export interface BalancesResponse {
 export type StatementEntryType =
   | 'TRANSFER_SENT'
   | 'TRANSFER_RECEIVED'
+  | 'TRANSFER_FEE_FOR_SYSTEM'
+  | 'TRANSFER_FEE_BY_SYSTEM'
   | 'PAYMENT_RECEIPT'
   | 'PAYMENT_PAYOUT';
 
@@ -342,6 +354,9 @@ export interface FinancialSummaryCurrency {
     openCount: number;
     volume: string;
     totalFees: string;
+    feesForSystem?: string;
+    feesBySystem?: string;
+    netFees?: string;
   };
   payments: {
     receiptCount: number;
