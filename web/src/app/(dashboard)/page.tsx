@@ -1,10 +1,16 @@
-import type { Metadata } from 'next';
-import DashboardOverviewClient from './_components/DashboardOverviewClient';
+import type { Metadata } from "next";
+import DashboardOverviewClient from "./_components/DashboardOverviewClient";
+import DashboardCharts from "./_components/DashboardCharts";
 
 export const metadata: Metadata = {
-  title: 'لوحة التحكم',
+  title: "لوحة التحكم",
 };
 
 export default function Page() {
-  return <DashboardOverviewClient />;
+  return (
+    <div className="space-y-6">
+      <DashboardOverviewClient />
+      <DashboardCharts />
+    </div>
+  );
 }

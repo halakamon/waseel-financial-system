@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from "react";
 import {
   formatDateOnly,
   formatDateTime,
@@ -10,15 +10,16 @@ import {
   toDecimal,
   WaseelApiError,
   type PartyStatement,
-} from '@shared';
-import { getDomainLabel } from '@/lib/domain-options';
-import { useReferenceStore, waseelApi } from '@/lib/platform';
-import { Alert } from '@/components/ui/Alert';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
+} from "@shared";
+import { getDomainLabel } from "@/lib/domain-options";
+import { useReferenceStore, waseelApi } from "@/lib/platform";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { StatementCharts } from "./StatementCharts";
 
 export interface StatementRequest {
   partyId: string;
@@ -71,8 +72,12 @@ export function StatementTab({
       try {
         const data = await waseelApi.ledger.getPartyStatement(req.partyId, {
           currencyId: req.currencyId,
-          from: req.from ? new Date(`${req.from}T00:00:00.000Z`).toISOString() : undefined,
-          to: req.to ? new Date(`${req.to}T23:59:59.999Z`).toISOString() : undefined,
+          from: req.from
+            ? new Date(`${req.from}T00:00:00.000Z`).toISOString()
+            : undefined,
+          to: req.to
+            ? new Date(`${req.to}T23:59:59.999Z`).toISOString()
+            : undefined,
         });
         if (cancelled) return;
         setStatement(data);
@@ -81,7 +86,9 @@ export function StatementTab({
       } catch (err) {
         if (cancelled) return;
         setStatement(null);
-        setError(err instanceof WaseelApiError ? err.message : 'تعذر جلب كشف الحساب');
+        setError(
+          err instanceof WaseelApiError ? err.message : "تعذر جلب كشف الحساب",
+        );
         onPrintableChange(false);
       } finally {
         if (!cancelled) setLoading(false);
@@ -97,7 +104,7 @@ export function StatementTab({
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!partyId || !currencyId) {
-      setError('يرجى اختيار الطرف والعملة لعرض كشف الحساب');
+      setError("يرجى اختيار الطرف والعملة لعرض كشف الحساب");
       return;
     }
     setError(null);
@@ -110,9 +117,16 @@ export function StatementTab({
   return (
     <div className="space-y-6">
       <Card className="print:hidden">
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end"
+        >
           <div className="md:col-span-4">
-            <Select label="الطرف" value={partyId} onChange={(e) => onPartyChange(e.target.value)}>
+            <Select
+              label="الطرف"
+              value={partyId}
+              onChange={(e) => onPartyChange(e.target.value)}
+            >
               <option value="">اختر الطرف</option>
               {parties.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -160,7 +174,12 @@ export function StatementTab({
           </div>
 
           <div className="md:col-span-2">
-            <Button type="submit" variant="primary" loading={loading} className="w-full">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={loading}
+              className="w-full"
+            >
               عرض الكشف
             </Button>
           </div>
@@ -172,7 +191,8 @@ export function StatementTab({
       {!statement && !loading && !error && (
         <Card className="print:hidden">
           <p className="text-[14px] text-text-secondary">
-            اختر الطرف والعملة (ونطاق التاريخ اختيارياً) ثم اضغط <strong>عرض الكشف</strong> لتوليد كشف الحساب القابل للطباعة.
+            اختر الطرف والعملة (ونطاق التاريخ اختيارياً) ثم اضغط{" "}
+            <strong>عرض الكشف</strong> لتوليد كشف الحساب القابل للطباعة.
           </p>
         </Card>
       )}
@@ -186,22 +206,29 @@ export function StatementTab({
                   وصيل — كشف حساب
                 </div>
                 <div className="mt-1 text-[15px] font-medium text-text print:text-black">
-                  {statement.party.name}{' '}
+                  {statement.party.name}{" "}
                   <span className="text-[13px] text-text-secondary tabular-nums print:text-neutral-600">
-                    ({statement.party.code} • {getDomainLabel(statement.party.type)})
+                    ({statement.party.code} •{" "}
+                    {getDomainLabel(statement.party.type)})
                   </span>
                 </div>
               </div>
               <div className="text-left text-[12px] text-text-secondary tabular-nums print:text-neutral-700">
                 <div>
-                  العملة:{' '}
+                  العملة:{" "}
                   <strong className="text-text print:text-black">
                     {statement.currency.name} ({statement.currency.code})
                   </strong>
                 </div>
                 <div>
-                  الفترة: {statement.period.from ? formatDateOnly(statement.period.from) : 'من البداية'} —{' '}
-                  {statement.period.to ? formatDateOnly(statement.period.to) : 'حتى الآن'}
+                  الفترة:{" "}
+                  {statement.period.from
+                    ? formatDateOnly(statement.period.from)
+                    : "من البداية"}{" "}
+                  —{" "}
+                  {statement.period.to
+                    ? formatDateOnly(statement.period.to)
+                    : "حتى الآن"}
                 </div>
                 <div>عدد القيود: {statement.entryCount}</div>
               </div>
@@ -209,7 +236,9 @@ export function StatementTab({
 
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 tabular-nums">
               <div className="rounded-xl border border-border bg-surface p-3 print:border-neutral-300 print:bg-neutral-50">
-                <div className="text-[11px] text-text-secondary print:text-neutral-600">الرصيد الافتتاحي</div>
+                <div className="text-[11px] text-text-secondary print:text-neutral-600">
+                  الرصيد الافتتاحي
+                </div>
                 <div className="mt-1 text-[16px] font-semibold text-text print:text-black">
                   {formatMoney(statement.openingBalance, {
                     symbol: statement.currency.symbol,
@@ -220,31 +249,43 @@ export function StatementTab({
               </div>
 
               <div className="rounded-xl border border-border bg-surface p-3 print:border-neutral-300 print:bg-neutral-50">
-                <div className="text-[11px] text-text-secondary print:text-neutral-600">إجمالي المدين (عليه)</div>
+                <div className="text-[11px] text-text-secondary print:text-neutral-600">
+                  إجمالي المدين (عليه)
+                </div>
                 <div className="mt-1 text-[16px] font-semibold text-text print:text-black">
-                  {formatMoney(statement.totalDebit, { symbol: statement.currency.symbol, decimals })}
+                  {formatMoney(statement.totalDebit, {
+                    symbol: statement.currency.symbol,
+                    decimals,
+                  })}
                 </div>
               </div>
 
               <div className="rounded-xl border border-border bg-surface p-3 print:border-neutral-300 print:bg-neutral-50">
-                <div className="text-[11px] text-text-secondary print:text-neutral-600">إجمالي الدائن (له)</div>
+                <div className="text-[11px] text-text-secondary print:text-neutral-600">
+                  إجمالي الدائن (له)
+                </div>
                 <div className="mt-1 text-[16px] font-semibold text-success print:text-black">
-                  {formatMoney(statement.totalCredit, { symbol: statement.currency.symbol, decimals })}
+                  {formatMoney(statement.totalCredit, {
+                    symbol: statement.currency.symbol,
+                    decimals,
+                  })}
                 </div>
               </div>
 
               <div className="rounded-xl border border-border bg-surface p-3 print:border-neutral-300 print:bg-neutral-50">
                 <div className="flex items-center justify-between gap-1 text-[11px] text-text-secondary print:text-neutral-600">
                   <span>الرصيد الختامي</span>
-                  <span className="font-medium">{POSITION_META[statement.position].ar}</span>
+                  <span className="font-medium">
+                    {POSITION_META[statement.position].ar}
+                  </span>
                 </div>
                 <div
                   className={`mt-1 text-[16px] font-semibold print:text-black ${
                     toDecimal(statement.closingBalance).isZero()
-                      ? 'text-text'
+                      ? "text-text"
                       : toDecimal(statement.closingBalance).isPositive()
-                        ? 'text-success'
-                        : 'text-error'
+                        ? "text-success"
+                        : "text-error"
                   }`}
                 >
                   {formatMoney(statement.closingBalance, {
@@ -256,6 +297,8 @@ export function StatementTab({
               </div>
             </div>
           </div>
+
+          <StatementCharts statement={statement} decimals={decimals} />
 
           <div className="overflow-hidden rounded-2xl border border-border bg-card print:rounded-none print:border-neutral-300 print:bg-white">
             <div className="overflow-x-auto">
@@ -273,7 +316,10 @@ export function StatementTab({
                 <tbody className="divide-y divide-divider print:divide-neutral-200">
                   {statement.entries.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-text-secondary print:text-neutral-600">
+                      <td
+                        colSpan={6}
+                        className="px-4 py-8 text-center text-text-secondary print:text-neutral-600"
+                      >
                         لا توجد قيود خلال الفترة المحددة.
                       </td>
                     </tr>
@@ -285,7 +331,10 @@ export function StatementTab({
                       const runDec = toDecimal(entry.runningBalance);
 
                       return (
-                        <tr key={entry.id} className="transition-colors hover:bg-surface/60 print:hover:bg-transparent">
+                        <tr
+                          key={entry.id}
+                          className="transition-colors hover:bg-surface/60 print:hover:bg-transparent"
+                        >
                           <td className="px-3.5 py-2.5 text-text-secondary tabular-nums print:text-neutral-700">
                             {formatDateTime(entry.date)}
                           </td>
@@ -297,14 +346,20 @@ export function StatementTab({
                               <span className="print:hidden">
                                 <Badge tone={meta.tone}>{meta.ar}</Badge>
                               </span>
-                              <span className="hidden font-medium print:inline">{meta.ar}</span>
+                              <span className="hidden font-medium print:inline">
+                                {meta.ar}
+                              </span>
                               {entry.counterpartyName && (
-                                <span className="text-text print:text-black">— {entry.counterpartyName}</span>
+                                <span className="text-text print:text-black">
+                                  — {entry.counterpartyName}
+                                </span>
                               )}
                             </div>
-                            {(entry.senderFullName || entry.receiverFullName) && (
+                            {(entry.senderFullName ||
+                              entry.receiverFullName) && (
                               <div className="mt-0.5 text-[11px] text-text-secondary print:text-neutral-700">
-                                المرسل: {entry.senderFullName || '—'} • المستلم: {entry.receiverFullName || '—'}
+                                المرسل: {entry.senderFullName || "—"} • المستلم:{" "}
+                                {entry.receiverFullName || "—"}
                               </div>
                             )}
                             {entry.notes && (
@@ -314,18 +369,22 @@ export function StatementTab({
                             )}
                           </td>
                           <td className="px-3.5 py-2.5 font-medium text-text tabular-nums print:text-black">
-                            {debitDec.gt(0) ? formatMoney(entry.debit, { decimals }) : '—'}
+                            {debitDec.gt(0)
+                              ? formatMoney(entry.debit, { decimals })
+                              : "—"}
                           </td>
                           <td className="px-3.5 py-2.5 font-medium text-success tabular-nums print:text-black">
-                            {creditDec.gt(0) ? formatMoney(entry.credit, { decimals }) : '—'}
+                            {creditDec.gt(0)
+                              ? formatMoney(entry.credit, { decimals })
+                              : "—"}
                           </td>
                           <td
                             className={`px-3.5 py-2.5 font-semibold tabular-nums print:text-black ${
                               runDec.isZero()
-                                ? 'text-text'
+                                ? "text-text"
                                 : runDec.isPositive()
-                                  ? 'text-success'
-                                  : 'text-error'
+                                  ? "text-success"
+                                  : "text-error"
                             }`}
                           >
                             {formatMoney(entry.runningBalance, {
