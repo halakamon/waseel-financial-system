@@ -11,6 +11,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Users,
+  Wallet,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -58,6 +59,12 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'الأطراف والعملاء',
         icon: Users,
         permissions: ['parties:read'],
+      },
+      {
+        href: '/dhimam',
+        label: 'الذمم والأمانات',
+        icon: Wallet,
+        permissions: ['ledger:read'],
       },
       {
         href: '/ledger',

@@ -21,6 +21,7 @@ import {
   type Transfer,
   type FeeDirection,
   type FeePartySide,
+  type SettlementMode,
   type TransferStatus,
 } from '@shared';
 import {
@@ -49,6 +50,10 @@ type SettledFilter = 'ALL' | 'UNSETTLED' | 'SETTLED';
 const EMPTY_FORM = {
   senderPartyId: '',
   receiverPartyId: '',
+  senderPersonPartyId: '',
+  receiverPersonPartyId: '',
+  senderSettlementMode: 'CASH' as SettlementMode,
+  receiverSettlementMode: 'CASH' as SettlementMode,
   senderFullName: '',
   receiverFullName: '',
   currencyId: '',
@@ -199,6 +204,10 @@ export default function TransfersClient() {
       const created = await waseelApi.transfers.create({
         senderPartyId: parsed.data.senderPartyId,
         receiverPartyId: parsed.data.receiverPartyId,
+        senderPersonPartyId: parsed.data.senderPersonPartyId || undefined,
+        receiverPersonPartyId: parsed.data.receiverPersonPartyId || undefined,
+        senderSettlementMode: parsed.data.senderSettlementMode,
+        receiverSettlementMode: parsed.data.receiverSettlementMode,
         senderFullName: parsed.data.senderFullName,
         receiverFullName: parsed.data.receiverFullName,
         currencyId: parsed.data.currencyId,
@@ -435,6 +444,16 @@ export default function TransfersClient() {
                             {t.senderFullName || '—'} ← {t.receiverFullName || '—'}
                           </div>
                         )}
+                        {(t.senderSettlementMode === 'ACCOUNT' || t.receiverSettlementMode === 'ACCOUNT') && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {t.senderSettlementMode === 'ACCOUNT' && (
+                              <Badge tone="info">من ذمة المرسل</Badge>
+                            )}
+                            {t.receiverSettlementMode === 'ACCOUNT' && (
+                              <Badge tone="success">في ذمة المستلم</Badge>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 tabular-nums">
                         <div className="font-semibold text-text">
@@ -513,21 +532,68 @@ export default function TransfersClient() {
         <form onSubmit={handleCreate} className="space-y-4" noValidate>
           {formError && <Alert tone="error" message={formError} />}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Select
-              label="مكتب الإرسال"
-              name="senderPartyId"
-              value={form.senderPartyId}
-              onChange={(e) => setForm((f) => ({ ...f, senderPartyId: e.target.value }))}
-              error={fieldErrors.senderPartyId}
-            >
-              <option value="">اختر مكتب الإرسال</option>
-              {parties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.code})
-                </option>
-              ))}
-            </Select>
+          <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-text">طرف الإرسال</span>
+              <div className="flex gap-1.5">
+                {(['CASH', 'ACCOUNT'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, senderSettlementMode: mode }))}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      form.senderSettlementMode === mode
+                        ? 'border-primary/40 bg-primary-tint text-primary'
+                        : 'border-border bg-card text-text-secondary hover:text-text'
+                    }`}
+                  >
+                    {mode === 'CASH' ? 'نقدي (ذمة المكتب)' : 'من ذمة الشخص'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Select
+                label="مكتب الإرسال"
+                name="senderPartyId"
+                value={form.senderPartyId}
+                onChange={(e) => setForm((f) => ({ ...f, senderPartyId: e.target.value }))}
+                error={fieldErrors.senderPartyId}
+              >
+                <option value="">اختر مكتب الإرسال</option>
+                {parties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                label={form.senderSettlementMode === 'ACCOUNT' ? 'حساب ذمة الشخص المرسل (مطلوب)' : 'ربط بذمة شخص (اختياري)'}
+                name="senderPersonPartyId"
+                value={form.senderPersonPartyId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const person = parties.find((p) => p.id === id);
+                  setForm((f) => ({
+                    ...f,
+                    senderPersonPartyId: id,
+                    senderFullName: person ? person.name : f.senderFullName,
+                  }));
+                }}
+                error={fieldErrors.senderPersonPartyId}
+              >
+                <option value="">عميل عابر (بدون ذمة)</option>
+                {parties
+                  .filter((p) => p.type === 'INDIVIDUAL')
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.code})
+                    </option>
+                  ))}
+              </Select>
+            </div>
 
             <Input
               label="الاسم الكامل للمرسل (المُسلّم)"
@@ -539,21 +605,68 @@ export default function TransfersClient() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Select
-              label="مكتب الاستلام"
-              name="receiverPartyId"
-              value={form.receiverPartyId}
-              onChange={(e) => setForm((f) => ({ ...f, receiverPartyId: e.target.value }))}
-              error={fieldErrors.receiverPartyId}
-            >
-              <option value="">اختر مكتب الاستلام</option>
-              {parties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.code})
-                </option>
-              ))}
-            </Select>
+          <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-text">طرف الاستلام</span>
+              <div className="flex gap-1.5">
+                {(['CASH', 'ACCOUNT'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, receiverSettlementMode: mode }))}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      form.receiverSettlementMode === mode
+                        ? 'border-primary/40 bg-primary-tint text-primary'
+                        : 'border-border bg-card text-text-secondary hover:text-text'
+                    }`}
+                  >
+                    {mode === 'CASH' ? 'نقدي (أمانة لدى المكتب)' : 'إيداع في ذمة الشخص'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Select
+                label="مكتب الاستلام"
+                name="receiverPartyId"
+                value={form.receiverPartyId}
+                onChange={(e) => setForm((f) => ({ ...f, receiverPartyId: e.target.value }))}
+                error={fieldErrors.receiverPartyId}
+              >
+                <option value="">اختر مكتب الاستلام</option>
+                {parties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                label={form.receiverSettlementMode === 'ACCOUNT' ? 'حساب ذمة الشخص المستلم (مطلوب)' : 'ربط بذمة شخص (اختياري)'}
+                name="receiverPersonPartyId"
+                value={form.receiverPersonPartyId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const person = parties.find((p) => p.id === id);
+                  setForm((f) => ({
+                    ...f,
+                    receiverPersonPartyId: id,
+                    receiverFullName: person ? person.name : f.receiverFullName,
+                  }));
+                }}
+                error={fieldErrors.receiverPersonPartyId}
+              >
+                <option value="">عميل عابر (بدون ذمة)</option>
+                {parties
+                  .filter((p) => p.type === 'INDIVIDUAL')
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.code})
+                    </option>
+                  ))}
+              </Select>
+            </div>
 
             <Input
               label="الاسم الكامل للمستلم (القابض)"
@@ -818,6 +931,13 @@ export default function TransfersClient() {
                   <div className="mt-1 text-[12px] text-text-secondary">
                     المرسل: <span className="font-medium text-text">{detail.senderFullName || '—'}</span>
                   </div>
+                  <div className="mt-1">
+                    <Badge tone={detail.senderSettlementMode === 'ACCOUNT' ? 'info' : 'neutral'}>
+                      {detail.senderSettlementMode === 'ACCOUNT'
+                        ? `من ذمة: ${detail.senderPersonParty?.name ?? detail.senderFullName}`
+                        : 'نقدي (ذمة المكتب)'}
+                    </Badge>
+                  </div>
                 </div>
                 <div>
                   <div className="text-text-secondary">مكتب الاستلام</div>
@@ -826,6 +946,13 @@ export default function TransfersClient() {
                   </div>
                   <div className="mt-1 text-[12px] text-text-secondary">
                     المستلم: <span className="font-medium text-text">{detail.receiverFullName || '—'}</span>
+                  </div>
+                  <div className="mt-1">
+                    <Badge tone={detail.receiverSettlementMode === 'ACCOUNT' ? 'success' : 'warning'}>
+                      {detail.receiverSettlementMode === 'ACCOUNT'
+                        ? `إيداع في ذمة: ${detail.receiverPersonParty?.name ?? detail.receiverFullName}`
+                        : 'نقدي (أمانة لدى المكتب حتى التسليم)'}
+                    </Badge>
                   </div>
                 </div>
                 <div>
