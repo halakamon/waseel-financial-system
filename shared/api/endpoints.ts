@@ -23,6 +23,9 @@ import type {
   SyncPushResponse,
   TokenPair,
   AccountEntry,
+  CashCount,
+  CashCountPreviewResponse,
+  CashCountStatus,
   ApplyRateSyncItem,
   ApplyRateSyncResponse,
   RateSyncPreviewResponse,
@@ -310,6 +313,27 @@ export function createWaseelApi(config: ApiClientConfig) {
       }) => http.request<AccountEntry>('/dhimam/entries', { method: 'POST', body }),
       voidEntry: (id: string, reason: string) =>
         http.request<AccountEntry>(`/dhimam/entries/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
+    },
+    cashCounts: {
+      getPreview: () =>
+        http.request<CashCountPreviewResponse>('/cash-counts/preview'),
+      list: (query?: { status?: CashCountStatus; page?: number; limit?: number }) =>
+        http.request<PaginatedResult<CashCount>>('/cash-counts', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<CashCount>(`/cash-counts/${id}`),
+      create: (body: {
+        items: Array<{ currencyId: string; actualAmount: number; notes?: string }>;
+        approveImmediately?: boolean;
+        notes?: string;
+      }) => http.request<CashCount>('/cash-counts', { method: 'POST', body }),
+      approve: (id: string) =>
+        http.request<CashCount>(`/cash-counts/${id}/approve`, { method: 'POST' }),
+      voidCount: (id: string, reason: string) =>
+        http.request<CashCount>(`/cash-counts/${id}/void`, {
           method: 'POST',
           body: { reason },
         }),

@@ -81,6 +81,9 @@ model User {
   reviewedSettlements   Settlement[]   @relation("SettlementReviewer")
   createdAccountEntries AccountEntry[] @relation("AccountEntryCreator")
   voidedAccountEntries  AccountEntry[] @relation("AccountEntryVoider")
+  createdCashCounts     CashCount[]    @relation("CashCountCreator")
+  approvedCashCounts    CashCount[]    @relation("CashCountApprover")
+  voidedCashCounts      CashCount[]    @relation("CashCountVoider")
 
 
   @@map("users")
@@ -211,6 +214,7 @@ model Currency {
   payments     Payment[]
   settlements    Settlement[]
   accountEntries AccountEntry[]
+  cashCountItems CashCountItem[]
 
   @@map("currencies")
 }
@@ -491,4 +495,64 @@ model AuditLog {
   @@index([entityType, entityId, createdAt(sort: Desc)])
   @@index([actorId, createdAt(sort: Desc)])
   @@map("audit_logs")
+}
+
+enum CashCountStatus {
+  DRAFT
+  APPROVED
+  VOIDED
+}
+
+enum CashCountVarianceType {
+  MATCHED
+  SURPLUS
+  SHORTAGE
+}
+
+model CashCount {
+  id              String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  referenceNo     String          @unique @map("reference_no") @db.VarChar(40)
+  status          CashCountStatus @default(DRAFT)
+  countedAt       DateTime        @default(now()) @map("counted_at") @db.Timestamptz()
+  baselineCountId String?         @map("baseline_count_id") @db.Uuid
+  notes           String?
+  voidReason      String?         @map("void_reason") @db.VarChar(255)
+  createdById     String          @map("created_by_id") @db.Uuid
+  approvedById    String?         @map("approved_by_id") @db.Uuid
+  approvedAt      DateTime?       @map("approved_at") @db.Timestamptz()
+  voidedById      String?         @map("voided_by_id") @db.Uuid
+  voidedAt        DateTime?       @map("voided_at") @db.Timestamptz()
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz()
+
+  baselineCount CashCount?      @relation("CashCountBaseline", fields: [baselineCountId], references: [id])
+  nextCounts    CashCount[]     @relation("CashCountBaseline")
+  createdBy     User            @relation("CashCountCreator", fields: [createdById], references: [id])
+  approvedBy    User?           @relation("CashCountApprover", fields: [approvedById], references: [id])
+  voidedBy      User?           @relation("CashCountVoider", fields: [voidedById], references: [id])
+  items         CashCountItem[]
+
+  @@index([status, countedAt])
+  @@map("cash_counts")
+}
+
+model CashCountItem {
+  id              String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  cashCountId     String                @map("cash_count_id") @db.Uuid
+  currencyId      String                @map("currency_id") @db.Uuid
+  openingBaseline Decimal               @default(0) @map("opening_baseline") @db.Decimal(18, 4)
+  cashReceipts    Decimal               @default(0) @map("cash_receipts") @db.Decimal(18, 4)
+  cashPayouts     Decimal               @default(0) @map("cash_payouts") @db.Decimal(18, 4)
+  expectedAmount  Decimal               @map("expected_amount") @db.Decimal(18, 4)
+  actualAmount    Decimal               @map("actual_amount") @db.Decimal(18, 4)
+  varianceAmount  Decimal               @map("variance_amount") @db.Decimal(18, 4)
+  varianceType    CashCountVarianceType @map("variance_type")
+  notes           String?
+
+  cashCount CashCount @relation(fields: [cashCountId], references: [id], onDelete: Cascade)
+  currency  Currency  @relation(fields: [currencyId], references: [id])
+
+  @@unique([cashCountId, currencyId])
+  @@index([currencyId])
+  @@map("cash_count_items")
 }

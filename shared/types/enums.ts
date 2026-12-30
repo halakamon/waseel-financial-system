@@ -69,3 +69,7 @@ export type PermissionCode =
   | 'ledger:read'
   | 'sync:execute'
   | (string & {});
+
+export type CashCountStatus = 'DRAFT' | 'APPROVED' | 'VOIDED';
+
+export type CashCountVarianceType = 'MATCHED' | 'SURPLUS' | 'SHORTAGE';

@@ -9,6 +9,8 @@ import type {
   SyncMutationStatus,
   AccountEntryDirection,
   AccountEntryType,
+  CashCountStatus,
+  CashCountVarianceType,
   FeeDirection,
   FeePartySide,
   SettlementMode,
@@ -134,3 +136,15 @@ export function getMetaLabel(
   if (!meta) return "";
   return meta[locale];
 }
+
+export const CASH_COUNT_STATUS_META: Record<CashCountStatus, LocalizedMeta> = {
+  DRAFT: { ar: "مسودة", en: "Draft", tone: "warning" },
+  APPROVED: { ar: "معتمد", en: "Approved", tone: "success" },
+  VOIDED: { ar: "ملغى", en: "Voided", tone: "danger" },
+};
+
+export const CASH_COUNT_VARIANCE_META: Record<CashCountVarianceType, LocalizedMeta> = {
+  MATCHED: { ar: "تطابق", en: "Matched", tone: "success" },
+  SURPLUS: { ar: "زيادة", en: "Surplus", tone: "info" },
+  SHORTAGE: { ar: "نقص", en: "Shortage", tone: "danger" },
+};

@@ -13,6 +13,8 @@ import type {
   AccountEntryDirection,
   AccountEntryStatus,
   AccountEntryType,
+  CashCountStatus,
+  CashCountVarianceType,
   FeeDirection,
   FeePartySide,
   SettlementMode,
@@ -580,4 +582,58 @@ export interface ApplyRateSyncResponse {
   baseCurrency: string;
   updatedCount: number;
   rates: ExchangeRate[];
+}
+
+export interface CashCountPreviewItem {
+  currencyId: string;
+  currencyCode: string;
+  currencyName: string;
+  currencySymbol: string;
+  decimalPlaces: number;
+  openingBaseline: string;
+  cashReceipts: string;
+  cashPayouts: string;
+  expectedAmount: string;
+}
+
+export interface CashCountPreviewResponse {
+  asOf: string;
+  baselineCount: {
+    id: string;
+    referenceNo: string;
+    countedAt: string;
+  } | null;
+  items: CashCountPreviewItem[];
+}
+
+export interface CashCountItem {
+  id: string;
+  cashCountId: string;
+  currencyId: string;
+  openingBaseline: string;
+  cashReceipts: string;
+  cashPayouts: string;
+  expectedAmount: string;
+  actualAmount: string;
+  varianceAmount: string;
+  varianceType: CashCountVarianceType;
+  notes?: string | null;
+  currency: CurrencyRef & { name?: string; decimalPlaces?: number };
+}
+
+export interface CashCount {
+  id: string;
+  referenceNo: string;
+  status: CashCountStatus;
+  countedAt: string;
+  baselineCountId?: string | null;
+  baselineCount?: { id: string; referenceNo: string; countedAt: string } | null;
+  notes?: string | null;
+  voidReason?: string | null;
+  createdBy?: { id: string; fullName: string } | null;
+  approvedBy?: { id: string; fullName: string } | null;
+  approvedAt?: string | null;
+  voidedBy?: { id: string; fullName: string } | null;
+  voidedAt?: string | null;
+  items: CashCountItem[];
 }

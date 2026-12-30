@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Banknote,
   BookOpenText,
+  ClipboardCheck,
   Coins,
   FileCheck2,
   History,
@@ -44,6 +45,12 @@ export const NAV_SECTIONS: NavSection[] = [
         permissions: ['payments:read'],
       },
       {
+        href: '/cash-counts',
+        label: 'جرد الصندوق',
+        icon: ClipboardCheck,
+        permissions: ['ledger:read'],
+      },
+            {
         href: '/settlements',
         label: 'التسويات',
         icon: FileCheck2,
