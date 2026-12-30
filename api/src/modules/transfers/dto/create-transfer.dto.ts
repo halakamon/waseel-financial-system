@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
@@ -8,16 +9,31 @@ import {
   IsUUID,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 
 export class CreateTransferDto {
-  @ApiProperty({ description: 'Sender party UUID' })
+  @ApiProperty({ description: 'Sender party (office) UUID' })
   @IsUUID()
   senderPartyId!: string;
 
-  @ApiProperty({ description: 'Receiver party UUID (must differ from sender)' })
+  @ApiProperty({ description: 'Receiver party (office) UUID (must differ from sender)' })
   @IsUUID()
   receiverPartyId!: string;
+
+  @ApiProperty({ description: 'Full name of the person handing over the transfer', example: 'أحمد محمد العلي' })
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
+  @MaxLength(150)
+  senderFullName!: string;
+
+  @ApiProperty({ description: 'Full name of the person receiving the transfer', example: 'خالد سعيد الحسن' })
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
+  @MaxLength(150)
+  receiverFullName!: string;
 
   @ApiProperty({ description: 'Transfer currency UUID' })
   @IsUUID()

@@ -44,6 +44,8 @@ type SettledFilter = 'ALL' | 'UNSETTLED' | 'SETTLED';
 const EMPTY_FORM = {
   senderPartyId: '',
   receiverPartyId: '',
+  senderFullName: '',
+  receiverFullName: '',
   currencyId: '',
   amount: '',
   feeAmount: '0',
@@ -186,6 +188,8 @@ export default function TransfersClient() {
       const created = await waseelApi.transfers.create({
         senderPartyId: parsed.data.senderPartyId,
         receiverPartyId: parsed.data.receiverPartyId,
+        senderFullName: parsed.data.senderFullName,
+        receiverFullName: parsed.data.receiverFullName,
         currencyId: parsed.data.currencyId,
         amount: parsed.data.amount,
         feeAmount: parsed.data.feeAmount,
@@ -250,7 +254,7 @@ export default function TransfersClient() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
           <div className="md:col-span-4">
             <label className="mb-1.5 block text-[13px] font-medium text-text-secondary">
-              بحث برقم المرجع
+              بحث بالمرجع أو اسم المرسل / المستلم
             </label>
             <div className="relative">
               <Search
@@ -265,9 +269,8 @@ export default function TransfersClient() {
                   setLoading(true);
                   resetPage();
                 }}
-                placeholder="TRF-..."
-                dir="ltr"
-                className="w-full rounded-xl border border-border bg-surface py-2.5 ps-10 pe-3.5 text-left text-[14px] text-text placeholder:text-text-secondary focus:border-primary focus:outline-none tabular-nums"
+                placeholder="رقم المرجع أو الاسم الكامل..."
+                className="w-full rounded-xl border border-border bg-surface py-2.5 ps-10 pe-3.5 text-[14px] text-text placeholder:text-text-secondary focus:border-primary focus:outline-none"
               />
             </div>
           </div>
@@ -413,6 +416,11 @@ export default function TransfersClient() {
                         <div className="text-[11px] text-text-secondary tabular-nums">
                           {t.senderParty.code} ← {t.receiverParty.code}
                         </div>
+                        {(t.senderFullName || t.receiverFullName) && (
+                          <div className="mt-0.5 text-[12px] text-text-secondary">
+                            {t.senderFullName || '—'} ← {t.receiverFullName || '—'}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 tabular-nums">
                         <div className="font-semibold text-text">
@@ -481,13 +489,13 @@ export default function TransfersClient() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select
-              label="الطرف المرسل"
+              label="مكتب الإرسال"
               name="senderPartyId"
               value={form.senderPartyId}
               onChange={(e) => setForm((f) => ({ ...f, senderPartyId: e.target.value }))}
               error={fieldErrors.senderPartyId}
             >
-              <option value="">اختر المرسل</option>
+              <option value="">اختر مكتب الإرسال</option>
               {parties.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.code})
@@ -495,20 +503,40 @@ export default function TransfersClient() {
               ))}
             </Select>
 
+            <Input
+              label="الاسم الكامل للمرسل (المُسلّم)"
+              name="senderFullName"
+              placeholder="مثال: أحمد محمد العلي"
+              value={form.senderFullName}
+              onChange={(e) => setForm((f) => ({ ...f, senderFullName: e.target.value }))}
+              error={fieldErrors.senderFullName}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select
-              label="الطرف المستلم"
+              label="مكتب الاستلام"
               name="receiverPartyId"
               value={form.receiverPartyId}
               onChange={(e) => setForm((f) => ({ ...f, receiverPartyId: e.target.value }))}
               error={fieldErrors.receiverPartyId}
             >
-              <option value="">اختر المستلم</option>
+              <option value="">اختر مكتب الاستلام</option>
               {parties.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.code})
                 </option>
               ))}
             </Select>
+
+            <Input
+              label="الاسم الكامل للمستلم (القابض)"
+              name="receiverFullName"
+              placeholder="مثال: خالد سعيد الحسن"
+              value={form.receiverFullName}
+              onChange={(e) => setForm((f) => ({ ...f, receiverFullName: e.target.value }))}
+              error={fieldErrors.receiverFullName}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -657,15 +685,21 @@ export default function TransfersClient() {
 
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-3.5 text-[13px]">
                 <div>
-                  <div className="text-text-secondary">المرسل</div>
+                  <div className="text-text-secondary">مكتب الإرسال</div>
                   <div className="mt-0.5 font-medium text-text">
                     {detail.senderParty.name} ({detail.senderParty.code})
                   </div>
+                  <div className="mt-1 text-[12px] text-text-secondary">
+                    المرسل: <span className="font-medium text-text">{detail.senderFullName || '—'}</span>
+                  </div>
                 </div>
                 <div>
-                  <div className="text-text-secondary">المستلم</div>
+                  <div className="text-text-secondary">مكتب الاستلام</div>
                   <div className="mt-0.5 font-medium text-text">
                     {detail.receiverParty.name} ({detail.receiverParty.code})
+                  </div>
+                  <div className="mt-1 text-[12px] text-text-secondary">
+                    المستلم: <span className="font-medium text-text">{detail.receiverFullName || '—'}</span>
                   </div>
                 </div>
                 <div>

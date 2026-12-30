@@ -46,6 +46,15 @@ export class TransfersService {
       throw new BadRequestException('Sender and receiver parties must be distinct');
     }
 
+    const senderFullName = dto.senderFullName?.trim() ?? '';
+    const receiverFullName = dto.receiverFullName?.trim() ?? '';
+    if (senderFullName.length < 2) {
+      throw new BadRequestException('Sender full name is required (at least 2 characters)');
+    }
+    if (receiverFullName.length < 2) {
+      throw new BadRequestException('Receiver full name is required (at least 2 characters)');
+    }
+
     const [sender, receiver, rateInfo] = await Promise.all([
       this.prisma.party.findUnique({ where: { id: dto.senderPartyId } }),
       this.prisma.party.findUnique({ where: { id: dto.receiverPartyId } }),
@@ -70,6 +79,8 @@ export class TransfersService {
           referenceNo,
           senderPartyId: dto.senderPartyId,
           receiverPartyId: dto.receiverPartyId,
+          senderFullName,
+          receiverFullName,
           currencyId: dto.currencyId,
           amount,
           feeAmount,
@@ -110,6 +121,8 @@ export class TransfersService {
             referenceNo: transfer.referenceNo,
             senderPartyId: transfer.senderPartyId,
             receiverPartyId: transfer.receiverPartyId,
+            senderFullName: transfer.senderFullName,
+            receiverFullName: transfer.receiverFullName,
             currencyId: transfer.currencyId,
             amount: transfer.amount.toString(),
             feeAmount: transfer.feeAmount.toString(),
@@ -145,16 +158,26 @@ export class TransfersService {
 
     const where: Prisma.TransferWhereInput = {
       ...(settledFilter ? { id: settledFilter } : {}),
-      ...(query.partyId
-        ? { OR: [{ senderPartyId: query.partyId }, { receiverPartyId: query.partyId }] }
-        : {}),
+      AND: [
+        ...(query.partyId
+          ? [{ OR: [{ senderPartyId: query.partyId }, { receiverPartyId: query.partyId }] }]
+          : []),
+        ...(query.search?.trim()
+          ? [
+              {
+                OR: [
+                  { referenceNo: { contains: query.search.trim(), mode: 'insensitive' as const } },
+                  { senderFullName: { contains: query.search.trim(), mode: 'insensitive' as const } },
+                  { receiverFullName: { contains: query.search.trim(), mode: 'insensitive' as const } },
+                ],
+              },
+            ]
+          : []),
+      ],
       ...(query.senderPartyId ? { senderPartyId: query.senderPartyId } : {}),
       ...(query.receiverPartyId ? { receiverPartyId: query.receiverPartyId } : {}),
       ...(query.currencyId ? { currencyId: query.currencyId } : {}),
       ...(query.status ? { status: query.status } : {}),
-      ...(query.search?.trim()
-        ? { referenceNo: { contains: query.search.trim(), mode: 'insensitive' } }
-        : {}),
       ...(query.from || query.to
         ? {
             recordedAt: {

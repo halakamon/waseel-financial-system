@@ -195,7 +195,7 @@ export class PaymentsService {
           currency: { select: { id: true, code: true, symbol: true } },
           allocations: {
             include: {
-              transfer: { select: { id: true, referenceNo: true, status: true } },
+              transfer: { select: { id: true, referenceNo: true, senderFullName: true, receiverFullName: true, status: true } },
             },
           },
         },
@@ -280,7 +280,7 @@ export class PaymentsService {
         allocations: {
           include: {
             transfer: {
-              select: { id: true, referenceNo: true, amount: true, feeAmount: true, status: true },
+              select: { id: true, referenceNo: true, senderFullName: true, receiverFullName: true, amount: true, feeAmount: true, status: true },
             },
           },
         },

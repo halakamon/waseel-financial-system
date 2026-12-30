@@ -708,7 +708,11 @@ export default function SettlementsClient() {
                         <option value="">اختر الحوالة</option>
                         {candidateTransfers.map((t) => (
                           <option key={t.id} value={t.id}>
-                            {t.referenceNo} ({formatMoney(t.amount, { symbol: t.currency.symbol })}){getTransferRemainingLabel(t)}
+                            {t.referenceNo} ({formatMoney(t.amount, { symbol: t.currency.symbol })})
+                            {t.senderFullName || t.receiverFullName
+                              ? ` • ${t.senderFullName || '—'} ← ${t.receiverFullName || '—'}`
+                              : ''}
+                            {getTransferRemainingLabel(t)}
                           </option>
                         ))}
                       </Select>
@@ -921,12 +925,19 @@ export default function SettlementsClient() {
                       <div key={item.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
                         <div className="flex items-center gap-2">
                           {item.transfer ? (
-                            <>
-                              <Badge tone="info">حوالة</Badge>
-                              <span className="font-medium text-text tabular-nums">
-                                {item.transfer.referenceNo}
-                              </span>
-                            </>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <Badge tone="info">حوالة</Badge>
+                                <span className="font-medium text-text tabular-nums">
+                                  {item.transfer.referenceNo}
+                                </span>
+                              </div>
+                              {(item.transfer.senderFullName || item.transfer.receiverFullName) && (
+                                <div className="mt-0.5 text-[12px] text-text-secondary">
+                                  {item.transfer.senderFullName || '—'} ← {item.transfer.receiverFullName || '—'}
+                                </div>
+                              )}
+                            </div>
                           ) : item.payment ? (
                             <>
                               <Badge tone={PAYMENT_DIRECTION_META[item.payment.direction].tone}>

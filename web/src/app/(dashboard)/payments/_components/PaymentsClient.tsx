@@ -635,7 +635,11 @@ export default function PaymentsClient() {
                         <option value="">اختر الحوالة</option>
                         {candidateTransfers.map((t) => (
                           <option key={t.id} value={t.id}>
-                            {t.referenceNo} — {formatMoney(t.amount, { symbol: t.currency.symbol })} ({TRANSFER_STATUS_META[t.status].ar})
+                            {t.referenceNo} — {formatMoney(t.amount, { symbol: t.currency.symbol })}
+                            {t.senderFullName || t.receiverFullName
+                              ? ` • ${t.senderFullName || '—'} ← ${t.receiverFullName || '—'}`
+                              : ''}{' '}
+                            ({TRANSFER_STATUS_META[t.status].ar})
                           </option>
                         ))}
                       </Select>
@@ -769,13 +773,20 @@ export default function PaymentsClient() {
                   <div className="divide-y divide-divider rounded-xl border border-border bg-surface text-[13px]">
                     {detail.allocations.map((alloc) => (
                       <div key={alloc.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-text tabular-nums">
-                            {alloc.transfer.referenceNo}
-                          </span>
-                          <Badge tone={TRANSFER_STATUS_META[alloc.transfer.status].tone}>
-                            {TRANSFER_STATUS_META[alloc.transfer.status].ar}
-                          </Badge>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-text tabular-nums">
+                              {alloc.transfer.referenceNo}
+                            </span>
+                            <Badge tone={TRANSFER_STATUS_META[alloc.transfer.status].tone}>
+                              {TRANSFER_STATUS_META[alloc.transfer.status].ar}
+                            </Badge>
+                          </div>
+                          {(alloc.transfer.senderFullName || alloc.transfer.receiverFullName) && (
+                            <div className="mt-0.5 text-[12px] text-text-secondary">
+                              {alloc.transfer.senderFullName || '—'} ← {alloc.transfer.receiverFullName || '—'}
+                            </div>
+                          )}
                         </div>
                         <span className="font-semibold text-text tabular-nums">
                           {formatMoney(alloc.allocatedAmount, { symbol: detail.currency.symbol })}

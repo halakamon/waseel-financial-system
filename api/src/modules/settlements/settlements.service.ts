@@ -240,7 +240,7 @@ export class SettlementsService {
           currency: { select: { id: true, code: true, symbol: true } },
           items: {
             include: {
-              transfer: { select: { id: true, referenceNo: true, amount: true, status: true } },
+              transfer: { select: { id: true, referenceNo: true, senderFullName: true, receiverFullName: true, amount: true, status: true } },
               payment: { select: { id: true, referenceNo: true, amount: true, direction: true } },
             },
           },
@@ -478,7 +478,7 @@ export class SettlementsService {
         items: {
           include: {
             transfer: {
-              select: { id: true, referenceNo: true, amount: true, feeAmount: true, status: true },
+              select: { id: true, referenceNo: true, senderFullName: true, receiverFullName: true, amount: true, feeAmount: true, status: true },
             },
             payment: {
               select: { id: true, referenceNo: true, amount: true, direction: true, method: true },

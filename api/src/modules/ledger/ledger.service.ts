@@ -26,6 +26,8 @@ interface StatementRawRow {
   delta: string;
   status: string;
   counterparty_name: string | null;
+  sender_full_name: string | null;
+  receiver_full_name: string | null;
   notes: string | null;
 }
 
@@ -235,6 +237,8 @@ export class LedgerService {
           (t.amount + t.fee_amount) AS delta,
           t.status::text AS status,
           rp.name AS counterparty_name,
+          t.sender_full_name,
+          t.receiver_full_name,
           t.notes
         FROM transfers t
         JOIN parties rp ON rp.id = t.receiver_party_id
@@ -254,6 +258,8 @@ export class LedgerService {
           -t.amount AS delta,
           t.status::text AS status,
           sp.name AS counterparty_name,
+          t.sender_full_name,
+          t.receiver_full_name,
           t.notes
         FROM transfers t
         JOIN parties sp ON sp.id = t.sender_party_id
@@ -273,6 +279,8 @@ export class LedgerService {
           CASE WHEN p.direction = 'PAYOUT' THEN p.amount ELSE -p.amount END AS delta,
           p.method::text AS status,
           NULL::text AS counterparty_name,
+          NULL::text AS sender_full_name,
+          NULL::text AS receiver_full_name,
           p.notes
         FROM payments p
         WHERE p.party_id = ${partyId}::uuid
@@ -288,6 +296,8 @@ export class LedgerService {
         delta::text,
         status,
         counterparty_name,
+        sender_full_name,
+        receiver_full_name,
         notes
       FROM raw_entries
       WHERE ${dateWhere}
@@ -313,6 +323,8 @@ export class LedgerService {
         type: row.entry_type,
         referenceNo: row.reference_no,
         counterpartyName: row.counterparty_name,
+        senderFullName: row.sender_full_name,
+        receiverFullName: row.receiver_full_name,
         status: row.status,
         debit: debit.toFixed(4),
         credit: credit.toFixed(4),

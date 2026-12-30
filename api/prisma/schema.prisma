@@ -203,6 +203,8 @@ model Transfer {
   referenceNo           String         @unique @map("reference_no") @db.VarChar(40)
   senderPartyId         String         @map("sender_party_id") @db.Uuid
   receiverPartyId       String         @map("receiver_party_id") @db.Uuid
+  senderFullName        String?        @map("sender_full_name") @db.VarChar(150)
+  receiverFullName      String?        @map("receiver_full_name") @db.VarChar(150)
   currencyId            String         @map("currency_id") @db.Uuid
   amount                Decimal        @db.Decimal(18, 4)
   feeAmount             Decimal        @default(0) @map("fee_amount") @db.Decimal(18, 4)

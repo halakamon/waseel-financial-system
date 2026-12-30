@@ -166,6 +166,8 @@ export interface Transfer {
   referenceNo: string;
   senderPartyId: string;
   receiverPartyId: string;
+  senderFullName?: string | null;
+  receiverFullName?: string | null;
   currencyId: string;
   amount: string;
   feeAmount: string;
@@ -197,6 +199,8 @@ export interface PaymentAllocationDetail {
   transfer: {
     id: string;
     referenceNo: string;
+    senderFullName?: string | null;
+    receiverFullName?: string | null;
     amount?: string;
     feeAmount?: string;
     status: TransferStatus;
@@ -232,6 +236,8 @@ export interface SettlementItem {
   transfer?: {
     id: string;
     referenceNo: string;
+    senderFullName?: string | null;
+    receiverFullName?: string | null;
     amount: string;
     feeAmount?: string;
     status: TransferStatus;
@@ -307,6 +313,8 @@ export interface PartyStatementEntry {
   type: StatementEntryType;
   referenceNo: string;
   counterpartyName: string | null;
+  senderFullName?: string | null;
+  receiverFullName?: string | null;
   status: string;
   debit: string;
   credit: string;

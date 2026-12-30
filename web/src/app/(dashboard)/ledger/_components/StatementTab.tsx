@@ -302,6 +302,11 @@ export function StatementTab({
                                 <span className="text-text print:text-black">— {entry.counterpartyName}</span>
                               )}
                             </div>
+                            {(entry.senderFullName || entry.receiverFullName) && (
+                              <div className="mt-0.5 text-[11px] text-text-secondary print:text-neutral-700">
+                                المرسل: {entry.senderFullName || '—'} • المستلم: {entry.receiverFullName || '—'}
+                              </div>
+                            )}
                             {entry.notes && (
                               <div className="mt-0.5 text-[11px] text-text-secondary print:text-neutral-600">
                                 {entry.notes}

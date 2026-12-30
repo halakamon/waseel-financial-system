@@ -215,6 +215,8 @@ export function createWaseelApi(config: ApiClientConfig) {
       create: (body: {
         senderPartyId: string;
         receiverPartyId: string;
+        senderFullName: string;
+        receiverFullName: string;
         currencyId: string;
         amount: number;
         feeAmount?: number;
