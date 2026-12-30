@@ -340,6 +340,7 @@ export type StatementEntryType =
   | 'OPENING_BALANCE'
   | 'DIRECT_DEBIT'
   | 'DIRECT_CREDIT'
+  | 'CURRENCY_CONVERSION'
   | 'DHIMMA_TRANSFER_OUT'
   | 'DHIMMA_TRANSFER_IN'
   | 'CUSTODY_DEPOSIT_OUT'
@@ -362,6 +363,16 @@ export interface PartyStatementEntry {
   credit: string;
   runningBalance: string;
   notes: string | null;
+  /** Set on CURRENCY_CONVERSION entries; referenceNo is then the voucher number */
+  conversion?: {
+    fromCurrencyCode: string;
+    fromAmount: string;
+    fromDecimals: number;
+    toCurrencyCode: string;
+    toAmount: string;
+    toDecimals: number;
+    rate: string;
+  } | null;
 }
 
 export interface PartyStatement {

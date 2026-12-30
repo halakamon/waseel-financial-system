@@ -1,43 +1,64 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg: #0E1210;
-  --color-surface: #161C19;
-  --color-card: #1C2320;
-  --color-surface-bright: #363A38;
-  --color-border: #33403A;
-  --color-divider: #27302C;
-  --color-outline: #86948B;
+  /* Colors from docs/DESIGN.md */
+  --color-bg: #FAFAFA;
+  --color-surface: #F6F7F9;
+  --color-card: #FFFFFF;
+  --color-surface-bright: #F3F4F6;
+  --color-border: #E5E7EB;
+  --color-divider: #F0F1F3;
+  --color-outline: #9CA3AF;
 
-  --color-primary: #34B98A;
-  --color-primary-hover: #2DA67B;
-  --color-primary-text: #5EDCAB;
-  --color-primary-tint: #16352A;
-  --color-on-primary: #0E1210;
+  --color-primary: #FF6B1A;
+  --color-primary-hover: #E85A0A;
+  --color-primary-text: #A43E00;
+  --color-primary-tint: #FFF0E8;
+  --color-on-primary: #FFFFFF;
+  /* `text-primary` uses the darker orange: the bright one is hard to read on white */
+  --text-color-primary: #A43E00;
 
-  --color-secondary: #2A3530;
-  --color-secondary-hover: #33403A;
+  --color-secondary: #FFFFFF;
+  --color-secondary-hover: #F3F4F6;
 
-  --color-text: #F2F4F3;
-  --color-text-secondary: #9DAAA3;
-  --color-text-muted: #78857E;
+  --color-text: #111827;
+  --color-text-secondary: #6B7280;
+  --color-text-muted: #6B7280;
 
-  --color-success: #8FD14F;
-  --color-success-tint: #1E2A16;
-  --color-warning: #E9B44C;
-  --color-warning-tint: #2E2514;
-  --color-error: #F07178;
-  --color-error-tint: #32191B;
-  --color-info: #7DA7F0;
-  --color-info-tint: #162235;
+  --color-success: #047857;
+  --color-success-tint: #ECFDF5;
+  --color-warning: #B45309;
+  --color-warning-tint: #FFFBEB;
+  --color-error: #DC2626;
+  --color-error-tint: #FEF2F2;
+  --color-info: #006493;
+  --color-info-tint: #EBF7FF;
 
   --font-sans: var(--font-ibm-plex-sans-arabic), "IBM Plex Sans Arabic", system-ui, sans-serif;
 }
 
+:root {
+  color-scheme: light;
+  accent-color: #FF6B1A;
+}
+
 html,
 body {
-  background-color: #0E1210;
-  color: #F2F4F3;
+  background-color: #FAFAFA;
+  color: #111827;
+}
+
+/* Fields stay white. Kept outside @layer so it wins over bg-surface on each field. */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background-color: #FFFFFF;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px rgb(255 107 26 / 0.15);
 }
 
 .tabular-nums {

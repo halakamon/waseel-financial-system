@@ -1,39 +1,39 @@
 export const WASEEL_COLORS = {
-  // Core flat Waseel dark-mode surfaces
-  bg: '#0E1210',
-  surface: '#161C19',
-  card: '#1C2320',
-  surfaceBright: '#363A38',
-  border: '#33403A',
-  divider: '#27302C',
-  outline: '#86948B',
+  // Light palette from docs/DESIGN.md. Keep in step with web/src/app/globals.css
+  bg: '#FAFAFA',
+  surface: '#F6F7F9',
+  card: '#FFFFFF',
+  surfaceBright: '#F3F4F6',
+  border: '#E5E7EB',
+  divider: '#F0F1F3',
+  outline: '#9CA3AF',
 
-  // Primary emerald accent (reserved for primary CTA & active tab)
-  primary: '#34B98A',
-  primaryHover: '#2DA67B',
-  primaryText: '#5EDCAB', // Higher-contrast emerald for text/icons on dark tints
-  primaryTint: '#16352A',
-  onPrimary: '#0E1210',
+  // Primary orange accent (reserved for primary CTA & active tab)
+  primary: '#FF6B1A',
+  primaryHover: '#E85A0A',
+  primaryText: '#A43E00', // Darker orange for text/icons on white and light tints
+  primaryTint: '#FFF0E8',
+  onPrimary: '#FFFFFF',
 
   // Secondary neutral pills & buttons
-  secondary: '#2A3530',
-  secondaryHover: '#33403A',
-  onSecondary: '#F2F4F3',
+  secondary: '#FFFFFF',
+  secondaryHover: '#F3F4F6',
+  onSecondary: '#111827',
 
   // Text hierarchy
-  text: '#F2F4F3',
-  textSecondary: '#9DAAA3',
-  textMuted: '#78857E',
+  text: '#111827',
+  textSecondary: '#6B7280',
+  textMuted: '#6B7280',
 
   // Semantic roles
-  success: '#8FD14F',
-  successTint: '#1E2A16',
-  warning: '#E9B44C',
-  warningTint: '#2E2514',
-  error: '#F07178',
-  errorTint: '#32191B',
-  info: '#7DA7F0',
-  infoTint: '#162235',
+  success: '#047857',
+  successTint: '#ECFDF5',
+  warning: '#B45309',
+  warningTint: '#FFFBEB',
+  error: '#DC2626',
+  errorTint: '#FEF2F2',
+  info: '#006493',
+  infoTint: '#EBF7FF',
 } as const;
 
 export const WASEEL_TYPOGRAPHY = {

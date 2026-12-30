@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  formatCrossRate,
   formatDateOnly,
   formatDateTime,
   formatMoney,
@@ -308,8 +309,8 @@ export function StatementTab({
                     <th className="px-3.5 py-3">التاريخ</th>
                     <th className="px-3.5 py-3">المرجع</th>
                     <th className="px-3.5 py-3">البيان والطرف المقابل</th>
-                    <th className="px-3.5 py-3">مدين</th>
-                    <th className="px-3.5 py-3">دائن</th>
+                    <th className="px-3.5 py-3">مدين (عليه)</th>
+                    <th className="px-3.5 py-3">دائن (له)</th>
                     <th className="px-3.5 py-3">الرصيد التراكمي</th>
                   </tr>
                 </thead>
@@ -355,6 +356,28 @@ export function StatementTab({
                                 </span>
                               )}
                             </div>
+                            {entry.conversion && (
+                              <div className="mt-0.5 text-[12px] text-text tabular-nums print:text-black">
+                                من{" "}
+                                <bdi dir="ltr">
+                                  {formatMoney(entry.conversion.fromAmount, {
+                                    symbol: entry.conversion.fromCurrencyCode,
+                                    decimals: entry.conversion.fromDecimals,
+                                  })}
+                                </bdi>{" "}
+                                إلى{" "}
+                                <bdi dir="ltr">
+                                  {formatMoney(entry.conversion.toAmount, {
+                                    symbol: entry.conversion.toCurrencyCode,
+                                    decimals: entry.conversion.toDecimals,
+                                  })}
+                                </bdi>{" "}
+                                — سعر الصرف{" "}
+                                <bdi dir="ltr">
+                                  {formatCrossRate(entry.conversion.rate)}
+                                </bdi>
+                              </div>
+                            )}
                             {(entry.senderFullName ||
                               entry.receiverFullName) && (
                               <div className="mt-0.5 text-[11px] text-text-secondary print:text-neutral-700">

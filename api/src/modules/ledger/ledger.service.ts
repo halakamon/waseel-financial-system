@@ -29,6 +29,15 @@ interface StatementRawRow {
   sender_full_name: string | null;
   receiver_full_name: string | null;
   notes: string | null;
+  voucher_no: string | null;
+  voucher_notes: string | null;
+  voucher_rate: string | null;
+  from_code: string | null;
+  from_amount: string | null;
+  from_decimals: number | null;
+  to_code: string | null;
+  to_amount: string | null;
+  to_decimals: number | null;
 }
 
 interface OpeningBalanceRow {
@@ -471,21 +480,35 @@ export class LedgerService {
           AND ae.currency_id = ${query.currencyId}::uuid
       )
       SELECT
-        id,
-        entry_date,
-        entry_type,
-        reference_no,
-        debit::text,
-        credit::text,
-        delta::text,
-        status,
-        counterparty_name,
-        sender_full_name,
-        receiver_full_name,
-        notes
-      FROM raw_entries
+        r.id,
+        r.entry_date,
+        r.entry_type,
+        r.reference_no,
+        r.debit::text,
+        r.credit::text,
+        r.delta::text,
+        r.status,
+        r.counterparty_name,
+        r.sender_full_name,
+        r.receiver_full_name,
+        r.notes,
+        v.reference_no AS voucher_no,
+        v.notes AS voucher_notes,
+        v.applied_rate::text AS voucher_rate,
+        fc.code AS from_code,
+        v.from_amount::text AS from_amount,
+        fc.decimal_places AS from_decimals,
+        tc.code AS to_code,
+        v.to_amount::text AS to_amount,
+        tc.decimal_places AS to_decimals
+      FROM raw_entries r
+      -- The two entries a currency conversion writes point back to their voucher
+      LEFT JOIN exchange_vouchers v
+        ON r.id = v.from_entry_id::text OR r.id = v.to_entry_id::text
+      LEFT JOIN currencies fc ON fc.id = v.from_currency_id
+      LEFT JOIN currencies tc ON tc.id = v.to_currency_id
       WHERE ${dateWhere}
-      ORDER BY entry_date ASC, id ASC
+      ORDER BY r.entry_date ASC, r.id ASC
     `;
 
     let running = openingBalance;
@@ -504,8 +527,19 @@ export class LedgerService {
       return {
         id: row.id,
         date: row.entry_date,
-        type: row.entry_type,
-        referenceNo: row.reference_no,
+        type: row.voucher_no ? 'CURRENCY_CONVERSION' : row.entry_type,
+        referenceNo: row.voucher_no ?? row.reference_no,
+        conversion: row.voucher_no
+          ? {
+              fromCurrencyCode: row.from_code!,
+              fromAmount: row.from_amount!,
+              fromDecimals: row.from_decimals!,
+              toCurrencyCode: row.to_code!,
+              toAmount: row.to_amount!,
+              toDecimals: row.to_decimals!,
+              rate: row.voucher_rate!,
+            }
+          : null,
         counterpartyName: row.counterparty_name,
         senderFullName: row.sender_full_name,
         receiverFullName: row.receiver_full_name,
@@ -513,7 +547,8 @@ export class LedgerService {
         debit: debit.toFixed(4),
         credit: credit.toFixed(4),
         runningBalance: running.toFixed(4),
-        notes: row.notes,
+        // The entry's own note repeats the voucher number, so show what the cashier typed
+        notes: row.voucher_no ? row.voucher_notes : row.notes,
       };
     });
 

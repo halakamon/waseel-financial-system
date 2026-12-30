@@ -57,3 +57,22 @@ test('a start date carries earlier entries into the opening balance', async () =
   expect(s.openingBalance).toBe('1010.0000');
   expect(s.closingBalance).toBe('700.0000');
 });
+
+test('a conversion shows its voucher number and both amounts in each currency', async () => {
+  await activity();
+  const voucher = await prisma.exchangeVoucher.findFirstOrThrow();
+  const conversion = {
+    fromCurrencyCode: 'USD', fromAmount: '60.0000',
+    toCurrencyCode: 'SYP', toAmount: '840000.0000',
+  };
+
+  const usd = (await statement()).entries.filter((e) => e.type === 'CURRENCY_CONVERSION');
+  expect(usd).toHaveLength(1);
+  expect(usd[0]).toMatchObject({ referenceNo: voucher.referenceNo, credit: '60.0000', conversion });
+
+  const syp = await ledger.getPartyStatement(ids.office, { currencyId: ids.syp });
+  expect(syp.entries).toHaveLength(1);
+  expect(syp.entries[0]).toMatchObject({
+    type: 'CURRENCY_CONVERSION', referenceNo: voucher.referenceNo, debit: '840000.0000', conversion,
+  });
+});

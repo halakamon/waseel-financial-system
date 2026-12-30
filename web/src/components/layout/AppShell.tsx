@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   })).filter((section) => section.items.length > 0);
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-surface">
+    <div className="flex h-full flex-col bg-card">
       <div className="flex h-14 items-center justify-between border-b border-divider px-4">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-primary/40 bg-primary-tint text-[15px] font-semibold text-primary">
@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setDrawerOpen(false)}
           aria-label="إغلاق القائمة"
-          className="rounded-xl p-1.5 text-text-secondary hover:bg-card hover:text-text lg:hidden"
+          className="rounded-xl p-1.5 text-text-secondary hover:bg-surface hover:text-text lg:hidden"
         >
           <X className="h-5 w-5" strokeWidth={1.75} />
         </button>
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={`relative flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[14px] transition-colors ${
                     isActive
                       ? 'border-primary/35 bg-primary-tint font-medium text-primary'
-                      : 'border-transparent text-text-secondary hover:bg-card hover:text-text'
+                      : 'border-transparent text-text-secondary hover:bg-surface hover:text-text'
                   }`}
                 >
                   {isActive && (
@@ -139,14 +139,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             aria-label="إغلاق"
             onClick={() => setDrawerOpen(false)}
-            className="flex-1 bg-black/60"
+            className="flex-1 bg-black/40"
           />
         </div>
       )}
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-divider bg-surface px-4 lg:hidden print:hidden">
+        <header className="flex h-14 items-center justify-between border-b border-divider bg-card px-4 lg:hidden print:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
