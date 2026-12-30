@@ -21,6 +21,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { CurrenciesService } from './currencies.service';
+import { ApplyRateSyncDto } from './dto/apply-rate-sync.dto';
 import { CreateCurrencyDto } from './dto/create-currency.dto';
 import { CreateManualRateDto } from './dto/create-manual-rate.dto';
 import { QueryRatesDto } from './dto/query-rates.dto';
@@ -84,6 +85,30 @@ export class CurrenciesController {
     @Ip() ip: string,
   ) {
     return this.exchangeRatesService.createManualRate(dto, actor.id, ip);
+  }
+
+  @Post('rates/sync/preview')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('currencies:write')
+  @ApiOperation({
+    summary: 'Fetch external API exchange rates for review/editing without saving',
+  })
+  previewSyncRates() {
+    return this.exchangeRatesService.previewSyncFromExternalApi();
+  }
+
+  @Post('rates/sync/apply')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('currencies:write')
+  @ApiOperation({
+    summary: 'Confirm and save selected/edited exchange rates from a sync preview',
+  })
+  applySyncRates(
+    @Body() dto: ApplyRateSyncDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    return this.exchangeRatesService.applySyncedRates(dto, actor.id, ip);
   }
 
   @Post('rates/sync')

@@ -541,3 +541,43 @@ export interface AccountEntry {
   voidedBy?: { id: string; fullName: string } | null;
   voidedAt?: string | null;
 }
+
+export interface RateSyncPreviewItem {
+  quoteCurrencyId: string;
+  code: string;
+  name: string;
+  symbol: string;
+  decimalPlaces: number;
+  currentRate: string | null;
+  currentSource: RateSource | null;
+  currentEffectiveAt: string | null;
+  fetchedRate: string | null;
+  delta: string | null;
+  percentChange: string | null;
+  availableInApi: boolean;
+}
+
+export interface RateSyncPreviewResponse {
+  baseCurrency: {
+    id: string;
+    code: string;
+    name: string;
+    symbol: string;
+  };
+  fetchedAt: string;
+  skippedCodes: string[];
+  items: RateSyncPreviewItem[];
+}
+
+export interface ApplyRateSyncItem {
+  quoteCurrencyId: string;
+  rate: number;
+  fetchedRate?: number;
+  source?: RateSource;
+}
+
+export interface ApplyRateSyncResponse {
+  baseCurrency: string;
+  updatedCount: number;
+  rates: ExchangeRate[];
+}

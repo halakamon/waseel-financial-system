@@ -1,3 +1,4 @@
+import { ApplyRateSyncDto } from './dto/apply-rate-sync.dto';
 import {
   BadRequestException,
   Injectable,
@@ -219,25 +220,11 @@ export class ExchangeRatesService {
     }
   }
 
-  async syncFromExternalApi(actorId: string | null, ipAddress?: string) {
-    const base = await this.getBaseCurrency();
-    const quoteCurrencies = await this.prisma.currency.findMany({
-      where: { isBase: false, isActive: true },
-    });
-
-    if (quoteCurrencies.length === 0) {
-      return {
-        baseCurrency: base.code,
-        updatedCount: 0,
-        skippedCodes: [],
-        rates: [],
-      };
-    }
-
+  private async fetchExternalRates(baseCode: string): Promise<Record<string, number>> {
     const apiBaseUrl = this.config
       .get('EXCHANGE_RATE_API_URL', { infer: true })
       .replace(/\/$/, '');
-    const url = `${apiBaseUrl}/${encodeURIComponent(base.code)}`;
+    const url = `${apiBaseUrl}/${encodeURIComponent(baseCode)}`;
 
     let payload: ExternalRatesResponse;
     try {
@@ -262,6 +249,216 @@ export class ExchangeRatesService {
       );
     }
 
+    return payload.rates;
+  }
+
+  async previewSyncFromExternalApi() {
+    const base = await this.getBaseCurrency();
+    const [quoteCurrencies, latestRates] = await Promise.all([
+      this.prisma.currency.findMany({
+        where: { isBase: false, isActive: true },
+        orderBy: { code: 'asc' },
+      }),
+      this.getLatestRates(),
+    ]);
+
+    const latestByQuoteId = new Map(latestRates.map((r) => [r.quoteCurrencyId, r]));
+
+    if (quoteCurrencies.length === 0) {
+      return {
+        baseCurrency: {
+          id: base.id,
+          code: base.code,
+          name: base.name,
+          symbol: base.symbol,
+        },
+        fetchedAt: new Date().toISOString(),
+        skippedCodes: [],
+        items: [],
+      };
+    }
+
+    const externalRates = await this.fetchExternalRates(base.code);
+    const skippedCodes: string[] = [];
+
+    const items = quoteCurrencies.map((quote) => {
+      const current = latestByQuoteId.get(quote.id);
+      const rawValue = externalRates[quote.code];
+      const availableInApi =
+        typeof rawValue === 'number' && Number.isFinite(rawValue) && rawValue > 0;
+
+      if (!availableInApi) {
+        skippedCodes.push(quote.code);
+      }
+
+      const fetchedDec = availableInApi
+        ? new Prisma.Decimal(rawValue.toFixed(6))
+        : null;
+      const currentDec = current ? new Prisma.Decimal(current.rate.toString()) : null;
+
+      const delta =
+        fetchedDec && currentDec ? fetchedDec.minus(currentDec).toFixed(6) : null;
+      const percentChange =
+        fetchedDec && currentDec && currentDec.gt(0)
+          ? fetchedDec
+              .minus(currentDec)
+              .div(currentDec)
+              .mul(100)
+              .toDecimalPlaces(2)
+              .toString()
+          : null;
+
+      return {
+        quoteCurrencyId: quote.id,
+        code: quote.code,
+        name: quote.name,
+        symbol: quote.symbol,
+        decimalPlaces: quote.decimalPlaces,
+        currentRate: currentDec ? currentDec.toFixed(6) : null,
+        currentSource: current?.source ?? null,
+        currentEffectiveAt: current?.effectiveAt?.toISOString() ?? null,
+        fetchedRate: fetchedDec ? fetchedDec.toFixed(6) : null,
+        delta,
+        percentChange,
+        availableInApi,
+      };
+    });
+
+    return {
+      baseCurrency: {
+        id: base.id,
+        code: base.code,
+        name: base.name,
+        symbol: base.symbol,
+      },
+      fetchedAt: new Date().toISOString(),
+      skippedCodes,
+      items,
+    };
+  }
+
+  async applySyncedRates(
+    dto: ApplyRateSyncDto,
+    actorId: string,
+    ipAddress?: string,
+  ) {
+    const base = await this.getBaseCurrency();
+    const seen = new Set<string>();
+    for (const item of dto.items) {
+      if (seen.has(item.quoteCurrencyId)) {
+        throw new BadRequestException('Duplicate currency in rate sync batch');
+      }
+      seen.add(item.quoteCurrencyId);
+    }
+
+    const currencies = await this.prisma.currency.findMany({
+      where: { id: { in: Array.from(seen) } },
+    });
+    const currencyMap = new Map(currencies.map((c) => [c.id, c]));
+
+    for (const item of dto.items) {
+      const quote = currencyMap.get(item.quoteCurrencyId);
+      if (!quote || !quote.isActive) {
+        throw new NotFoundException(`Quote currency ${item.quoteCurrencyId} not found or inactive`);
+      }
+      if (quote.id === base.id) {
+        throw new BadRequestException('Cannot set an exchange rate from base currency to itself');
+      }
+    }
+
+    const effectiveAt = new Date();
+
+    const createdRates = await this.prisma.$transaction(async (tx) => {
+      const rows = [];
+      const auditPairs: Array<{
+        pair: string;
+        rate: string;
+        fetchedRate: string | null;
+        source: RateSource;
+      }> = [];
+
+      for (const item of dto.items) {
+        const quote = currencyMap.get(item.quoteCurrencyId)!;
+        const rateDec = new Prisma.Decimal(item.rate.toString()).toDecimalPlaces(6);
+        const fetchedDec =
+          item.fetchedRate !== undefined
+            ? new Prisma.Decimal(item.fetchedRate.toString()).toDecimalPlaces(6)
+            : null;
+
+        const source =
+          item.source === RateSource.MANUAL
+            ? RateSource.MANUAL
+            : fetchedDec && rateDec.eq(fetchedDec)
+              ? RateSource.API
+              : RateSource.MANUAL;
+
+        const row = await tx.exchangeRate.create({
+          data: {
+            baseCurrencyId: base.id,
+            quoteCurrencyId: quote.id,
+            rate: rateDec,
+            source,
+            effectiveAt,
+            createdById: actorId,
+          },
+          include: {
+            baseCurrency: { select: { id: true, code: true } },
+            quoteCurrency: { select: { id: true, code: true, name: true } },
+          },
+        });
+
+        rows.push(row);
+        auditPairs.push({
+          pair: `${base.code}/${quote.code}`,
+          rate: rateDec.toString(),
+          fetchedRate: fetchedDec ? fetchedDec.toString() : null,
+          source,
+        });
+      }
+
+      await this.auditService.record(
+        {
+          actorId,
+          entityType: 'ExchangeRate',
+          entityId: base.id,
+          action: 'API_SYNC_CONFIRMED',
+          afterData: {
+            baseCurrency: base.code,
+            updatedCount: rows.length,
+            rates: auditPairs,
+          },
+          ipAddress,
+        },
+        tx,
+      );
+
+      return rows;
+    });
+
+    return {
+      baseCurrency: base.code,
+      updatedCount: createdRates.length,
+      rates: createdRates,
+    };
+  }
+
+  async syncFromExternalApi(actorId: string | null, ipAddress?: string) {
+    const base = await this.getBaseCurrency();
+    const quoteCurrencies = await this.prisma.currency.findMany({
+      where: { isBase: false, isActive: true },
+    });
+
+    if (quoteCurrencies.length === 0) {
+      return {
+        baseCurrency: base.code,
+        updatedCount: 0,
+        skippedCodes: [],
+        rates: [],
+      };
+    }
+
+    const externalRates = await this.fetchExternalRates(base.code);
+
     const effectiveAt = new Date();
     const skippedCodes: string[] = [];
     const toInsert: Array<{
@@ -270,7 +467,7 @@ export class ExchangeRatesService {
     }> = [];
 
     for (const quote of quoteCurrencies) {
-      const value = payload.rates[quote.code];
+      const value = externalRates[quote.code];
       if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
         toInsert.push({ quote, rate: new Prisma.Decimal(value.toFixed(6)) });
       } else {

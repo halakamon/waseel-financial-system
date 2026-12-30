@@ -23,6 +23,9 @@ import type {
   SyncPushResponse,
   TokenPair,
   AccountEntry,
+  ApplyRateSyncItem,
+  ApplyRateSyncResponse,
+  RateSyncPreviewResponse,
   AccountEntryDirection,
   AccountEntryStatus,
   AccountEntryType,
@@ -204,6 +207,15 @@ export function createWaseelApi(config: ApiClientConfig) {
         id: string,
         body: { name?: string; symbol?: string; decimalPlaces?: number; isActive?: boolean },
       ) => http.request<Currency>(`/currencies/${id}`, { method: 'PATCH', body }),
+      previewSyncRates: () =>
+        http.request<RateSyncPreviewResponse>('/currencies/rates/sync/preview', {
+          method: 'POST',
+        }),
+      applySyncRates: (items: ApplyRateSyncItem[]) =>
+        http.request<ApplyRateSyncResponse>('/currencies/rates/sync/apply', {
+          method: 'POST',
+          body: { items },
+        }),
       syncRates: () =>
         http.request<Record<string, unknown>>('/currencies/rates/sync', { method: 'POST' }),
       recordManualRate: (body: { quoteCurrencyId: string; rate: number }) =>

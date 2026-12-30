@@ -12,6 +12,7 @@ import {
   type Currency,
   type ExchangeRate,
   type PaginationMeta,
+  type RateSyncPreviewResponse,
 } from '@shared';
 import {
   ArrowUpDown,
@@ -32,6 +33,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { Select } from '@/components/ui/Select';
 import { CrossRatesSection } from './CrossRatesSection';
+import { RateSyncPreviewModal } from './RateSyncPreviewModal';
 
 type TabKey = 'currencies' | 'history';
 
@@ -46,6 +48,10 @@ export default function CurrenciesPage() {
   const [latestRates, setLatestRates] = useState<ExchangeRate[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [syncingCurrencyId, setSyncingCurrencyId] = useState<string | null>(null);
+  const [syncPreview, setSyncPreview] = useState<RateSyncPreviewResponse | null>(null);
+  const [syncPreselectId, setSyncPreselectId] = useState<string | null>(null);
+  const [syncModalKey, setSyncModalKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -162,23 +168,25 @@ export default function CurrenciesPage() {
     return currencies.find((c) => c.id === currencyId);
   }
 
-  async function handleSyncExternalRates() {
+  async function handleSyncExternalRates(preselectCurrencyId?: string) {
     setSyncing(true);
+    setSyncingCurrencyId(preselectCurrencyId ?? null);
     setError(null);
     setSuccessMsg(null);
     try {
-      await waseelApi.currencies.syncRates();
-      setSuccessMsg('تمت مزامنة أسعار الصرف من المصدر الخارجي بنجاح');
-      triggerReload();
-      void useReferenceStore.getState().refreshRates();
+      const preview = await waseelApi.currencies.previewSyncRates();
+      setSyncPreview(preview);
+      setSyncPreselectId(preselectCurrencyId ?? null);
+      setSyncModalKey((k) => k + 1);
     } catch (err) {
       setError(
         err instanceof WaseelApiError
           ? err.message
-          : 'تعذرت مزامنة أسعار الصرف حالياً (يمكنك الإدخال يدوياً)',
+          : 'تعذر جلب أسعار الصرف من المصدر الخارجي حالياً (يمكنك الإدخال يدوياً)',
       );
     } finally {
       setSyncing(false);
+      setSyncingCurrencyId(null);
     }
   }
 
@@ -462,6 +470,17 @@ export default function CurrenciesPage() {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-2">
+                            {canSyncRates && !currency.isBase && currency.isActive && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                loading={syncing && syncingCurrencyId === currency.id}
+                                onClick={() => void handleSyncExternalRates(currency.id)}
+                                icon={<CloudDownload className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                              >
+                                مزامنة
+                              </Button>
+                            )}
                             {canManualRate && !currency.isBase && currency.isActive && (
                               <Button
                                 variant="secondary"
@@ -596,6 +615,25 @@ export default function CurrenciesPage() {
           </Card>
         </div>
       )}
+
+      {/* Rate Sync Preview & Edit Modal */}
+      <RateSyncPreviewModal
+        key={syncModalKey}
+        open={Boolean(syncPreview)}
+        preview={syncPreview}
+        preselectCurrencyId={syncPreselectId}
+        onClose={() => {
+          setSyncPreview(null);
+          setSyncPreselectId(null);
+        }}
+        onApplied={(count) => {
+          setSyncPreview(null);
+          setSyncPreselectId(null);
+          setSuccessMsg(`تم اعتماد وتحديث أسعار الصرف لـ ${count} عملة بنجاح`);
+          triggerReload();
+          void useReferenceStore.getState().refreshRates();
+        }}
+      />
 
       {/* Create Currency Modal */}
       <Modal
