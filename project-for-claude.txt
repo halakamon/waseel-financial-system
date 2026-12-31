@@ -1,0 +1,5698 @@
+﻿# FILE LIST
+mobile\app.json
+mobile\babel.config.js
+mobile\expo-env.d.ts
+mobile\metro.config.js
+mobile\package.json
+mobile\setup.mjs
+mobile\tsconfig.json
+mobile\src\app\login.tsx
+mobile\src\app\new-transfer.tsx
+mobile\src\app\party-statement.tsx
+mobile\src\app\transfer-details.tsx
+mobile\src\app\_layout.tsx
+mobile\src\app\(tabs)\index.tsx
+mobile\src\app\(tabs)\more.tsx
+mobile\src\app\(tabs)\_layout.tsx
+mobile\src\constants\colors.ts
+mobile\src\constants\endpoints.ts
+mobile\src\constants\radius.ts
+mobile\src\constants\shadows.ts
+mobile\src\constants\spacing.ts
+mobile\src\constants\storageKeys.ts
+mobile\src\constants\theme.ts
+mobile\src\constants\typography.ts
+mobile\src\core\api\index.ts
+mobile\src\core\api\runtime.ts
+mobile\src\core\logging\logger.ts
+mobile\src\core\providers\AppProviders\index.tsx
+mobile\src\features\auth\components\LoginForm.tsx
+mobile\src\features\auth\hooks\useLogin.ts
+mobile\src\features\auth\screens\LoginScreen.styles.ts
+mobile\src\features\auth\screens\LoginScreen.tsx
+mobile\src\features\finance\screens\HomeScreen.styles.ts
+mobile\src\features\finance\screens\HomeScreen.tsx
+mobile\src\features\finance\screens\NewTransferScreen.styles.ts
+mobile\src\features\finance\screens\NewTransferScreen.tsx
+mobile\src\features\finance\screens\PartyStatementScreen.styles.ts
+mobile\src\features\finance\screens\PartyStatementScreen.tsx
+mobile\src\features\finance\screens\TransferDetailsScreen.styles.ts
+mobile\src\features\finance\screens\TransferDetailsScreen.tsx
+mobile\src\features\home\pages\home\helpers.ts
+mobile\src\features\home\pages\home\index.tsx
+mobile\src\features\home\pages\home\styles.ts
+mobile\src\features\settings\pages\more\helpers.ts
+mobile\src\features\settings\pages\more\index.tsx
+mobile\src\features\settings\pages\more\styles.ts
+mobile\src\hooks\usePersistedState.ts
+mobile\src\hooks\useResponsive.ts
+mobile\src\i18n\index.ts
+mobile\src\i18n\locales\ar.json
+mobile\src\i18n\locales\en.json
+mobile\src\interfaces\index.ts
+mobile\src\services\apiClient.ts
+mobile\src\shared\ui\AppBar\index.tsx
+mobile\src\shared\ui\AppBar\styles.ts
+mobile\src\shared\ui\AppButton\index.tsx
+mobile\src\shared\ui\AppButton\styles.ts
+mobile\src\shared\ui\AppCard\index.tsx
+mobile\src\shared\ui\AppCard\styles.ts
+mobile\src\shared\ui\AppInput\index.tsx
+mobile\src\shared\ui\AppInput\styles.ts
+mobile\src\utils\array.ts
+mobile\src\utils\date.ts
+mobile\src\utils\validation.ts
+shared\index.ts
+shared\api\client.ts
+shared\api\endpoints.ts
+shared\api\index.ts
+shared\hooks\index.ts
+shared\hooks\useDebouncedValue.ts
+shared\hooks\usePagination.ts
+shared\hooks\useTransferPreview.ts
+shared\schemas\auth.schema.ts
+shared\schemas\currency.schema.ts
+shared\schemas\dhimam.schema.ts
+shared\schemas\index.ts
+shared\schemas\party.schema.ts
+shared\schemas\payment.schema.ts
+shared\schemas\settlement.schema.ts
+shared\schemas\transfer.schema.ts
+shared\schemas\user.schema.ts
+shared\stores\auth.store.ts
+shared\stores\index.ts
+shared\stores\preferences.store.ts
+shared\stores\reference.store.ts
+shared\stores\storage.ts
+shared\tokens\theme.ts
+shared\types\api.ts
+shared\types\entities.ts
+shared\types\enums.ts
+shared\types\index.ts
+shared\utils\index.ts
+shared\utils\labels.ts
+shared\utils\money.ts
+shared\utils\rbac.ts
+
+===== mobile\app.json =====
+{
+  "expo": {
+    "name": "Waseel",
+    "slug": "waseel",
+    "scheme": "waseel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
+
+
+===== mobile\babel.config.js =====
+module.exports = function (api) {
+  api.cache(true);
+  return {
+    presets: ['babel-preset-expo']
+  };
+};
+
+
+===== mobile\expo-env.d.ts =====
+/// <reference types="expo/types" />
+
+// NOTE: This file should not be edited and should be in your git ignore
+
+===== mobile\metro.config.js =====
+const path = require('path');
+const { getDefaultConfig } = require('expo/metro-config');
+
+const projectRoot = __dirname;
+const workspaceRoot = path.resolve(projectRoot, '..');
+
+const config = getDefaultConfig(projectRoot);
+
+config.watchFolders = [workspaceRoot];
+
+config.resolver.nodeModulesPaths = [
+  path.resolve(projectRoot, 'node_modules'),
+  path.resolve(workspaceRoot, 'node_modules'),
+];
+
+module.exports = config;
+
+
+===== mobile\package.json =====
+{
+  "name": "waseel-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.18",
+    "expo-router": "~58.1.2",
+    "expo-status-bar": "~58.0.6",
+    "lucide-react-native": "^1.97.0",
+    "react": "19.3.0",
+    "react-dom": "^19.3.0",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-worklets": "^0.13.3",
+    "zustand": "^5.1.1"
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}
+
+
+===== mobile\setup.mjs =====
+// بيعدّل إعدادات المشروع الجديد. شغّليه مرة وحدة: node setup.mjs
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+
+const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const save = (file, data) => writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+
+const pkg = read('package.json');
+pkg.main = 'expo-router/entry';
+save('package.json', pkg);
+
+const app = read('app.json');
+app.expo.scheme = app.expo.slug;
+app.expo.plugins = [...new Set([...(app.expo.plugins ?? []), 'expo-router'])];
+save('app.json', app);
+
+rmSync('App.tsx', { force: true });
+rmSync('index.ts', { force: true });
+console.log('Done');
+
+
+===== mobile\tsconfig.json =====
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
+}
+
+===== mobile\src\app\login.tsx =====
+export { default } from '@/features/auth/screens/LoginScreen';
+
+
+===== mobile\src\app\new-transfer.tsx =====
+import React from 'react';
+import { useRouter } from 'expo-router';
+import NewTransferScreen from '@/features/finance/screens/NewTransferScreen';
+
+export default function NewTransferRoute() {
+  const router = useRouter();
+
+  return (
+    <NewTransferScreen
+      onBack={() => router.back()}
+      onReview={(data) => router.push({ pathname: '/transfer-details', params: { senderFullName: data.senderFullName, receiverFullName: data.receiverFullName } })}
+    />
+  );
+}
+
+===== mobile\src\app\party-statement.tsx =====
+import React from 'react';
+import { Alert } from 'react-native';
+import { useRouter } from 'expo-router';
+import PartyStatementScreen from '@/features/finance/screens/PartyStatementScreen';
+
+export default function PartyStatementRoute() {
+  const router = useRouter();
+
+  return (
+    <PartyStatementScreen
+      onBack={() => router.back()}
+      onSettle={() => Alert.alert('تسوية الحساب', 'سيتم ربط التسوية لاحقاً.')}
+      onTransactionPress={() => router.push('/transfer-details')}
+    />
+  );
+}
+
+===== mobile\src\app\transfer-details.tsx =====
+import React from 'react';
+import { Alert } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import TransferDetailsScreen from '@/features/finance/screens/TransferDetailsScreen';
+
+export default function TransferDetailsRoute() {
+  const router = useRouter();
+  const { senderFullName, receiverFullName } = useLocalSearchParams<{ senderFullName?: string; receiverFullName?: string }>();
+
+  return (
+    <TransferDetailsScreen
+      senderFullName={senderFullName}
+      receiverFullName={receiverFullName}
+      onBack={() => router.back()}
+      onAddPayment={() => Alert.alert('تسجيل دفعة', 'سيتم ربط تسجيل الدفعات لاحقاً.')}
+      onShareReceipt={() => Alert.alert('الإيصال', 'سيتم تفعيل مشاركة الإيصال لاحقاً.')}
+      onCancelTransfer={() => Alert.alert('إلغاء الحوالة', 'سيتم ربط إلغاء الحوالة لاحقاً.')}
+    />
+  );
+}
+
+===== mobile\src\app\_layout.tsx =====
+import { useEffect } from 'react';
+import { I18nManager } from 'react-native';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { AppProviders } from '@/core/providers/AppProviders';
+import { useAuthStore } from '@/core/api';
+
+I18nManager.allowRTL(true);
+I18nManager.forceRTL(true);
+
+function AuthGuard() {
+  const router = useRouter();
+  const segments = useSegments();
+
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+
+    const onLoginScreen = segments[0] === 'login';
+
+    if (!accessToken && !onLoginScreen) {
+      router.replace('/login');
+    } else if (accessToken && onLoginScreen) {
+      router.replace('/');
+    }
+  }, [hasHydrated, accessToken, segments, router]);
+
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
+
+export default function RootLayout() {
+  return (
+    <AppProviders>
+      <AuthGuard />
+    </AppProviders>
+  );
+}
+
+===== mobile\src\app\(tabs)\index.tsx =====
+import React from 'react';
+import { Alert } from 'react-native';
+import { useRouter } from 'expo-router';
+import HomeScreen from '@/features/finance/screens/HomeScreen';
+
+export default function HomeRoute() {
+  const router = useRouter();
+
+  return (
+    <HomeScreen
+      userName="مستخدم وصّل"
+      onNewTransfer={() => router.push('/new-transfer')}
+      onReceive={() => Alert.alert('قبض دفعة', 'سيتم تفعيل تسجيل الدفعات قريباً.')}
+      onPay={() => Alert.alert('دفع دفعة', 'سيتم تفعيل تسجيل الدفعات قريباً.')}
+      onNotificationsPress={() => Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة حالياً.')}
+      onViewAllTransfers={() => router.push('/party-statement')}
+      onTransferPress={() => router.push('/transfer-details')}
+    />
+  );
+}
+
+===== mobile\src\app\(tabs)\more.tsx =====
+export { default } from '@/features/settings/pages/more';
+
+
+===== mobile\src\app\(tabs)\_layout.tsx =====
+import { Tabs } from "expo-router";
+import { House, MoreHorizontal } from "lucide-react-native";
+import { colors } from "../../constants/colors";
+
+export default function TabsLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: {
+          display: "flex",
+          height: 65,
+          paddingTop: 5,
+          paddingBottom: 5,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          elevation: 0,
+        },
+        tabBarItemStyle: {
+          flex: 1,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "600",
+          marginTop: 3,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "الرئيسية",
+          tabBarIcon: ({ color, size }) => (
+            <House color={color} size={size} strokeWidth={2} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{
+          title: "المزيد",
+          tabBarIcon: ({ color, size }) => (
+            <MoreHorizontal color={color} size={size} strokeWidth={2} />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}
+
+
+===== mobile\src\constants\colors.ts =====
+export const colors = {
+  primary: "#FF6B1A",
+  primaryContainer: "#FFF0E8",
+  onPrimary: "#FFFFFF",
+
+  background: "#FAFAFA",
+  surface: "#FFFFFF",
+  surfaceMuted: "#F9FAFB",
+
+  text: "#111827",
+  muted: "#6B7280",
+  border: "#E5E7EB",
+
+  success: "#10B981",
+  successBackground: "#ECFDF5",
+
+  error: "#EF4444",
+  errorBackground: "#FEF2F2",
+
+  warning: "#F59E0B",
+  warningBackground: "#FFFBEB",
+
+  info: "#0284C7",
+  infoBackground: "#EFF6FF",
+
+
+  inputBackground: '#F9FAFB',
+primaryPressed: '#E85D12',
+
+security: '#10B981',
+placeholder: '#9CA3AF',
+
+};
+
+
+===== mobile\src\constants\endpoints.ts =====
+export const endpoints = {
+  baseUrl: 'http://192.168.1.100:3000/api',
+};
+
+===== mobile\src\constants\radius.ts =====
+export const radius = { sm: 8, md: 12, lg: 20, full: 999 };
+
+
+===== mobile\src\constants\shadows.ts =====
+export const shadows = {
+  card: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+};
+
+
+===== mobile\src\constants\spacing.ts =====
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
+
+
+===== mobile\src\constants\storageKeys.ts =====
+export const storageKeys = {
+  settings: 'app.settings',
+} as const;
+
+
+===== mobile\src\constants\theme.ts =====
+import { colors } from './colors';
+import { radius } from './radius';
+import { shadows } from './shadows';
+import { spacing } from './spacing';
+import { typography } from './typography';
+
+export const theme = { colors, radius, shadows, spacing, typography };
+
+
+===== mobile\src\constants\typography.ts =====
+export const typography = {
+  title: { fontSize: 22, fontWeight: '700' },
+  body: { fontSize: 16, fontWeight: '400' },
+  caption: { fontSize: 13, fontWeight: '400' },
+} as const;
+
+
+===== mobile\src\core\api\index.ts =====
+export {
+  api,
+  authStore,
+  referenceStore,
+  useAuthStore,
+  useReferenceStore,
+} from './runtime';
+
+===== mobile\src\core\api\runtime.ts =====
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createWaseelApi } from '../../../../shared/api';
+import { createAuthStore } from '../../../../shared/stores/auth.store';
+import { createReferenceStore } from '../../../../shared/stores/reference.store';
+import { logInfo, logWarn } from '@/core/logging/logger';
+
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
+
+if (!API_BASE_URL) {
+  throw new Error('[WASEEL CONFIG] EXPO_PUBLIC_API_BASE_URL is missing');
+}
+
+logInfo('API.RUNTIME.INITIALIZING');
+
+export const authStore = createAuthStore(AsyncStorage);
+
+export const api = createWaseelApi({
+  baseUrl: API_BASE_URL,
+
+  getAccessToken: () => authStore.getState().accessToken,
+  getRefreshToken: () => authStore.getState().refreshToken,
+
+  onTokensRefreshed: (tokens) => {
+    logInfo('AUTH.TOKENS.REFRESHED');
+    authStore.getState().setTokens(tokens);
+  },
+
+  onSessionExpired: () => {
+    logWarn('AUTH.SESSION.EXPIRED');
+    authStore.getState().clearSession();
+  },
+
+  timeoutMs: 20000,
+});
+
+export const referenceStore = createReferenceStore(api, AsyncStorage);
+
+export const useAuthStore = authStore;
+export const useReferenceStore = referenceStore;
+
+logInfo('API.RUNTIME.INITIALIZED');
+
+
+===== mobile\src\core\logging\logger.ts =====
+type LogContext = Record<string, unknown>;
+
+function safeText(value: unknown): string {
+  if (typeof value !== 'string') return String(value ?? '');
+
+  return value
+    .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
+    .replace(/(password|token|authorization|secret)\s*[:=]\s*[^,\s;]+/gi, '$1=[REDACTED]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL]');
+}
+
+function safeContext(context?: LogContext) {
+  if (!context) return {};
+
+  return Object.fromEntries(
+    Object.entries(context).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? safeText(value) : value,
+    ]),
+  );
+}
+
+export function logInfo(event: string, context?: LogContext) {
+  console.info(`[WASEEL][INFO][${event}]`, safeContext(context));
+}
+
+export function logWarn(event: string, context?: LogContext) {
+  console.warn(`[WASEEL][WARN][${event}]`, safeContext(context));
+}
+
+export function logError(
+  event: string,
+  error: unknown,
+  context?: LogContext,
+) {
+  const err =
+    error && typeof error === 'object'
+      ? (error as Record<string, unknown>)
+      : {};
+
+  console.error(`[WASEEL][ERROR][${event}]`, {
+    ...safeContext(context),
+    errorName: safeText(err.name ?? 'UnknownError'),
+    errorMessage: safeText(
+      error instanceof Error ? error.message : String(error),
+    ),
+    status: err.status ?? err.statusCode ?? null,
+    code: safeText(err.code ?? ''),
+    path: safeText(err.path ?? ''),
+  });
+}
+
+
+===== mobile\src\core\providers\AppProviders\index.tsx =====
+import { useEffect, type ReactNode } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { authStore, referenceStore, useAuthStore } from '@/core/api';
+
+function ApiBootstrap() {
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  useEffect(() => {
+    if (hasHydrated && accessToken) {
+      void referenceStore.getState().refreshAll();
+    }
+  }, [hasHydrated, accessToken]);
+
+  useEffect(() => {
+    const unsubscribe = authStore.persist.onFinishHydration(() => {
+      const token = authStore.getState().accessToken;
+      if (token) {
+        void referenceStore.getState().refreshAll(true);
+      }
+    });
+
+    return unsubscribe;
+  }, []);
+
+  return null;
+}
+
+export function AppProviders({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <ApiBootstrap />
+      {children}
+    </SafeAreaProvider>
+  );
+}
+
+===== mobile\src\features\auth\components\LoginForm.tsx =====
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import styles from '../screens/LoginScreen.styles';
+import { ShieldCheck } from 'lucide-react-native';
+import { colors } from '../../../constants/colors';
+
+type Props = {
+  email: string;
+  password: string;
+  loading: boolean;
+  error: string;
+  onEmailChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onSubmit: () => void;
+};
+
+const T = {
+  title: 'مرحباً بك في وسيل',
+  description: 'أدخل بياناتك للوصول إلى حسابك',
+  email: 'البريد الإلكتروني',
+  emailPlaceholder: 'اكتب بريدك الإلكتروني',
+  password: 'كلمة المرور',
+  passwordPlaceholder: 'اكتب كلمة المرور',
+  submit: 'دخول إلى الحساب',
+};
+
+export default function LoginForm({
+  email,
+  password,
+  loading,
+  error,
+  onEmailChange,
+  onPasswordChange,
+  onSubmit,
+}: Props) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <Text style={styles.title}>{T.title}</Text>
+        <Text style={styles.description}>{T.description}</Text>
+    <View style={styles.security}>
+  <ShieldCheck size={17} color={colors.security} />
+  <Text style={styles.securityText}>اتصال آمن ومحمي</Text>
+</View>
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>{T.email}</Text>
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={onEmailChange}
+          placeholder={T.emailPlaceholder}
+          placeholderTextColor={colors.placeholder}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          textAlign="left"
+          editable={!loading}
+        />
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>{T.password}</Text>
+        <TextInput
+          style={styles.input}
+          value={password}
+          onChangeText={onPasswordChange}
+          placeholder={T.passwordPlaceholder}
+          placeholderTextColor={colors.placeholder}
+          secureTextEntry
+          textAlign="right"
+          editable={!loading}
+          onSubmitEditing={onSubmit}
+        />
+      </View>
+
+      {!!error && (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      )}
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.button,
+          pressed && !loading && styles.buttonPressed,
+          loading && styles.buttonDisabled,
+        ]}
+        onPress={onSubmit}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color={colors.onPrimary} />
+        ) : (
+          <Text style={styles.buttonText}>{T.submit}</Text>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+===== mobile\src\features\auth\hooks\useLogin.ts =====
+import { api, authStore } from "@/core/api";
+import { logError, logInfo, logWarn } from "@/core/logging/logger";
+import { useState } from "react";
+import { router } from "expo-router";
+
+export function useLogin() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleLogin(email: string, password: string) {
+    const startedAt = Date.now();
+
+    logInfo("AUTH.LOGIN.START", {
+      emailProvided: Boolean(email.trim()),
+      passwordProvided: Boolean(password),
+    });
+
+    if (!email.trim() || !password) {
+      logWarn("AUTH.LOGIN.VALIDATION_FAILED", {
+        emailProvided: Boolean(email.trim()),
+        passwordProvided: Boolean(password),
+      });
+      setError("يرجى إدخال البريد وكلمة المرور");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError("");
+
+      logInfo("AUTH.LOGIN.REQUEST_START");
+
+      const result = await api.auth.login({
+        email: email.trim(),
+        password,
+      });
+
+      logInfo("AUTH.LOGIN.REQUEST_SUCCESS", {
+        durationMs: Date.now() - startedAt,
+        userReturned: Boolean(result.user),
+        accessTokenReturned: Boolean(result.accessToken),
+        refreshTokenReturned: Boolean(result.refreshToken),
+      });
+
+      authStore.getState().setTokens(result);
+      logInfo("AUTH.LOGIN.TOKENS_STORED");
+
+      if (result.user) {
+        authStore.getState().setUser(result.user);
+        logInfo("AUTH.LOGIN.USER_STORED");
+      }
+
+      logInfo("AUTH.LOGIN.NAVIGATION_START");
+      router.replace("/");
+    } catch (err) {
+      logError("AUTH.LOGIN.FAILED", err, {
+        durationMs: Date.now() - startedAt,
+      });
+
+      setError(
+        err instanceof Error ? err.message : "حدث خطأ أثناء تسجيل الدخول",
+      );
+    } finally {
+      setLoading(false);
+      logInfo("AUTH.LOGIN.FINISHED", {
+        durationMs: Date.now() - startedAt,
+      });
+    }
+  }
+
+  return { loading, error, handleLogin };
+}
+
+
+===== mobile\src\features\auth\screens\LoginScreen.styles.ts =====
+import { StyleSheet } from 'react-native';
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#F3F6FB',
+  },
+  flex: {
+    flex: 1,
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 35,
+  },
+  content: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+  },
+  brandArea: {
+    alignItems: 'center',
+    marginBottom: 34,
+  },
+  logo: {
+    width: 76,
+    height: 76,
+    borderRadius: 23,
+    backgroundColor: '#173B67',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 13,
+    elevation: 5,
+  },
+  brand: {
+    fontSize: 29,
+    fontWeight: '800',
+    color: '#173B67',
+    textAlign: 'center',
+  },
+  tagline: {
+    fontSize: 13,
+    color: '#7B8798',
+    textAlign: 'center',
+    marginTop: 7,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 25,
+    borderWidth: 1,
+    borderColor: '#E9EDF3',
+    elevation: 4,
+    shadowColor: '#173B67',
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 7 },
+  },
+  cardHeader: {
+    marginBottom: 27,
+  },
+  title: {
+    fontSize: 21,
+    fontWeight: '800',
+    color: '#172F50',
+    textAlign: 'right',
+  },
+  description: {
+    fontSize: 13,
+    color: '#8792A1',
+    textAlign: 'right',
+    marginTop: 9,
+  },
+  field: {
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#34445A',
+    textAlign: 'right',
+    marginBottom: 9,
+  },
+  input: {
+    height: 55,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#DDE4ED',
+    backgroundColor: '#FAFBFD',
+    paddingHorizontal: 15,
+    color: '#203650',
+    fontSize: 15,
+  },
+  errorBox: {
+    backgroundColor: '#FFF1F0',
+    borderWidth: 1,
+    borderColor: '#F5D0CC',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 14,
+  },
+  errorText: {
+    color: '#B33A32',
+    fontSize: 13,
+    textAlign: 'right',
+  },
+  button: {
+    height: 55,
+    backgroundColor: '#173B67',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 5,
+  },
+  buttonPressed: {
+    backgroundColor: '#244F7F',
+  },
+  buttonDisabled: {
+    opacity: 0.65,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  security: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: 22,
+  },
+  securityText: {
+    color: '#718092',
+    fontSize: 12,
+  },
+  footer: {
+    textAlign: 'center',
+    color: '#929DAC',
+    fontSize: 12,
+    marginTop: 28,
+  },
+});
+
+export default styles;
+
+
+===== mobile\src\features\auth\screens\LoginScreen.tsx =====
+import { useState } from "react";
+import {
+
+  KeyboardAvoidingView,
+  Platform,
+
+  ScrollView,
+  StatusBar,
+  Text,
+  
+  View,
+} from "react-native";
+import LoginForm from "../components/LoginForm";
+
+import { Wallet } from "lucide-react-native";
+import styles from "./LoginScreen.styles";
+import { useLogin } from "../hooks/useLogin";
+// const { loading, error, handleLogin } = useLogin();
+const T = {
+  brand: "وسيل",
+
+  subtitle: "إدارة مالية أذكى، ومعاملاتك بكل وضوح",
+  login: "تسجيل الدخول",
+
+  loading: "جاري التحقق...",
+  required: "يرجى إدخال البريد وكلمة المرور",
+  footer: "نظام وسيل المالي",
+};
+
+export default function LoginScreen() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  // const [loading, setLoading] = useState(false);
+  // const [error, setError] = useState('');
+  const { loading, error, handleLogin } = useLogin();
+
+  return (
+    <View style={styles.root}>
+      <StatusBar barStyle="dark-content" />
+
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.content}>
+            <View style={styles.brandArea}>
+              <View style={styles.logo}>
+                <Wallet size={38} color="#FFFFFF" strokeWidth={1.8} />
+              </View>
+
+              <Text style={styles.brand}>{T.brand}</Text>
+              <Text style={styles.tagline}>{T.subtitle}</Text>
+            </View>
+
+            <LoginForm
+              email={email}
+              password={password}
+              loading={loading}
+              error={error}
+              onEmailChange={setEmail}
+              onPasswordChange={setPassword}
+              onSubmit={() => handleLogin(email, password)}
+            />
+
+            <Text style={styles.footer}>{T.footer}</Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+
+===== mobile\src\features\finance\screens\HomeScreen.styles.ts =====
+import { StyleSheet } from "react-native";
+import { colors } from "../../../constants/colors";
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 30,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 18,
+  },
+  profile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.primaryContainer,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontSize: 19,
+    fontWeight: "800",
+    color: colors.primary,
+  },
+  userName: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: colors.text,
+  },
+  notification: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notificationDot: {
+    position: "absolute",
+    top: 8,
+    right: 9,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.error,
+  },
+  connection: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginBottom: 20,
+  },
+  muted: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  onlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+  },
+  primaryButton: {
+    minHeight: 100,
+    backgroundColor: colors.primary,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    width: "100%",
+    flexDirection: "row-reverse",
+    direction: "rtl",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    marginBottom: 27,
+  },
+  primaryText: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  primaryTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: colors.onPrimary,
+  },
+  primarySubtitle: {
+    fontSize: 12,
+    color: colors.onPrimary,
+    marginTop: 6,
+    opacity: 0.9,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: colors.text,
+    marginBottom: 14,
+  },
+  quickActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 27,
+  },
+  actionCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 15,
+    // width: "100%",
+    alignItems: "flex-end",
+    direction: "rtl",
+  },
+  actionIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  receiveIcon: {
+    backgroundColor: colors.successBackground,
+  },
+  payIcon: {
+    backgroundColor: colors.warningBackground,
+  },
+  cardTitle: {
+    width: "100%",
+    fontSize: 14,
+    fontWeight: "800",
+    color: colors.text,
+    textAlign: "right",
+  },
+
+  cardSubtitle: {
+    width: "100%",
+    fontSize: 11,
+    color: colors.muted,
+    marginTop: 5,
+    textAlign: "right",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  titleWithBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  countBadge: {
+    minWidth: 23,
+    height: 23,
+    borderRadius: 12,
+    backgroundColor: colors.primaryContainer,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  countText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: colors.primary,
+  },
+  link: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.primary,
+  },
+  transferCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 15,
+    marginBottom: 12,
+  },
+  transferTop: {
+    width: "100%",
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 11,
+  },
+  transferIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.successBackground,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  transferInfo: {
+    flex: 1,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 13,
+  },
+  transferBottom: {
+    width: "100%",
+    flexDirection: "row-reverse",
+    direction: "rtl",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  amount: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: colors.text,
+    marginTop: 5,
+  },
+  currency: {
+    fontSize: 11,
+    color: colors.muted,
+    fontWeight: "600",
+  },
+  pendingBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: colors.warningBackground,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+  },
+  pendingText: {
+    fontSize: 10,
+    color: colors.warning,
+    fontWeight: "700",
+  },
+  syncCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginTop: 8,
+  },
+  syncInfo: {
+    flex: 1,
+  },
+});
+
+export default styles;
+
+===== mobile\src\features\finance\screens\HomeScreen.tsx =====
+import React from "react";
+import { logInfo } from "@/core/logging/logger";
+import {
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bell,
+  CheckCircle2,
+  Plus,
+  RefreshCw,
+  Wallet,
+  ChevronLeft,
+  Clock3,
+} from "lucide-react-native";
+import { colors } from "../../../constants/colors";
+import styles from "./HomeScreen.styles";
+
+type Props = {
+  userName?: string;
+  pendingTransfersCount?: number;
+  onNewTransfer?: () => void;
+  onReceive?: () => void;
+  onPay?: () => void;
+  onTransferPress?: (id: string) => void;
+  onNotificationsPress?: () => void;
+  onViewAllTransfers?: () => void;
+};
+
+const transfers = [
+  {
+    id: "TR-2026-001",
+    name: "أحمد محمد",
+    amount: "1,250.00",
+    currency: "USD",
+    date: "اليوم، 10:30 ص",
+  },
+  {
+    id: "TR-2026-002",
+    name: "محمد خالد",
+    amount: "850.00",
+    currency: "USD",
+    date: "أمس، 04:15 م",
+  },
+];
+
+const rtlText = {
+  writingDirection: "rtl" as const,
+  textAlign: "left" as const,
+};
+
+export default function HomeScreen({
+  userName = "مستخدم وصّل",
+  pendingTransfersCount = transfers.length,
+  onNewTransfer,
+  onReceive,
+  onPay,
+  onTransferPress,
+  onNotificationsPress,
+  onViewAllTransfers,
+}: Props) {
+  return (
+    <SafeAreaView style={[styles.safeArea, { direction: "rtl" }]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { direction: "rtl" }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.header, { direction: "rtl" }]}>
+          <View style={[styles.profile, { direction: "rtl" }]}>
+            <View style={styles.avatar}>
+              <Text style={[styles.avatarText, rtlText]}>
+                {userName.trim().charAt(0)}
+              </Text>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <Text style={[styles.userName, rtlText]}>{userName}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.notification}
+            onPress={() => {
+              logInfo("HOME.NOTIFICATIONS.PRESS");
+              onNotificationsPress?.();
+            }}
+            activeOpacity={0.75}
+          >
+            <Bell size={21} color={colors.text} />
+            <View style={styles.notificationDot} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.connection, { direction: "rtl" }]}>
+          <CheckCircle2 size={15} color={colors.success} />
+          <Text style={[styles.muted, rtlText]}>متصل بالخادم</Text>
+          <View style={styles.onlineDot} />
+        </View>
+
+        <TouchableOpacity
+          style={[styles.primaryButton, { direction: "rtl" }]}
+          onPress={onNewTransfer}
+          activeOpacity={0.85}
+        >
+          <Plus size={23} color={colors.text} />
+          <View style={[styles.primaryText, { alignItems: "flex-end" }]}>
+            <Text style={[styles.primaryTitle, rtlText]}>حوالة جديدة</Text>
+            <Text style={[styles.primarySubtitle, rtlText]}>
+              إنشاء وتسجيل حوالة مالية جديدة
+            </Text>
+          </View>
+          <ArrowLeftRight size={22} color={colors.text} />
+        </TouchableOpacity>
+
+        <Text style={[styles.sectionTitle, rtlText]}>العمليات السريعة</Text>
+
+        <View style={[styles.quickActions, { direction: "rtl" }]}>
+          <TouchableOpacity
+            style={[styles.actionCard, { direction: "rtl" }]}
+            onPress={() => {
+              logInfo("HOME.RECEIVE.PRESS");
+              onReceive?.();
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIcon, styles.receiveIcon]}>
+              <ArrowDownLeft size={22} color={colors.success} />
+            </View>
+            <Text style={[styles.cardTitle, rtlText]}>قبض</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              تسجيل دفعة مستلمة
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionCard, { direction: "rtl" }]}
+            onPress={() => {
+              logInfo("HOME.PAY.PRESS");
+              onPay?.();
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIcon, styles.payIcon]}>
+              <ArrowUpRight size={22} color={colors.warning} />
+            </View>
+            <Text style={[styles.cardTitle, rtlText]}>دفع</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              تسجيل دفعة مدفوعة
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.sectionHeader, { direction: "rtl" }]}>
+          <View style={[styles.titleWithBadge, { direction: "rtl" }]}>
+            <Text style={[styles.sectionTitle, rtlText]}>
+              حوالات بانتظار الدفع
+            </Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{pendingTransfersCount}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => {
+              logInfo("HOME.TRANSFERS.VIEW_ALL");
+              onViewAllTransfers?.();
+            }}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.link, rtlText]}>عرض الكل</Text>
+          </TouchableOpacity>
+        </View>
+
+        {transfers.map((item) => (
+          <TouchableOpacity
+            key={item.id}
+            style={[styles.transferCard, { direction: "rtl" }]}
+            onPress={() => {
+              logInfo("HOME.TRANSFER.PRESS", {
+                transferId: item.id,
+              });
+              onTransferPress?.(item.id);
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.transferTop, { direction: "rtl" }]}>
+              <View style={styles.transferIcon}>
+                <Wallet size={19} color={colors.success} />
+              </View>
+              <View style={[styles.transferInfo, { alignItems: "flex-end" }]}>
+                <Text style={[styles.cardTitle, rtlText]}>{item.name}</Text>
+                <Text style={[styles.cardSubtitle, rtlText]}>{item.id}</Text>
+              </View>
+              <ChevronLeft size={19} color={colors.muted} />
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={[styles.transferBottom, { direction: "rtl" }]}>
+              <View style={{ alignItems: "flex-end" }}>
+                <Text style={[styles.cardSubtitle, rtlText]}>{item.date}</Text>
+                <Text style={[styles.amount, rtlText]}>
+                  {item.amount}{" "}
+                  <Text style={styles.currency}>{item.currency}</Text>
+                </Text>
+              </View>
+
+              <View style={[styles.pendingBadge, { direction: "rtl" }]}>
+                <Clock3 size={13} color={colors.warning} />
+                <Text style={[styles.pendingText, rtlText]}>بانتظار الدفع</Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        ))}
+
+        <View style={[styles.syncCard, { direction: "rtl" }]}>
+          <RefreshCw size={18} color={colors.success} />
+          <View style={[styles.syncInfo, { alignItems: "flex-end" }]}>
+            <Text style={[styles.cardTitle, rtlText]}>المزامنة مكتملة</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              جميع البيانات متزامنة مع الخادم
+            </Text>
+          </View>
+          <View style={styles.onlineDot} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+
+===== mobile\src\features\finance\screens\NewTransferScreen.styles.ts =====
+import { StyleSheet } from "react-native";
+import { colors } from "../../../constants/colors";
+
+export default StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 32,
+    paddingBottom: 40,
+  },
+  header: {
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 13,
+    marginBottom: 24,
+  },
+  backButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  subtitle: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  section: {
+    backgroundColor: colors.surface,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 15,
+    marginBottom: 15,
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 15,
+  },
+  personField: {
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 12,
+  },
+  personInput: {
+    flex: 1,
+  },
+  field: {
+    marginBottom: 13,
+    width: "100%",
+  },
+  label: {
+    color: colors.muted,
+    fontSize: 12,
+    marginBottom: 7,
+  },
+  input: {
+    height: 47,
+    borderRadius: 11,
+    backgroundColor: colors.inputBackground,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    color: colors.text,
+    fontSize: 14,
+  },
+  warning: {
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.warningBackground,
+    padding: 10,
+    borderRadius: 10,
+    marginTop: 4,
+  },
+  warningText: {
+    color: colors.warning,
+    fontSize: 11,
+    flex: 1,
+    lineHeight: 18,
+  },
+  currencyRow: {
+    flexDirection: "row",
+    direction: "rtl",
+    gap: 10,
+  },
+  currencyField: {
+    flex: 1,
+  },
+  select: {
+    height: 47,
+    borderRadius: 11,
+    backgroundColor: colors.inputBackground,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    direction: "rtl",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  selectText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  summary: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 18,
+  },
+  summaryTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 14,
+  },
+  summaryLine: {
+    flexDirection: "row",
+    direction: "rtl",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginVertical: 6,
+  },
+  summaryLabel: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  summaryValue: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "left",
+  },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 9,
+  },
+  total: {
+    color: colors.success,
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  submit: {
+    minHeight: 54,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  submitDisabled: {
+    opacity: 0.4,
+  },
+  submitText: {
+    color: colors.onPrimary,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+});
+
+
+===== mobile\src\features\finance\screens\NewTransferScreen.tsx =====
+import React, { useMemo, useState } from "react";
+import { logInfo, logWarn } from "@/core/logging/logger";
+import {
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import {
+  ArrowRight,
+  UserRound,
+  AlertTriangle,
+  ChevronDown,
+} from "lucide-react-native";
+import { colors } from "../../../constants/colors";
+import styles from "./NewTransferScreen.styles";
+
+type Props = {
+  onBack?: () => void;
+  onReview?: (data: {
+    senderFullName: string;
+    receiverFullName: string;
+    amount: string;
+    sendCurrency: string;
+    receiveCurrency: string;
+    rate: string;
+    fee: string;
+  }) => void;
+};
+
+export default function NewTransferScreen({ onBack, onReview }: Props) {
+  const [sender, setSender] = useState("");
+  const [receiver, setReceiver] = useState("");
+  const [amount, setAmount] = useState("1000");
+  const [fee, setFee] = useState("5");
+  const [sendCurrency, setSendCurrency] = useState("USD");
+  const [receiveCurrency, setReceiveCurrency] = useState("SYP");
+  const [rate, setRate] = useState("13500");
+
+  const samePerson =
+    sender.trim().length > 0 &&
+    sender.trim().toLowerCase() === receiver.trim().toLowerCase();
+
+  const received = useMemo(() => {
+    const value = Number(amount) * Number(rate);
+    return Number.isFinite(value)
+      ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
+      : "0";
+  }, [amount, rate]);
+
+  const field = (
+    label: string,
+    value: string,
+    setter: (v: string) => void,
+    placeholder: string,
+    keyboardType: "default" | "numeric" = "default",
+  ) => (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={setter}
+        placeholder={placeholder}
+        placeholderTextColor={colors.placeholder}
+        keyboardType={keyboardType}
+        style={styles.input}
+        textAlign="right"
+      />
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.header}>
+          <TouchableOpacity onPress={onBack} style={styles.backButton}>
+            <ArrowRight size={21} color={colors.text} />
+          </TouchableOpacity>
+          <View>
+            <Text style={styles.title}>حوالة جديدة</Text>
+            <Text style={styles.subtitle}>أدخل بيانات الحوالة المالية</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>أطراف الحوالة</Text>
+
+          <View style={styles.personField}>
+            <UserRound size={18} color={colors.success} />
+            <View style={styles.personInput}>
+              {field("اسم المرسل", sender, setSender, "أدخل اسم المرسل")}
+            </View>
+          </View>
+
+          <View style={styles.personField}>
+            <UserRound size={18} color={colors.success} />
+            <View style={styles.personInput}>
+              {field("اسم المستلم", receiver, setReceiver, "أدخل اسم المستلم")}
+            </View>
+          </View>
+
+          {samePerson && (
+            <View style={styles.warning}>
+              <AlertTriangle size={17} color={colors.warning} />
+              <Text style={styles.warningText}>
+                المرسل والمستلم يحملان الاسم نفسه. يرجى التأكد من البيانات.
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>تفاصيل المبلغ</Text>
+
+          {field("مبلغ الحوالة", amount, setAmount, "أدخل المبلغ", "numeric")}
+
+          <View style={styles.currencyRow}>
+            <View style={styles.currencyField}>
+              <Text style={styles.label}>عملة الإرسال</Text>
+              <TouchableOpacity
+                style={styles.select}
+                onPress={() => {
+                  const next = sendCurrency === "USD" ? "SYP" : "USD";
+                  setSendCurrency(next);
+
+                  if (receiveCurrency === next) {
+                    setReceiveCurrency(sendCurrency);
+                  }
+
+                  logInfo("TRANSFER.CREATE.SEND_CURRENCY_CHANGED", {
+                    currency: next,
+                  });
+                }}
+              >
+                <Text style={styles.selectText}>{sendCurrency}</Text>
+                <ChevronDown size={17} color={colors.muted} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.currencyField}>
+              <Text style={styles.label}>عملة الاستلام</Text>
+              <TouchableOpacity
+                style={styles.select}
+                onPress={() => {
+                  const next = receiveCurrency === "SYP" ? "USD" : "SYP";
+                  logInfo("TRANSFER.CREATE.RECEIVE_CURRENCY_CHANGED", {
+                    currency: next,
+                  });
+                  setReceiveCurrency(next);
+                }}
+              >
+                <Text style={styles.selectText}>{receiveCurrency}</Text>
+                <ChevronDown size={17} color={colors.muted} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {field("سعر الصرف", rate, setRate, "أدخل سعر الصرف", "numeric")}
+          {field("العمولة", fee, setFee, "أدخل العمولة", "numeric")}
+        </View>
+
+        <View style={styles.summary}>
+          <Text style={styles.summaryTitle}>ملخص الحوالة</Text>
+
+          <View style={styles.summaryLine}>
+            <Text style={styles.summaryValue}>
+              {amount || "0"} {sendCurrency}
+            </Text>
+            <Text style={styles.summaryLabel}>مبلغ الإرسال</Text>
+          </View>
+
+          <View style={styles.summaryLine}>
+            <Text style={styles.summaryValue}>
+              {fee || "0"} {sendCurrency}
+            </Text>
+            <Text style={styles.summaryLabel}>العمولة</Text>
+          </View>
+
+          <View style={styles.summaryDivider} />
+
+          <View style={styles.summaryLine}>
+            <Text style={styles.total}>
+              {received} {receiveCurrency}
+            </Text>
+            <Text style={styles.summaryLabel}>المبلغ المتوقع استلامه</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.submit,
+            (!sender.trim() ||
+              !receiver.trim() ||
+              samePerson ||
+              Number(amount) <= 0 ||
+              Number(rate) <= 0) &&
+              styles.submitDisabled,
+          ]}
+          disabled={
+            !sender.trim() ||
+            !receiver.trim() ||
+            samePerson ||
+            Number(amount) <= 0 ||
+            Number(rate) <= 0
+          }
+          onPress={() => {
+            if (
+              !sender.trim() ||
+              !receiver.trim() ||
+              samePerson ||
+              Number(amount) <= 0 ||
+              Number(rate) <= 0
+            ) {
+              logWarn("TRANSFER.CREATE.VALIDATION_FAILED");
+              return;
+            }
+
+            logInfo("TRANSFER.CREATE.REVIEW", {
+              amountProvided: Boolean(amount),
+              feeProvided: Boolean(fee),
+              currenciesProvided: Boolean(sendCurrency && receiveCurrency),
+            });
+
+            onReview?.({
+              senderFullName: sender,
+              receiverFullName: receiver,
+              amount,
+              sendCurrency,
+              receiveCurrency,
+              rate,
+              fee,
+            });
+          }}
+        >
+          <Text style={styles.submitText}>مراجعة الحوالة وتأكيدها</Text>
+          <ArrowRight size={19} color={colors.onPrimary} />
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+
+===== mobile\src\features\finance\screens\PartyStatementScreen.styles.ts =====
+
+import { StyleSheet } from "react-native";
+import { colors } from "../../../constants/colors";
+
+export default StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 32,
+    paddingBottom: 40,
+  },
+  header: {
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 13,
+    marginBottom: 20,
+  },
+  back: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  subtitle: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  partyCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 17,
+    padding: 16,
+    marginBottom: 14,
+  },
+  partyTop: {
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 11,
+  },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: colors.successBackground,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  partyInfo: {
+    flex: 1,
+    alignItems: "flex-end",
+  },
+  partyName: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  phone: {
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  partyDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 15,
+  },
+  balanceHeader: {
+    flexDirection: "row",
+    direction: "rtl",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  balanceTitle: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  balanceCaption: {
+    color: colors.muted,
+    fontSize: 10,
+  },
+  balances: {
+    flexDirection: "row",
+    direction: "rtl",
+    gap: 8,
+    marginTop: 13,
+  },
+  balanceItem: {
+    flex: 1,
+    backgroundColor: colors.inputBackground,
+    borderRadius: 11,
+    padding: 10,
+    alignItems: "center",
+  },
+  balanceValue: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  balanceCurrency: {
+    color: colors.success,
+    fontSize: 10,
+    marginTop: 5,
+  },
+  filters: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginBottom: 19,
+  },
+  filterHeading: {
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 7,
+    marginBottom: 14,
+  },
+  filterTitle: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  label: {
+    color: colors.muted,
+    fontSize: 11,
+    marginBottom: 8,
+    marginTop: 4,
+  },
+  chips: {
+    flexDirection: "row",
+    direction: "rtl",
+    flexWrap: "wrap",
+    gap: 7,
+    marginBottom: 10,
+  },
+  chip: {
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 9,
+    backgroundColor: colors.inputBackground,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  activeChip: {
+    backgroundColor: colors.primaryContainer,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    color: colors.muted,
+    fontSize: 10,
+  },
+  activeChipText: {
+    color: colors.primary,
+    fontWeight: "700",
+  },
+  transactionsHeader: {
+    flexDirection: "row",
+    direction: "rtl",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  resultCount: {
+    color: colors.muted,
+    fontSize: 11,
+  },
+  transaction: {
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 13,
+    padding: 12,
+    marginBottom: 9,
+  },
+  transactionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inIcon: {
+    backgroundColor: colors.successBackground,
+  },
+  outIcon: {
+    backgroundColor: colors.warningBackground,
+  },
+  transactionInfo: {
+    flex: 1,
+    alignItems: "flex-end",
+  },
+  transactionTitle: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  transactionDate: {
+    color: colors.muted,
+    fontSize: 10,
+    marginTop: 5,
+  },
+  transactionId: {
+    color: colors.placeholder,
+    fontSize: 9,
+    marginTop: 3,
+  },
+  transactionAmount: {
+    fontSize: 11,
+    fontWeight: "800",
+    maxWidth: 105,
+    textAlign: "left",
+  },
+  inAmount: {
+    color: colors.success,
+  },
+  outAmount: {
+    color: colors.warning,
+  },
+  settleButton: {
+    minHeight: 52,
+    borderRadius: 13,
+    backgroundColor: colors.primary,
+    flexDirection: "row",
+    direction: "rtl",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    marginTop: 12,
+  },
+  settleText: {
+    color: colors.onPrimary,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+});
+
+
+===== mobile\src\features\finance\screens\PartyStatementScreen.tsx =====
+
+import React, { useState } from "react";
+import {
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  Filter,
+  UserRound,
+} from "lucide-react-native";
+import { colors } from "../../../constants/colors";
+import styles from "./PartyStatementScreen.styles";
+import { logInfo } from "@/core/logging/logger";
+
+type Props = {
+  onBack?: () => void;
+  onSettle?: () => void;
+  onTransactionPress?: (id: string) => void;
+};
+
+const transactions = [
+  {
+    id: "ST-001",
+    title: "حوالة إلى محمد خالد",
+    date: "29 ديسمبر 2026",
+    amount: "750.00 USD",
+    type: "out",
+  },
+  {
+    id: "ST-002",
+    title: "دفعة مستلمة",
+    date: "27 ديسمبر 2026",
+    amount: "300.00 USD",
+    type: "in",
+  },
+  {
+    id: "ST-003",
+    title: "حوالة إلى محمد خالد",
+    date: "24 ديسمبر 2026",
+    amount: "450.00 EUR",
+    type: "out",
+  },
+  {
+    id: "ST-004",
+    title: "دفعة مستلمة",
+    date: "20 ديسمبر 2026",
+    amount: "200.00 EUR",
+    type: "in",
+  },
+];
+
+export default function PartyStatementScreen({
+  onBack,
+  onSettle,
+  onTransactionPress,
+}: Props) {
+  const [period, setPeriod] = useState("هذا الشهر");
+  const [currency, setCurrency] = useState("الكل");
+
+  const filtered = transactions.filter(
+    (item) => currency === "الكل" || item.amount.endsWith(currency),
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.back}
+            onPress={() => {
+              logInfo("STATEMENT.BACK.PRESS");
+              onBack?.();
+            }}
+          >
+            <ArrowRight size={21} color={colors.text} />
+          </TouchableOpacity>
+
+          <View>
+            <Text style={styles.title}>كشف حساب الطرف</Text>
+            <Text style={styles.subtitle}>الحساب والحركات المالية</Text>
+          </View>
+        </View>
+
+        <View style={styles.partyCard}>
+          <View style={styles.partyTop}>
+            <View style={styles.avatar}>
+              <UserRound size={23} color={colors.success} />
+            </View>
+
+            <View style={styles.partyInfo}>
+              <Text style={styles.partyName}>محمد خالد</Text>
+              <Text style={styles.phone}>09XXXXXXXX</Text>
+            </View>
+          </View>
+
+          <View style={styles.partyDivider} />
+
+          <View style={styles.balanceHeader}>
+            <Text style={styles.balanceTitle}>الأرصدة الحالية</Text>
+            <Text style={styles.balanceCaption}>حسب العملة</Text>
+          </View>
+
+          <View style={styles.balances}>
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceValue}>1,250.00</Text>
+              <Text style={styles.balanceCurrency}>USD</Text>
+            </View>
+
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceValue}>450.00</Text>
+              <Text style={styles.balanceCurrency}>EUR</Text>
+            </View>
+
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceValue}>0.00</Text>
+              <Text style={styles.balanceCurrency}>SYP</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.filters}>
+          <View style={styles.filterHeading}>
+            <Filter size={16} color={colors.success} />
+            <Text style={styles.filterTitle}>تصفية الحركات</Text>
+          </View>
+
+          <Text style={styles.label}>الفترة الزمنية</Text>
+
+          <View style={styles.chips}>
+            {["هذا الشهر", "آخر 3 أشهر", "الكل"].map((item) => (
+              <TouchableOpacity
+                key={item}
+                onPress={() => {
+                  logInfo("STATEMENT.PERIOD_CHANGED", { period: item });
+                  setPeriod(item);
+                }}
+                style={[
+                  styles.chip,
+                  period === item && styles.activeChip,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    period === item && styles.activeChipText,
+                  ]}
+                >
+                  {item}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.label}>العملة</Text>
+
+          <View style={styles.chips}>
+            {["الكل", "USD", "EUR", "SYP"].map((item) => (
+              <TouchableOpacity
+                key={item}
+                onPress={() => {
+                  logInfo("STATEMENT.CURRENCY_CHANGED", {
+                    currency: item,
+                  });
+                  setCurrency(item);
+                }}
+                style={[
+                  styles.chip,
+                  currency === item && styles.activeChip,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    currency === item && styles.activeChipText,
+                  ]}
+                >
+                  {item}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.transactionsHeader}>
+          <Text style={styles.sectionTitle}>الحركات المالية</Text>
+          <Text style={styles.resultCount}>{filtered.length} حركة</Text>
+        </View>
+
+        {filtered.map((item) => (
+          <TouchableOpacity
+            key={item.id}
+            style={styles.transaction}
+            onPress={() => {
+              logInfo("STATEMENT.TRANSACTION.PRESS", {
+                transactionId: item.id,
+              });
+              onTransactionPress?.(item.id);
+            }}
+          >
+            <View
+              style={[
+                styles.transactionIcon,
+                item.type === "in" ? styles.inIcon : styles.outIcon,
+              ]}
+            >
+              {item.type === "in" ? (
+                <ArrowDownLeft size={19} color={colors.success} />
+              ) : (
+                <ArrowUpRight size={19} color={colors.warning} />
+              )}
+            </View>
+
+            <View style={styles.transactionInfo}>
+              <Text style={styles.transactionTitle}>{item.title}</Text>
+
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <CalendarDays size={11} color={colors.muted} />
+                <Text style={styles.transactionDate}>{item.date}</Text>
+              </View>
+
+              <Text style={styles.transactionId}>{item.id}</Text>
+            </View>
+
+            <Text
+              style={[
+                styles.transactionAmount,
+                item.type === "in" ? styles.inAmount : styles.outAmount,
+              ]}
+            >
+              {item.type === "in" ? "+" : "-"}
+              {item.amount}
+            </Text>
+          </TouchableOpacity>
+        ))}
+
+        <TouchableOpacity
+          style={styles.settleButton}
+          onPress={() => {
+            logInfo("STATEMENT.SETTLE.PRESS");
+            onSettle?.();
+          }}
+        >
+          <Text style={styles.settleText}>تسوية الحساب</Text>
+          <ArrowRight size={18} color={colors.onPrimary} />
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+
+===== mobile\src\features\finance\screens\TransferDetailsScreen.styles.ts =====
+
+import { StyleSheet } from 'react-native';
+import { colors } from '../../../constants/colors';
+
+export default StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: 18, paddingTop: 32, paddingBottom: 40 },
+  header: { flexDirection: 'row', direction: 'rtl', alignItems: 'center', gap: 13, marginBottom: 20 },
+  back: { width: 42, height: 42, borderRadius: 13, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  title: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  subtitle: { color: colors.muted, fontSize: 12, marginTop: 4 },
+
+  statusCard: { backgroundColor: colors.warningBackground, borderRadius: 17, padding: 19, alignItems: 'center', marginBottom: 14 },
+  statusIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.warningBackground, alignItems: 'center', justifyContent: 'center' },
+  statusTitle: { color: colors.warning, fontSize: 17, fontWeight: '800', marginTop: 10 },
+  statusDescription: { color: colors.muted, fontSize: 12, marginTop: 5, textAlign: 'center' },
+  reference: { color: colors.muted, fontSize: 11, marginTop: 12 },
+
+  amountCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, flexDirection: 'row', direction: 'rtl', flexWrap: 'wrap', justifyContent: 'space-around', marginBottom: 14 },
+  amountColumn: { flex: 1, alignItems: 'center', minWidth: '45%', paddingVertical: 5 },
+  label: { color: colors.muted, fontSize: 11, textAlign: 'center' },
+  amount: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 7 },
+  currency: { color: colors.success, fontSize: 12, marginTop: 3 },
+  amountDivider: { width: 1, backgroundColor: colors.border },
+  exchange: { width: '100%', borderTopWidth: 1, borderTopColor: colors.border, marginTop: 14, paddingTop: 12, flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  exchangeText: { color: colors.muted, fontSize: 11 },
+
+  section: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15, marginBottom: 13 },
+  sectionTitle: { color: colors.text, fontSize: 14, fontWeight: '700', marginBottom: 14 },
+  partyRow: { flexDirection: 'row', direction: 'rtl', alignItems: 'center', gap: 10 },
+  partyIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.successBackground, alignItems: 'center', justifyContent: 'center' },
+  partyInfo: { flex: 1, alignItems: 'flex-end' },
+  partyLabel: { color: colors.muted, fontSize: 10 },
+  partyName: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 3 },
+  partyPhone: { color: colors.muted, fontSize: 11, marginTop: 3 },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 13 },
+
+  progressLabels: { flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between', alignItems: 'center' },
+  progressPercent: { color: colors.success, fontSize: 17, fontWeight: '800' },
+  progressCaption: { color: colors.muted, fontSize: 11 },
+  progressTrack: { height: 9, backgroundColor: colors.surfaceMuted, borderRadius: 6, overflow: 'hidden', marginTop: 12 },
+  progressFill: { width: '75%', height: '100%', backgroundColor: colors.success, borderRadius: 6 },
+  progressNumbers: { flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between', marginTop: 10 },
+  remaining: { color: colors.warning, fontSize: 10 },
+  paid: { color: colors.success, fontSize: 10 },
+
+  paymentRow: { flexDirection: 'row', direction: 'rtl', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 11 },
+  paymentIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.successBackground, alignItems: 'center', justifyContent: 'center' },
+  paymentInfo: { flex: 1, alignItems: 'flex-end' },
+  paymentAmount: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  paymentDate: { color: colors.muted, fontSize: 10, marginTop: 3 },
+  paymentId: { color: colors.placeholder, fontSize: 9, marginTop: 2 },
+  paidStatus: { color: colors.success, fontSize: 10 },
+
+  addPayment: { height: 45, borderRadius: 11, backgroundColor: colors.primary, flexDirection: 'row', direction: 'rtl', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14 },
+  addPaymentText: { color: colors.onPrimary, fontSize: 12, fontWeight: '800' },
+  shareButton: { height: 49, borderWidth: 1, borderColor: colors.primary, borderRadius: 12, flexDirection: 'row', direction: 'rtl', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 2 },
+  shareText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  cancelButton: { height: 47, flexDirection: 'row', direction: 'rtl', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
+  cancelText: { color: colors.error, fontSize: 12, fontWeight: '700' },
+});
+
+
+===== mobile\src\features\finance\screens\TransferDetailsScreen.tsx =====
+import React from "react";
+import {
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { colors } from "../../../constants/colors";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  Share2,
+  XCircle,
+  Plus,
+  UserRound,
+} from "lucide-react-native";
+import styles from "./TransferDetailsScreen.styles";
+import { logInfo, logWarn } from "@/core/logging/logger";
+
+type Props = {
+  onBack?: () => void;
+  onAddPayment?: () => void;
+  onShareReceipt?: () => void;
+  onCancelTransfer?: () => void;
+  senderFullName?: string;
+  receiverFullName?: string;
+};
+
+const payments = [
+  {
+    id: "PAY-001",
+    date: "29 ديسمبر 2026 - 10:30 ص",
+    amount: "500.00 USD",
+    status: "مدفوعة",
+  },
+  {
+    id: "PAY-002",
+    date: "28 ديسمبر 2026 - 02:15 م",
+    amount: "250.00 USD",
+    status: "مدفوعة",
+  },
+];
+
+export default function TransferDetailsScreen({
+  onBack,
+  onAddPayment,
+  onShareReceipt,
+  onCancelTransfer,
+  senderFullName,
+  receiverFullName,
+}: Props) {
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.back} onPress={onBack}>
+            <ArrowRight size={21} color={colors.text} />
+          </TouchableOpacity>
+          <View>
+            <Text style={styles.title}>تفاصيل الحوالة</Text>
+            <Text style={styles.subtitle}>TR-2026-001</Text>
+          </View>
+        </View>
+
+        <View style={styles.statusCard}>
+          <View style={styles.statusIcon}>
+            <Clock3 size={23} color={colors.warning} />
+          </View>
+          <Text style={styles.statusTitle}>مدفوعة جزئياً</Text>
+          <Text style={styles.statusDescription}>
+            تم تسجيل جزء من قيمة الحوالة
+          </Text>
+          <Text style={styles.reference}>الرقم المرجعي: TR-2026-001</Text>
+        </View>
+
+        <View style={styles.amountCard}>
+          <View style={styles.amountColumn}>
+            <Text style={styles.label}>مبلغ الاستلام</Text>
+            <Text style={styles.amount}>10,125,000</Text>
+            <Text style={styles.currency}>SYP</Text>
+          </View>
+          <View style={styles.amountDivider} />
+          <View style={styles.amountColumn}>
+            <Text style={styles.label}>مبلغ الإرسال</Text>
+            <Text style={styles.amount}>750.00</Text>
+            <Text style={styles.currency}>USD</Text>
+          </View>
+          <View style={styles.exchange}>
+            <Text style={styles.exchangeText}>سعر الصرف: 13,500</Text>
+            <Text style={styles.exchangeText}>العمولة: 5 USD</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>أطراف الحوالة</Text>
+          <View style={styles.partyRow}>
+            <View style={styles.partyIcon}>
+              <UserRound size={19} color={colors.success} />
+            </View>
+            <View style={styles.partyInfo}>
+              <Text style={styles.partyLabel}>المرسل</Text>
+              <Text style={styles.partyName}>{senderFullName || "—"}</Text>
+              <Text style={styles.partyPhone}>09XXXXXXXX</Text>
+            </View>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.partyRow}>
+            <View style={styles.partyIcon}>
+              <UserRound size={19} color="#34B98A" />
+            </View>
+            <View style={styles.partyInfo}>
+              <Text style={styles.partyLabel}>المستلم</Text>
+              <Text style={styles.partyName}>{receiverFullName || "—"}</Text>
+              <Text style={styles.partyPhone}>09XXXXXXXX</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>تقدم الدفع</Text>
+          <View style={styles.progressLabels}>
+            <Text style={styles.progressPercent}>75%</Text>
+            <Text style={styles.progressCaption}>المدفوع من قيمة الحوالة</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={styles.progressFill} />
+          </View>
+          <View style={styles.progressNumbers}>
+            <Text style={styles.remaining}>المتبقي: 250 USD</Text>
+            <Text style={styles.paid}>المدفوع: 750 USD</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>الدفعات المسجلة</Text>
+          {payments.map((payment) => (
+            <View key={payment.id} style={styles.paymentRow}>
+              <View style={styles.paymentIcon}>
+                <CheckCircle2 size={18} color={colors.success} />
+              </View>
+              <View style={styles.paymentInfo}>
+                <Text style={styles.paymentAmount}>{payment.amount}</Text>
+                <Text style={styles.paymentDate}>{payment.date}</Text>
+                <Text style={styles.paymentId}>{payment.id}</Text>
+              </View>
+              <Text style={styles.paidStatus}>{payment.status}</Text>
+            </View>
+          ))}
+          <TouchableOpacity
+            style={styles.addPayment}
+            onPress={() => {
+              logInfo("TRANSFER.DETAILS.ADD_PAYMENT");
+              onAddPayment?.();
+            }}
+          >
+            <Plus size={18} color={colors.onPrimary} />
+            <Text style={styles.addPaymentText}>تسجيل دفعة جديدة</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={styles.shareButton}
+          onPress={() => {
+            logInfo("TRANSFER.DETAILS.SHARE_RECEIPT");
+            onShareReceipt?.();
+          }}
+        >
+          <Share2 size={18} color={colors.primary} />
+          <Text style={styles.shareText}>مشاركة الإيصال</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={() => {
+            logWarn("TRANSFER.DETAILS.CANCEL_REQUESTED");
+            onCancelTransfer?.();
+          }}
+        >
+          <XCircle size={18} color={colors.error} />
+          <Text style={styles.cancelText}>إلغاء الحوالة</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+
+===== mobile\src\features\home\pages\home\helpers.ts =====
+// دوال الحساب والمنطق الخاصة بهالشاشة
+export {};
+
+
+===== mobile\src\features\home\pages\home\index.tsx =====
+import { Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
+import { AppBar } from '@/shared/ui/AppBar';
+import { AppCard } from '@/shared/ui/AppCard';
+import { styles } from './styles';
+
+export default function HomeScreen() {
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <AppBar title={t('tabs.home')} />
+      <AppCard>
+        <Text style={styles.text}>{t('common.welcome')}</Text>
+      </AppCard>
+    </SafeAreaView>
+  );
+}
+
+
+===== mobile\src\features\home\pages\home\styles.ts =====
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.background, padding: theme.spacing.md },
+  text: { ...theme.typography.body, color: theme.colors.text },
+});
+
+
+===== mobile\src\features\settings\pages\more\helpers.ts =====
+// دوال الحساب والمنطق الخاصة بهالشاشة
+export {};
+
+
+===== mobile\src\features\settings\pages\more\index.tsx =====
+import { Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
+import { AppBar } from '@/shared/ui/AppBar';
+import { AppCard } from '@/shared/ui/AppCard';
+import { styles } from './styles';
+
+export default function MoreScreen() {
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <AppBar title={t('tabs.more')} />
+      <AppCard>
+        <Text style={styles.text}>{t('common.welcome')}</Text>
+      </AppCard>
+    </SafeAreaView>
+  );
+}
+
+
+===== mobile\src\features\settings\pages\more\styles.ts =====
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.background, padding: theme.spacing.md },
+  text: { ...theme.typography.body, color: theme.colors.text },
+});
+
+
+===== mobile\src\hooks\usePersistedState.ts =====
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+
+// متل useState بس القيمة بتضل محفوظة بعد إغلاق التطبيق
+export function usePersistedState<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(initial);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(key)
+      .then((saved) => {
+        if (saved !== null) setValue(JSON.parse(saved));
+        setReady(true);
+      })
+      .catch(() => {}); // إذا فشلت القراءة ما منكتب فوق المحفوظ
+  }, [key]);
+
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
+  }, [key, value, ready]);
+
+  return [value, setValue, ready] as const;
+}
+
+
+===== mobile\src\hooks\useResponsive.ts =====
+import { useWindowDimensions } from 'react-native';
+
+export function useResponsive() {
+  const { width, height } = useWindowDimensions();
+  return { width, height, isTablet: width >= 768 };
+}
+
+
+===== mobile\src\i18n\index.ts =====
+import { I18nManager } from 'react-native';
+import ar from './locales/ar.json';
+import en from './locales/en.json';
+
+const locales = { ar, en };
+const language: keyof typeof locales = 'ar';
+
+// اتجاه من اليمين لليسار. بيتطبق بعد إعادة تشغيل التطبيق كاملاً
+I18nManager.allowRTL(language === 'ar');
+I18nManager.forceRTL(language === 'ar');
+
+// t('tabs.home') بترجع النص من ملف اللغة
+export function t(key: string): string {
+  const value = key.split('.').reduce<any>((obj, part) => obj?.[part], locales[language]);
+  return typeof value === 'string' ? value : key;
+}
+
+
+===== mobile\src\i18n\locales\ar.json =====
+{
+  "tabs": { "home": "الرئيسية", "more": "المزيد" },
+  "common": { "welcome": "أهلاً وسهلاً" }
+}
+
+
+===== mobile\src\i18n\locales\en.json =====
+{
+  "tabs": { "home": "Home", "more": "More" },
+  "common": { "welcome": "Welcome" }
+}
+
+
+===== mobile\src\interfaces\index.ts =====
+// صدّري الأنواع من هون
+export {};
+
+
+===== mobile\src\services\apiClient.ts =====
+import { endpoints } from '@/constants/endpoints';
+
+// كل طلبات الإنترنت بتمرق من هون
+export async function apiGet<T>(path: string): Promise<T> {
+  const response = await fetch(`${endpoints.baseUrl}${path}`);
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+  return response.json() as Promise<T>;
+}
+
+
+===== mobile\src\shared\ui\AppBar\index.tsx =====
+import { Text, View } from 'react-native';
+import { styles } from './styles';
+
+export function AppBar({ title }: { title: string }) {
+  return (
+    <View style={styles.bar}>
+      <Text style={styles.title}>{title}</Text>
+    </View>
+  );
+}
+
+
+===== mobile\src\shared\ui\AppBar\styles.ts =====
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  bar: { padding: theme.spacing.md, alignItems: 'center' },
+  title: { ...theme.typography.title, color: theme.colors.text },
+});
+
+
+===== mobile\src\shared\ui\AppButton\index.tsx =====
+import { Pressable, Text } from 'react-native';
+import { styles } from './styles';
+
+type Props = { title: string; onPress: () => void; disabled?: boolean };
+
+export function AppButton({ title, onPress, disabled }: Props) {
+  return (
+    <Pressable style={[styles.button, disabled && styles.disabled]} onPress={onPress} disabled={disabled}>
+      <Text style={styles.label}>{title}</Text>
+    </Pressable>
+  );
+}
+
+
+===== mobile\src\shared\ui\AppButton\styles.ts =====
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  button: { backgroundColor: theme.colors.primary, padding: theme.spacing.md, borderRadius: theme.radius.md, alignItems: 'center' },
+  disabled: { opacity: 0.5 },
+  label: { ...theme.typography.body, color: theme.colors.onPrimary },
+});
+
+
+===== mobile\src\shared\ui\AppCard\index.tsx =====
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { styles } from './styles';
+
+export function AppCard({ children }: { children: ReactNode }) {
+  return <View style={styles.card}>{children}</View>;
+}
+
+
+===== mobile\src\shared\ui\AppCard\styles.ts =====
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  card: { backgroundColor: theme.colors.surface, padding: theme.spacing.md, borderRadius: theme.radius.lg, gap: theme.spacing.sm, ...theme.shadows.card },
+});
+
+
+===== mobile\src\shared\ui\AppInput\index.tsx =====
+import { TextInput, type TextInputProps } from 'react-native';
+import { colors } from '@/constants/colors';
+import { styles } from './styles';
+
+export function AppInput(props: TextInputProps) {
+  return <TextInput placeholderTextColor={colors.muted} {...props} style={[styles.input, props.style]} />;
+}
+
+
+===== mobile\src\shared\ui\AppInput\styles.ts =====
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  input: { ...theme.typography.body, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.md, padding: theme.spacing.md, textAlign: 'right' },
+});
+
+
+===== mobile\src\utils\array.ts =====
+export const unique = <T>(list: T[]) => [...new Set(list)];
+
+
+===== mobile\src\utils\date.ts =====
+export const todayKey = () => new Date().toLocaleDateString('en-CA'); // 2026-01-31
+
+
+===== mobile\src\utils\validation.ts =====
+export const isEmpty = (value: string) => value.trim().length === 0;
+
+
+===== shared\index.ts =====
+export * from './tokens/theme';
+export * from './types';
+export * from './utils';
+export * from './schemas';
+export * from './api';
+export * from './stores';
+export * from './hooks';
+
+===== shared\api\client.ts =====
+import type { ApiResponse, TokenPair } from '../types';
+
+export class WaseelApiError extends Error {
+  readonly statusCode: number;
+  readonly code: string;
+  readonly path?: string;
+  readonly rawMessage: string | string[];
+
+  constructor(params: {
+    statusCode: number;
+    code: string;
+    message: string | string[];
+    path?: string;
+  }) {
+    const joined = Array.isArray(params.message) ? params.message.join(' • ') : params.message;
+    super(joined);
+    this.name = 'WaseelApiError';
+    this.statusCode = params.statusCode;
+    this.code = params.code;
+    this.path = params.path;
+    this.rawMessage = params.message;
+  }
+}
+
+export interface ApiClientConfig {
+  baseUrl: string;
+  getAccessToken: () => string | null;
+  getRefreshToken: () => string | null;
+  onTokensRefreshed: (tokens: TokenPair) => void;
+  onSessionExpired: () => void;
+  timeoutMs?: number;
+  fetchCache?: 'default' | 'no-store' | 'reload' | 'no-cache' | 'force-cache' | 'only-if-cached';
+}
+
+export type QueryValue = string | number | boolean | null | undefined;
+export type QueryParams = Record<string, QueryValue>;
+
+export interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body?: unknown;
+  query?: QueryParams;
+  auth?: boolean;
+  headers?: Record<string, string>;
+}
+
+const SKIP_REFRESH_PATHS = new Set(['/auth/login', '/auth/refresh', '/auth/logout']);
+
+function buildUrl(baseUrl: string, path: string, query?: QueryParams): string {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  let url = `${cleanBase}${cleanPath}`;
+
+  if (query) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined || value === null || value === '') continue;
+      params.append(key, String(value));
+    }
+    const qs = params.toString();
+    if (qs) url += `?${qs}`;
+  }
+
+  return url;
+}
+
+export function createHttpClient(config: ApiClientConfig) {
+  const timeoutMs = config.timeoutMs ?? 20_000;
+  // Single-flight mutex so parallel 401s share ONE refresh request
+  let refreshPromise: Promise<TokenPair | null> | null = null;
+
+  async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+    const controller = new AbortController();
+    const timer: ReturnType<typeof setTimeout> = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...init, ...(config.fetchCache ? { cache: config.fetchCache } : {}), signal: controller.signal });
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new WaseelApiError({
+          statusCode: 408,
+          code: 'REQUEST_TIMEOUT',
+          message: 'انتهت مهلة الاتصال بالخادم',
+        });
+      }
+      throw new WaseelApiError({
+        statusCode: 0,
+        code: 'NETWORK_ERROR',
+        message: 'تعذر الاتصال بالخادم، تحقق من الشبكة',
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function parseEnvelope<T>(response: Response): Promise<T> {
+    let json: ApiResponse<T> | null = null;
+    try {
+      json = (await response.json()) as ApiResponse<T>;
+    } catch {
+      if (!response.ok) {
+        throw new WaseelApiError({
+          statusCode: response.status,
+          code: 'HTTP_ERROR',
+          message: response.statusText || 'خطأ غير متوقع من الخادم',
+        });
+      }
+      return undefined as T;
+    }
+
+    if (!response.ok || (json && json.success === false)) {
+      const err = json && json.success === false ? json.error : null;
+      throw new WaseelApiError({
+        statusCode: err?.statusCode ?? response.status,
+        code: err?.code ?? 'HTTP_ERROR',
+        message: err?.message ?? 'حدث خطأ أثناء تنفيذ الطلب',
+        path: err?.path,
+      });
+    }
+
+    return (json as { success: true; data: T }).data;
+  }
+
+  async function refreshTokensSingleFlight(): Promise<TokenPair | null> {
+    if (refreshPromise) return refreshPromise;
+
+    const currentRefresh = config.getRefreshToken();
+    if (!currentRefresh) {
+      config.onSessionExpired();
+      return null;
+    }
+
+    refreshPromise = (async () => {
+      try {
+        const res = await fetchWithTimeout(buildUrl(config.baseUrl, '/auth/refresh'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: currentRefresh }),
+        });
+
+        if (!res.ok) {
+          config.onSessionExpired();
+          return null;
+        }
+
+        const tokens = await parseEnvelope<TokenPair>(res);
+        if (!tokens?.accessToken || !tokens?.refreshToken) {
+          config.onSessionExpired();
+          return null;
+        }
+
+        config.onTokensRefreshed(tokens);
+        return tokens;
+      } catch {
+        config.onSessionExpired();
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+
+    return refreshPromise;
+  }
+
+  async function request<T>(
+    path: string,
+    options: RequestOptions = {},
+    hasRetried = false,
+  ): Promise<T> {
+    const method = options.method ?? 'GET';
+    const useAuth = options.auth !== false;
+    const headers: Record<string, string> = { ...(options.headers ?? {}) };
+
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+    if (useAuth) {
+      const token = config.getAccessToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
+    const url = buildUrl(config.baseUrl, path, options.query);
+    const response = await fetchWithTimeout(url, {
+      method,
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+
+    if (
+      response.status === 401 &&
+      useAuth &&
+      !hasRetried &&
+      !SKIP_REFRESH_PATHS.has(path)
+    ) {
+      const refreshed = await refreshTokensSingleFlight();
+      if (refreshed) {
+        return request<T>(path, options, true);
+      }
+    }
+
+    return parseEnvelope<T>(response);
+  }
+
+  return { request, refreshTokensSingleFlight };
+}
+
+===== shared\api\endpoints.ts =====
+import type {
+  AuditLog,
+  AuthenticatedUser,
+  BalancesResponse,
+  Currency,
+  ExchangeRate,
+  FinancialSummary,
+  HealthStatus,
+  PaginatedResult,
+  PaginationQuery,
+  Party,
+  PartyStatement,
+  PartyType,
+  Payment,
+  PaymentDirection,
+  PaymentMethod,
+  Role,
+  Settlement,
+  SettlementStatus,
+  SyncDevice,
+  SyncEntityType,
+  SyncPullResponse,
+  SyncPushResponse,
+  TokenPair,
+  AccountEntry,
+  CashCount,
+  CashCountPreviewResponse,
+  CashCountStatus,
+  DailyReport,
+  ExchangeVoucher,
+  ExchangeVoucherMode,
+  ExchangeVoucherQuote,
+  ExchangeVoucherStatus,
+  RateSource,
+  ApplyRateSyncItem,
+  ApplyRateSyncResponse,
+  RateSyncPreviewResponse,
+  AccountEntryDirection,
+  AccountEntryStatus,
+  AccountEntryType,
+  DhimamOverviewResponse,
+  FeeDirection,
+  FeePartySide,
+  SettlementMode,
+  Transfer,
+  UnclaimedTransferItem,
+  TransferStatus,
+  User,
+} from '../types';
+import { createHttpClient, type ApiClientConfig } from './client';
+
+export interface ListUsersQuery {
+  search?: string;
+  isActive?: boolean;
+}
+
+export interface ListAuditLogsQuery extends PaginationQuery {
+  entityType?: string;
+  action?: string;
+}
+
+export interface ListPartiesQuery extends PaginationQuery {
+  search?: string;
+  type?: PartyType;
+  isActive?: boolean;
+}
+
+export interface ListRateHistoryQuery extends PaginationQuery {
+  quoteCurrencyId?: string;
+  source?: string;
+}
+
+export interface ListTransfersQuery extends PaginationQuery {
+  partyId?: string;
+  senderPartyId?: string;
+  receiverPartyId?: string;
+  currencyId?: string;
+  status?: TransferStatus;
+  isSettled?: boolean;
+  search?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface ListPaymentsQuery extends PaginationQuery {
+  partyId?: string;
+  currencyId?: string;
+  direction?: PaymentDirection;
+  method?: PaymentMethod;
+  search?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface ListSettlementsQuery extends PaginationQuery {
+  partyId?: string;
+  currencyId?: string;
+  status?: SettlementStatus;
+  search?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface BalancesQuery {
+  partyId?: string;
+  currencyId?: string;
+  search?: string;
+  nonZeroOnly?: boolean;
+}
+
+export interface SummaryQuery {
+  currencyId?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface StatementQuery {
+  currencyId: string;
+  from?: string;
+  to?: string;
+}
+
+export function createWaseelApi(config: ApiClientConfig) {
+  const http = createHttpClient(config);
+
+  return {
+    http,
+
+    health: {
+      check: () => http.request<HealthStatus>('/health', { auth: false }),
+    },
+
+    auth: {
+      login: (body: { email: string; password: string }) =>
+        http.request<TokenPair & { user?: AuthenticatedUser }>('/auth/login', {
+          method: 'POST',
+          body,
+          auth: false,
+        }),
+      refresh: (refreshToken: string) =>
+        http.request<TokenPair>('/auth/refresh', {
+          method: 'POST',
+          body: { refreshToken },
+          auth: false,
+        }),
+      me: () => http.request<AuthenticatedUser>('/auth/me'),
+      logout: (refreshToken: string) =>
+        http.request<{ loggedOut: boolean }>('/auth/logout', {
+          method: 'POST',
+          body: { refreshToken },
+        }),
+    },
+
+    users: {
+      list: (query?: ListUsersQuery) =>
+        http.request<User[]>('/users', { query: query ? { ...query } : undefined }),
+      listRoles: () => http.request<Role[]>('/users/roles'),
+      create: (body: {
+        fullName: string;
+        email: string;
+        phone?: string;
+        password: string;
+        roleId: string;
+      }) => http.request<User>('/users', { method: 'POST', body }),
+      update: (
+        id: string,
+        body: {
+          fullName?: string;
+          phone?: string;
+          roleId?: string;
+          isActive?: boolean;
+          password?: string;
+        },
+      ) => http.request<User>(`/users/${id}`, { method: 'PATCH', body }),
+    },
+
+    auditLogs: {
+      list: (query?: ListAuditLogsQuery) =>
+        http.request<PaginatedResult<AuditLog>>('/audit-logs', {
+          query: query ? { ...query } : undefined,
+        }),
+    },
+
+    parties: {
+      list: (query?: ListPartiesQuery) =>
+        http.request<PaginatedResult<Party>>('/parties', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Party>(`/parties/${id}`),
+      create: (body: {
+        name: string;
+        type: PartyType;
+        phone?: string;
+        address?: string;
+        notes?: string;
+      }) => http.request<Party>('/parties', { method: 'POST', body }),
+      update: (
+        id: string,
+        body: {
+          name?: string;
+          type?: PartyType;
+          phone?: string;
+          address?: string;
+          notes?: string;
+          isActive?: boolean;
+        },
+      ) => http.request<Party>(`/parties/${id}`, { method: 'PATCH', body }),
+    },
+
+    currencies: {
+      list: (onlyActive?: boolean) =>
+        http.request<Currency[]>('/currencies', { query: { onlyActive } }),
+      create: (body: { code: string; name: string; symbol: string; decimalPlaces?: number }) =>
+        http.request<Currency>('/currencies', { method: 'POST', body }),
+      update: (
+        id: string,
+        body: {
+          name?: string;
+          symbol?: string;
+          decimalPlaces?: number;
+          isActive?: boolean;
+          buyRate?: number | null;
+          sellRate?: number | null;
+        },
+      ) => http.request<Currency>(`/currencies/${id}`, { method: 'PATCH', body }),
+      previewSyncRates: () =>
+        http.request<RateSyncPreviewResponse>('/currencies/rates/sync/preview', {
+          method: 'POST',
+        }),
+      applySyncRates: (items: ApplyRateSyncItem[]) =>
+        http.request<ApplyRateSyncResponse>('/currencies/rates/sync/apply', {
+          method: 'POST',
+          body: { items },
+        }),
+      syncRates: () =>
+        http.request<Record<string, unknown>>('/currencies/rates/sync', { method: 'POST' }),
+      recordManualRate: (body: { quoteCurrencyId: string; rate: number }) =>
+        http.request<ExchangeRate>('/currencies/rates/manual', { method: 'POST', body }),
+      getLatestRates: () => http.request<ExchangeRate[]>('/currencies/rates/latest'),
+      getRateHistory: (query?: ListRateHistoryQuery) =>
+        http.request<PaginatedResult<ExchangeRate>>('/currencies/rates/history', {
+          query: query ? { ...query } : undefined,
+        }),
+    },
+
+    transfers: {
+      list: (query?: ListTransfersQuery) =>
+        http.request<PaginatedResult<Transfer>>('/transfers', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Transfer>(`/transfers/${id}`),
+      create: (body: {
+        senderPartyId: string;
+        receiverPartyId: string;
+        senderPersonPartyId?: string;
+        receiverPersonPartyId?: string;
+        senderSettlementMode?: SettlementMode;
+        receiverSettlementMode?: SettlementMode;
+        senderFullName: string;
+        receiverFullName: string;
+        currencyId: string;
+        amount: number;
+        feeAmount?: number;
+        feeCurrencyId?: string;
+        feeDirection?: FeeDirection;
+        feePartySide?: FeePartySide;
+        recordedAt?: string;
+        notes?: string;
+        clientMutationId?: string;
+      }) => http.request<Transfer>('/transfers', { method: 'POST', body }),
+      cancel: (id: string, reason: string) =>
+        http.request<Transfer>(`/transfers/${id}/cancel`, { method: 'POST', body: { reason } }),
+      depositToPerson: (
+        id: string,
+        body: { personPartyId: string; amount?: number; notes?: string },
+      ) =>
+        http.request<AccountEntry>(`/transfers/${id}/deposit-to-person`, {
+          method: 'POST',
+          body,
+        }),
+    },
+
+    dhimam: {
+      getOverview: (query?: {
+        partyType?: PartyType;
+        currencyId?: string;
+        position?: 'RECEIVABLE' | 'PAYABLE';
+        search?: string;
+        includeZero?: boolean;
+      }) =>
+        http.request<DhimamOverviewResponse>('/dhimam/overview', {
+          query: query ? { ...query } : undefined,
+        }),
+      getUnclaimed: (query?: {
+        officePartyId?: string;
+        personPartyId?: string;
+        currencyId?: string;
+        search?: string;
+        page?: number;
+        limit?: number;
+      }) =>
+        http.request<PaginatedResult<UnclaimedTransferItem>>('/dhimam/unclaimed', {
+          query: query ? { ...query } : undefined,
+        }),
+      listEntries: (query?: {
+        entryType?: AccountEntryType;
+        status?: AccountEntryStatus;
+        partyId?: string;
+        currencyId?: string;
+        search?: string;
+        page?: number;
+        limit?: number;
+      }) =>
+        http.request<PaginatedResult<AccountEntry>>('/dhimam/entries', {
+          query: query ? { ...query } : undefined,
+        }),
+      createEntry: (body: {
+        entryType: 'OPENING_BALANCE' | 'DIRECT_OBLIGATION' | 'DHIMMA_TRANSFER';
+        partyId: string;
+        counterpartyId?: string;
+        direction?: AccountEntryDirection;
+        currencyId: string;
+        amount: number;
+        dueDate?: string;
+        notes?: string;
+      }) => http.request<AccountEntry>('/dhimam/entries', { method: 'POST', body }),
+      voidEntry: (id: string, reason: string) =>
+        http.request<AccountEntry>(`/dhimam/entries/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
+    },
+    cashCounts: {
+      getDailyReport: (query: { from: string; to: string }) =>
+        http.request<DailyReport>('/cash-counts/daily-report', { query: { ...query } }),
+      getPreview: () =>
+        http.request<CashCountPreviewResponse>('/cash-counts/preview'),
+      list: (query?: { status?: CashCountStatus; page?: number; limit?: number }) =>
+        http.request<PaginatedResult<CashCount>>('/cash-counts', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<CashCount>(`/cash-counts/${id}`),
+      create: (body: {
+        items: Array<{ currencyId: string; actualAmount: number; notes?: string }>;
+        approveImmediately?: boolean;
+        notes?: string;
+      }) => http.request<CashCount>('/cash-counts', { method: 'POST', body }),
+      approve: (id: string) =>
+        http.request<CashCount>(`/cash-counts/${id}/approve`, { method: 'POST' }),
+      voidCount: (id: string, reason: string) =>
+        http.request<CashCount>(`/cash-counts/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
+    },
+    exchangeVouchers: {
+      quote: (body: {
+        fromCurrencyId: string;
+        toCurrencyId: string;
+        fromAmount: number;
+        overrideRate?: number;
+      }) =>
+        http.request<ExchangeVoucherQuote>('/exchange-vouchers/quote', {
+          method: 'POST',
+          body,
+        }),
+      list: (query?: {
+        mode?: ExchangeVoucherMode;
+        status?: ExchangeVoucherStatus;
+        partyId?: string;
+        page?: number;
+        limit?: number;
+      }) =>
+        http.request<PaginatedResult<ExchangeVoucher>>('/exchange-vouchers', {
+          query: query ? { ...query } : undefined,
+        }),
+      create: (body: {
+        mode: ExchangeVoucherMode;
+        partyId?: string;
+        customerName?: string;
+        fromCurrencyId: string;
+        fromAmount: number;
+        toCurrencyId: string;
+        appliedRate?: number;
+        rateSource?: RateSource;
+        affectsCashVault?: boolean;
+        notes?: string;
+      }) =>
+        http.request<ExchangeVoucher>('/exchange-vouchers', {
+          method: 'POST',
+          body,
+        }),
+      voidVoucher: (id: string, reason: string) =>
+        http.request<ExchangeVoucher>(`/exchange-vouchers/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
+    },
+
+    payments: {
+      list: (query?: ListPaymentsQuery) =>
+        http.request<PaginatedResult<Payment>>('/payments', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Payment>(`/payments/${id}`),
+      create: (body: {
+        partyId: string;
+        currencyId: string;
+        direction: PaymentDirection;
+        method?: PaymentMethod;
+        amount: number;
+        paidAt?: string;
+        notes?: string;
+        allocations?: Array<{ transferId: string; allocatedAmount: number }>;
+        clientMutationId?: string;
+      }) => http.request<Payment>('/payments', { method: 'POST', body }),
+      cancel: (id: string, reason: string) =>
+        http.request<Payment>(`/payments/${id}/cancel`, { method: 'POST', body: { reason } }),
+    },
+
+    settlements: {
+      list: (query?: ListSettlementsQuery) =>
+        http.request<PaginatedResult<Settlement>>('/settlements', {
+          query: query ? { ...query } : undefined,
+        }),
+      getById: (id: string) => http.request<Settlement>(`/settlements/${id}`),
+      create: (body: {
+        partyId: string;
+        currencyId: string;
+        settledAt?: string;
+        notes?: string;
+        submitForApproval?: boolean;
+        items: Array<{ transferId?: string; paymentId?: string; settledAmount: number }>;
+        clientMutationId?: string;
+      }) => http.request<Settlement>('/settlements', { method: 'POST', body }),
+      submit: (id: string) =>
+        http.request<Settlement>(`/settlements/${id}/submit`, { method: 'POST' }),
+      approve: (id: string) =>
+        http.request<Settlement>(`/settlements/${id}/approve`, { method: 'POST' }),
+      reject: (id: string, reason: string) =>
+        http.request<Settlement>(`/settlements/${id}/reject`, {
+          method: 'POST',
+          body: { reason },
+        }),
+      void: (id: string, reason: string) =>
+        http.request<Settlement>(`/settlements/${id}/void`, {
+          method: 'POST',
+          body: { reason },
+        }),
+    },
+
+    ledger: {
+      getBalances: (query?: BalancesQuery) =>
+        http.request<BalancesResponse>('/ledger/balances', {
+          query: query ? { ...query } : undefined,
+        }),
+      getSummary: (query?: SummaryQuery) =>
+        http.request<FinancialSummary>('/ledger/summary', {
+          query: query ? { ...query } : undefined,
+        }),
+      getPartyStatement: (partyId: string, query: StatementQuery) =>
+        http.request<PartyStatement>(`/ledger/parties/${partyId}/statement`, {
+          query: { ...query },
+        }),
+    },
+
+    sync: {
+      registerDevice: (body: { deviceKey: string; deviceName?: string; platform?: string }) =>
+        http.request<SyncDevice>('/sync/devices', { method: 'POST', body }),
+      listDevices: () => http.request<SyncDevice[]>('/sync/devices'),
+      push: (body: {
+        deviceKey: string;
+        mutations: Array<{
+          clientMutationId: string;
+          entityType: SyncEntityType;
+          payload: Record<string, unknown>;
+        }>;
+      }) => http.request<SyncPushResponse>('/sync/push', { method: 'POST', body }),
+      pull: (query?: { deviceKey?: string; since?: string }) =>
+        http.request<SyncPullResponse>('/sync/pull', {
+          query: query ? { ...query } : undefined,
+        }),
+    },
+  };
+}
+
+export type WaseelApi = ReturnType<typeof createWaseelApi>;
+
+===== shared\api\index.ts =====
+export * from './client';
+export * from './endpoints';
+
+===== shared\hooks\index.ts =====
+export * from './useDebouncedValue';
+export * from './usePagination';
+export * from './useTransferPreview';
+
+===== shared\hooks\useDebouncedValue.ts =====
+import { useEffect, useState } from 'react';
+
+export function useDebouncedValue<T>(value: T, delayMs = 300): T {
+  const [debounced, setDebounced] = useState<T>(value);
+
+  useEffect(() => {
+    const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
+      setDebounced(value);
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+
+  return debounced;
+}
+
+===== shared\hooks\usePagination.ts =====
+import { useCallback, useState } from 'react';
+
+export function usePagination(initialPage = 1, initialLimit = 25) {
+  const [page, setPage] = useState(initialPage);
+  const [limit, setLimitState] = useState(initialLimit);
+
+  const resetPage = useCallback(() => setPage(1), []);
+
+  const setLimit = useCallback((nextLimit: number) => {
+    setLimitState(nextLimit);
+    setPage(1);
+  }, []);
+
+  return { page, limit, setPage, setLimit, resetPage };
+}
+
+===== shared\hooks\useTransferPreview.ts =====
+import { useMemo } from 'react';
+import type { Currency, ExchangeRate, FeeDirection, FeePartySide } from '../types';
+import { computeTransferPreview, type NumericInput } from '../utils/money';
+
+export function useTransferPreview(params: {
+  amount: NumericInput;
+  feeAmount: NumericInput;
+  currencyId: string;
+  feeCurrencyId?: string;
+  feeDirection?: FeeDirection;
+  feePartySide?: FeePartySide;
+  currencies: Currency[];
+  latestRates: ExchangeRate[];
+}) {
+  const {
+    amount,
+    feeAmount,
+    currencyId,
+    feeCurrencyId,
+    feeDirection = 'FOR_SYSTEM',
+    feePartySide = 'SENDER',
+    currencies,
+    latestRates,
+  } = params;
+
+  return useMemo(() => {
+    const effectiveFeeCurrencyId = feeCurrencyId || currencyId;
+    const currency = currencies.find((c) => c.id === currencyId);
+    const feeCurrency = currencies.find((c) => c.id === effectiveFeeCurrencyId) ?? currency;
+
+    const rateEntry = latestRates.find((r) => r.quoteCurrencyId === currencyId);
+    const rateToBase = currency?.isBase ? '1' : rateEntry?.rate ?? currency?.latestRate?.rate ?? '1';
+
+    const feeRateEntry = latestRates.find((r) => r.quoteCurrencyId === effectiveFeeCurrencyId);
+    const feeRateToBase = feeCurrency?.isBase
+      ? '1'
+      : feeRateEntry?.rate ?? feeCurrency?.latestRate?.rate ?? '1';
+
+    const isSameCurrencyFee = effectiveFeeCurrencyId === currencyId;
+
+    return {
+      currency,
+      feeCurrency,
+      ...computeTransferPreview(amount, feeAmount, rateToBase, {
+        feeRateToBase,
+        isSameCurrencyFee,
+        feeDirection,
+        feePartySide,
+      }),
+    };
+  }, [amount, feeAmount, currencyId, feeCurrencyId, feeDirection, feePartySide, currencies, latestRates]);
+}
+
+===== shared\schemas\auth.schema.ts =====
+import { z } from 'zod';
+
+export const loginSchema = z.object({
+  email: z.string().trim().email('البريد الإلكتروني غير صالح'),
+  password: z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'),
+});
+
+export type LoginFormValues = z.infer<typeof loginSchema>;
+
+===== shared\schemas\currency.schema.ts =====
+import { z } from 'zod';
+
+export const createCurrencySchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, 'رمز العملة يجب أن يتكون من 3 أحرف لاتينية'),
+  name: z.string().trim().min(2, 'اسم العملة مطلوب').max(80),
+  symbol: z.string().trim().min(1, 'الرمز المختصر مطلوب').max(12),
+  decimalPlaces: z.coerce.number().int().min(0).max(4).default(2),
+});
+
+export const manualRateSchema = z.object({
+  quoteCurrencyId: z.string().uuid('اختر العملة'),
+  rate: z.coerce.number().positive('سعر الصرف يجب أن يكون أكبر من صفر'),
+});
+
+export type CreateCurrencyFormValues = z.infer<typeof createCurrencySchema>;
+export type ManualRateFormValues = z.infer<typeof manualRateSchema>;
+
+===== shared\schemas\dhimam.schema.ts =====
+import { z } from 'zod';
+
+export const createAccountEntrySchema = z
+  .object({
+    entryType: z.enum(['OPENING_BALANCE', 'DIRECT_OBLIGATION', 'DHIMMA_TRANSFER']),
+    partyId: z.string().uuid('اختر الطرف'),
+    counterpartyId: z.string().uuid('اختر الطرف المستفيد').optional().or(z.literal('')),
+    direction: z.enum(['RECEIVABLE', 'PAYABLE']).default('RECEIVABLE'),
+    currencyId: z.string().uuid('اختر العملة'),
+    amount: z.coerce.number().positive('المبلغ يجب أن يكون أكبر من صفر'),
+    dueDate: z.string().optional().or(z.literal('')),
+    notes: z.string().trim().max(500).optional().or(z.literal('')),
+  })
+  .refine(
+    (d) => d.entryType !== 'DHIMMA_TRANSFER' || Boolean(d.counterpartyId),
+    { path: ['counterpartyId'], message: 'اختر الطرف المستفيد للتحويل' },
+  )
+  .refine(
+    (d) => d.entryType !== 'DHIMMA_TRANSFER' || d.partyId !== d.counterpartyId,
+    { path: ['counterpartyId'], message: 'الطرف المحوِّل والطرف المستفيد يجب أن يكونا مختلفين' },
+  );
+
+export const depositCustodySchema = z.object({
+  personPartyId: z.string().uuid('اختر حساب الشخص لإيداع الأمانة في ذمته'),
+  amount: z.coerce.number().positive('المبلغ يجب أن يكون أكبر من صفر'),
+  notes: z.string().trim().max(500).optional().or(z.literal('')),
+});
+
+export type CreateAccountEntryFormValues = z.infer<typeof createAccountEntrySchema>;
+export type DepositCustodyFormValues = z.infer<typeof depositCustodySchema>;
+
+===== shared\schemas\index.ts =====
+export * from './auth.schema';
+export * from './party.schema';
+export * from './currency.schema';
+export * from './transfer.schema';
+export * from './payment.schema';
+export * from './settlement.schema';
+export * from './user.schema';
+export * from './dhimam.schema';
+
+
+===== shared\schemas\party.schema.ts =====
+import { z } from 'zod';
+
+export const partySchema = z.object({
+  name: z.string().trim().min(2, 'الاسم مطلوب (حرفين على الأقل)').max(120),
+  type: z.string().trim().min(1, 'نوع الطرف مطلوب'),
+  phone: z.string().trim().max(40).optional().or(z.literal('')),
+  address: z.string().trim().max(255).optional().or(z.literal('')),
+  notes: z.string().trim().max(500).optional().or(z.literal('')),
+  isActive: z.boolean().optional(),
+});
+
+export type PartyFormValues = z.infer<typeof partySchema>;
+
+===== shared\schemas\payment.schema.ts =====
+import { z } from 'zod';
+import { sumDecimals, toDecimal } from '../utils/money';
+
+export const paymentAllocationSchema = z.object({
+  transferId: z.string().uuid('اختر الحوالة'),
+  allocatedAmount: z.coerce.number().positive('مبلغ التوزيع يجب أن يكون أكبر من صفر'),
+});
+
+export const createPaymentSchema = z
+  .object({
+    partyId: z.string().uuid('اختر الطرف'),
+    currencyId: z.string().uuid('اختر العملة'),
+    direction: z.enum(['RECEIPT', 'PAYOUT']),
+    method: z.string().trim().min(1, 'اختر طريقة الدفع').default('CASH'),
+    amount: z.coerce.number().positive('المبلغ يجب أن يكون أكبر من صفر'),
+    paidAt: z.string().optional(),
+    notes: z.string().trim().max(500).optional().or(z.literal('')),
+    allocations: z.array(paymentAllocationSchema).default([]),
+  })
+  .superRefine((data, ctx) => {
+    const seen = new Set<string>();
+    data.allocations.forEach((item, index) => {
+      if (seen.has(item.transferId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['allocations', index, 'transferId'],
+          message: 'لا يمكن تكرار نفس الحوالة في التوزيع',
+        });
+      }
+      seen.add(item.transferId);
+    });
+
+    const totalAllocated = sumDecimals(data.allocations.map((a) => a.allocatedAmount));
+    if (totalAllocated.gt(toDecimal(data.amount))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['allocations'],
+        message: 'مجموع المبالغ الموزعة يتجاوز قيمة السند',
+      });
+    }
+  });
+
+export type CreatePaymentFormValues = z.infer<typeof createPaymentSchema>;
+
+===== shared\schemas\settlement.schema.ts =====
+import { z } from 'zod';
+
+export const settlementItemSchema = z
+  .object({
+    transferId: z.string().uuid().optional().or(z.literal('')),
+    paymentId: z.string().uuid().optional().or(z.literal('')),
+    settledAmount: z.coerce.number().positive('مبلغ التسوية يجب أن يكون أكبر من صفر'),
+  })
+  .refine(
+    (item) => {
+      const hasTransfer = Boolean(item.transferId);
+      const hasPayment = Boolean(item.paymentId);
+      return hasTransfer !== hasPayment;
+    },
+    { message: 'يجب ربط السطر إما بحوالة واحدة أو بدفعة واحدة فقط' },
+  );
+
+export const createSettlementSchema = z
+  .object({
+    partyId: z.string().uuid('اختر الطرف'),
+    currencyId: z.string().uuid('اختر العملة'),
+    settledAt: z.string().optional(),
+    notes: z.string().trim().max(500).optional().or(z.literal('')),
+    submitForApproval: z.boolean().default(false),
+    items: z.array(settlementItemSchema).min(1, 'أضف بنداً واحداً على الأقل للتسوية'),
+  })
+  .superRefine((data, ctx) => {
+    const transferIds = new Set<string>();
+    const paymentIds = new Set<string>();
+
+    data.items.forEach((item, index) => {
+      if (item.transferId) {
+        if (transferIds.has(item.transferId)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['items', index, 'transferId'],
+            message: 'لا يمكن تكرار نفس الحوالة داخل التسوية',
+          });
+        }
+        transferIds.add(item.transferId);
+      }
+      if (item.paymentId) {
+        if (paymentIds.has(item.paymentId)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['items', index, 'paymentId'],
+            message: 'لا يمكن تكرار نفس الدفعة داخل التسوية',
+          });
+        }
+        paymentIds.add(item.paymentId);
+      }
+    });
+  });
+
+export type CreateSettlementFormValues = z.infer<typeof createSettlementSchema>;
+
+===== shared\schemas\transfer.schema.ts =====
+import { z } from 'zod';
+
+export const createTransferSchema = z
+  .object({
+    senderPartyId: z.string().uuid('اختر مكتب الإرسال'),
+    receiverPartyId: z.string().uuid('اختر مكتب الاستلام'),
+    senderPersonPartyId: z.string().uuid('اختر حساب الشخص المرسل').optional().or(z.literal('')),
+    receiverPersonPartyId: z.string().uuid('اختر حساب الشخص المستلم').optional().or(z.literal('')),
+    senderSettlementMode: z.enum(['CASH', 'ACCOUNT']).default('CASH'),
+    receiverSettlementMode: z.enum(['CASH', 'ACCOUNT']).default('CASH'),
+    senderFullName: z
+      .string()
+      .trim()
+      .min(2, 'أدخل الاسم الكامل للمرسل (حرفان على الأقل)')
+      .max(150, 'الاسم طويل جداً (الحد الأقصى 150 حرفاً)'),
+    receiverFullName: z
+      .string()
+      .trim()
+      .min(2, 'أدخل الاسم الكامل للمستلم (حرفان على الأقل)')
+      .max(150, 'الاسم طويل جداً (الحد الأقصى 150 حرفاً)'),
+    currencyId: z.string().uuid('اختر عملة الحوالة'),
+    amount: z.coerce.number().positive('المبلغ يجب أن يكون أكبر من صفر'),
+    feeAmount: z.coerce.number().min(0, 'العمولة لا يمكن أن تكون سالبة').default(0),
+    feeCurrencyId: z.string().uuid('اختر عملة العمولة').optional().or(z.literal('')),
+    feeDirection: z.enum(['FOR_SYSTEM', 'BY_SYSTEM']).default('FOR_SYSTEM'),
+    feePartySide: z.enum(['SENDER', 'RECEIVER']).default('SENDER'),
+    recordedAt: z.string().optional(),
+    notes: z.string().trim().max(500).optional().or(z.literal('')),
+  })
+  .refine((data) => data.senderPartyId !== data.receiverPartyId, {
+    path: ['receiverPartyId'],
+    message: 'مكتب الإرسال ومكتب الاستلام يجب أن يكونا مختلفين',
+  })
+  .refine(
+    (data) => data.senderSettlementMode !== 'ACCOUNT' || Boolean(data.senderPersonPartyId),
+    {
+      path: ['senderPersonPartyId'],
+      message: 'اختر الشخص صاحب الذمة عند الخصم من الذمة',
+    },
+  )
+  .refine(
+    (data) => data.receiverSettlementMode !== 'ACCOUNT' || Boolean(data.receiverPersonPartyId),
+    {
+      path: ['receiverPersonPartyId'],
+      message: 'اختر الشخص صاحب الذمة عند الإيداع المباشر في الذمة',
+    },
+  )
+  .refine(
+    (data) =>
+      !(
+        data.senderSettlementMode === 'ACCOUNT' &&
+        data.receiverSettlementMode === 'ACCOUNT' &&
+        data.senderPersonPartyId &&
+        data.senderPersonPartyId === data.receiverPersonPartyId
+      ),
+    {
+      path: ['receiverPersonPartyId'],
+      message: 'ذمة المرسل وذمة المستلم يجب أن تكونا مختلفتين',
+    },
+  )
+  .refine(
+    (data) => {
+      const sameCurrency = !data.feeCurrencyId || data.feeCurrencyId === data.currencyId;
+      const isDeducted =
+        (data.feeDirection === 'FOR_SYSTEM' && data.feePartySide === 'RECEIVER') ||
+        (data.feeDirection === 'BY_SYSTEM' && data.feePartySide === 'SENDER');
+      if (sameCurrency && isDeducted && data.feeAmount > data.amount) {
+        return false;
+      }
+      return true;
+    },
+    {
+      path: ['feeAmount'],
+      message: 'العمولة المخصومة بنفس عملة الحوالة لا يمكن أن تتجاوز قيمة المبلغ',
+    },
+  );
+
+export const reasonSchema = z.object({
+  reason: z.string().trim().min(3, 'السبب مطلوب (3 أحرف على الأقل)').max(255),
+});
+
+export type CreateTransferFormValues = z.infer<typeof createTransferSchema>;
+export type ReasonFormValues = z.infer<typeof reasonSchema>;
+
+===== shared\schemas\user.schema.ts =====
+import { z } from 'zod';
+
+export const createUserSchema = z.object({
+  fullName: z.string().trim().min(2, 'الاسم الكامل مطلوب').max(120),
+  email: z.string().trim().email('البريد الإلكتروني غير صالح'),
+  phone: z.string().trim().max(40).optional().or(z.literal('')),
+  password: z.string().min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'),
+  roleId: z.string().uuid('اختر الدور الوظيفي'),
+});
+
+export const updateUserSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().max(40).optional().or(z.literal('')),
+  roleId: z.string().uuid().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type CreateUserFormValues = z.infer<typeof createUserSchema>;
+export type UpdateUserFormValues = z.infer<typeof updateUserSchema>;
+
+===== shared\stores\auth.store.ts =====
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { AuthenticatedUser, PermissionCode, TokenPair } from '../types';
+import type { SharedStorageAdapter } from './storage';
+
+export interface AuthState {
+  user: AuthenticatedUser | null;
+  accessToken: string | null;
+  refreshToken: string | null;
+  hasHydrated: boolean;
+  setSession: (payload: TokenPair & { user: AuthenticatedUser }) => void;
+  setTokens: (tokens: TokenPair) => void;
+  setUser: (user: AuthenticatedUser | null) => void;
+  clearSession: () => void;
+  setHydrated: (hydrated: boolean) => void;
+  hasPermission: (code: PermissionCode) => boolean;
+}
+
+export function createAuthStore(storage: SharedStorageAdapter, name = 'waseel-auth') {
+  return create<AuthState>()(
+    persist(
+      (set, get) => ({
+        user: null,
+        accessToken: null,
+        refreshToken: null,
+        hasHydrated: false,
+
+        setSession: ({ accessToken, refreshToken, user }) =>
+          set({ accessToken, refreshToken, user }),
+
+        setTokens: ({ accessToken, refreshToken }) =>
+          set({ accessToken, refreshToken }),
+
+        setUser: (user) => set({ user }),
+
+        clearSession: () =>
+          set({ user: null, accessToken: null, refreshToken: null }),
+
+        setHydrated: (hasHydrated) => set({ hasHydrated }),
+
+        hasPermission: (code) => {
+          const user = get().user;
+          return Boolean(user?.permissions.includes(code));
+        },
+      }),
+      {
+        name,
+        storage: createJSONStorage(() => storage),
+        partialize: (state) => ({
+          user: state.user,
+          accessToken: state.accessToken,
+          refreshToken: state.refreshToken,
+        }),
+        onRehydrateStorage: () => (state) => {
+          state?.setHydrated(true);
+        },
+      },
+    ),
+  );
+}
+
+export type AuthStoreHook = ReturnType<typeof createAuthStore>;
+
+===== shared\stores\index.ts =====
+export * from './storage';
+export * from './auth.store';
+export * from './reference.store';
+export * from './preferences.store';
+
+===== shared\stores\preferences.store.ts =====
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { Locale } from '../types';
+import type { SharedStorageAdapter } from './storage';
+
+export interface PreferencesState {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  toggleLocale: () => void;
+}
+
+export function createPreferencesStore(
+  storage: SharedStorageAdapter,
+  name = 'waseel-preferences',
+) {
+  return create<PreferencesState>()(
+    persist(
+      (set, get) => ({
+        locale: 'ar',
+        setLocale: (locale) => set({ locale }),
+        toggleLocale: () => set({ locale: get().locale === 'ar' ? 'en' : 'ar' }),
+      }),
+      {
+        name,
+        storage: createJSONStorage(() => storage),
+      },
+    ),
+  );
+}
+
+export type PreferencesStoreHook = ReturnType<typeof createPreferencesStore>;
+
+===== shared\stores\reference.store.ts =====
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { WaseelApi } from '../api';
+import type { Currency, ExchangeRate, Party } from '../types';
+import type { SharedStorageAdapter } from './storage';
+
+export interface ReferenceState {
+  currencies: Currency[];
+  latestRates: ExchangeRate[];
+  parties: Party[];
+  lastFetchedAt: number | null;
+  isLoading: boolean;
+  error: string | null;
+  hasHydrated: boolean;
+  refreshAll: (force?: boolean) => Promise<void>;
+  refreshParties: () => Promise<void>;
+  refreshRates: () => Promise<void>;
+  reset: () => void;
+  setHydrated: (hydrated: boolean) => void;
+}
+
+const STALE_AFTER_MS = 60_000;
+
+export function createReferenceStore(
+  api: WaseelApi,
+  storage: SharedStorageAdapter,
+  name = 'waseel-reference',
+) {
+  return create<ReferenceState>()(
+    persist(
+      (set, get) => ({
+        currencies: [],
+        latestRates: [],
+        parties: [],
+        lastFetchedAt: null,
+        isLoading: false,
+        error: null,
+        hasHydrated: false,
+
+        refreshAll: async (force = false) => {
+          const { lastFetchedAt, isLoading } = get();
+          if (isLoading) return;
+          if (!force && lastFetchedAt && Date.now() - lastFetchedAt < STALE_AFTER_MS) {
+            return;
+          }
+
+          set({ isLoading: true, error: null });
+          try {
+            const [currencies, latestRates, partiesPage] = await Promise.all([
+              api.currencies.list(true),
+              api.currencies.getLatestRates(),
+              api.parties.list({ page: 1, limit: 100, isActive: true }),
+            ]);
+            set({
+              currencies,
+              latestRates,
+              parties: partiesPage.items,
+              lastFetchedAt: Date.now(),
+              isLoading: false,
+            });
+          } catch (err) {
+            set({
+              error: err instanceof Error ? err.message : 'تعذر تحميل البيانات المرجعية',
+              isLoading: false,
+            });
+          }
+        },
+
+        refreshParties: async () => {
+          const partiesPage = await api.parties.list({ page: 1, limit: 100, isActive: true });
+          set({ parties: partiesPage.items, lastFetchedAt: Date.now() });
+        },
+
+        refreshRates: async () => {
+          const [currencies, latestRates] = await Promise.all([
+            api.currencies.list(true),
+            api.currencies.getLatestRates(),
+          ]);
+          set({ currencies, latestRates, lastFetchedAt: Date.now() });
+        },
+
+        reset: () =>
+          set({
+            currencies: [],
+            latestRates: [],
+            parties: [],
+            lastFetchedAt: null,
+            error: null,
+          }),
+
+        setHydrated: (hasHydrated) => set({ hasHydrated }),
+      }),
+      {
+        name,
+        storage: createJSONStorage(() => storage),
+        partialize: (state) => ({
+          currencies: state.currencies,
+          latestRates: state.latestRates,
+          parties: state.parties,
+          lastFetchedAt: state.lastFetchedAt,
+        }),
+        onRehydrateStorage: () => (state) => {
+          state?.setHydrated(true);
+        },
+      },
+    ),
+  );
+}
+
+export type ReferenceStoreHook = ReturnType<typeof createReferenceStore>;
+
+===== shared\stores\storage.ts =====
+import type { StateStorage } from 'zustand/middleware';
+
+export type SharedStorageAdapter = StateStorage;
+
+export const memoryStorage: SharedStorageAdapter = (() => {
+  const store = new Map<string, string>();
+  return {
+    getItem: (name) => store.get(name) ?? null,
+    setItem: (name, value) => {
+      store.set(name, value);
+    },
+    removeItem: (name) => {
+      store.delete(name);
+    },
+  };
+})();
+
+===== shared\tokens\theme.ts =====
+export const WASEEL_COLORS = {
+  // Light palette from docs/DESIGN.md. Keep in step with web/src/app/globals.css
+  bg: '#FAFAFA',
+  surface: '#F6F7F9',
+  card: '#FFFFFF',
+  surfaceBright: '#F3F4F6',
+  border: '#E5E7EB',
+  divider: '#F0F1F3',
+  outline: '#9CA3AF',
+
+  // Primary orange accent (reserved for primary CTA & active tab)
+  primary: '#FF6B1A',
+  primaryHover: '#E85A0A',
+  primaryText: '#A43E00', // Darker orange for text/icons on white and light tints
+  primaryTint: '#FFF0E8',
+  onPrimary: '#FFFFFF',
+
+  // Secondary neutral pills & buttons
+  secondary: '#FFFFFF',
+  secondaryHover: '#F3F4F6',
+  onSecondary: '#111827',
+
+  // Text hierarchy
+  text: '#111827',
+  textSecondary: '#6B7280',
+  textMuted: '#6B7280',
+
+  // Semantic roles
+  success: '#047857',
+  successTint: '#ECFDF5',
+  warning: '#B45309',
+  warningTint: '#FFFBEB',
+  error: '#DC2626',
+  errorTint: '#FEF2F2',
+  info: '#006493',
+  infoTint: '#EBF7FF',
+} as const;
+
+export const WASEEL_TYPOGRAPHY = {
+  fontFamily: 'IBM Plex Sans Arabic',
+  amountLg: { fontSize: 28, fontWeight: '600', lineHeight: 36 },
+  amountMd: { fontSize: 22, fontWeight: '600', lineHeight: 28 },
+  titleLg: { fontSize: 20, fontWeight: '600', lineHeight: 28 },
+  titleMd: { fontSize: 17, fontWeight: '600', lineHeight: 24 },
+  titleSm: { fontSize: 15, fontWeight: '600', lineHeight: 22 },
+  bodyMd: { fontSize: 15, fontWeight: '400', lineHeight: 22 },
+  bodySm: { fontSize: 13, fontWeight: '400', lineHeight: 18 },
+  labelMd: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  caption: { fontSize: 12, fontWeight: '400', lineHeight: 16 },
+} as const;
+
+export const WASEEL_RADII = {
+  sm: 4,
+  default: 8,
+  control: 12, // buttons, inputs, chips
+  card: 16, // cards & containers
+  xl: 24,
+  full: 9999,
+} as const;
+
+export const WASEEL_SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  gutter: 12,
+  margin: 16,
+} as const;
+
+export const WASEEL_THEME = {
+  colors: WASEEL_COLORS,
+  typography: WASEEL_TYPOGRAPHY,
+  radii: WASEEL_RADII,
+  spacing: WASEEL_SPACING,
+} as const;
+
+===== shared\types\api.ts =====
+export interface ApiSuccessResponse<T> {
+  success: true;
+  data: T;
+  timestamp: string;
+}
+
+export interface ApiErrorPayload {
+  code: string;
+  statusCode: number;
+  message: string | string[];
+  path: string;
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  error: ApiErrorPayload;
+  timestamp: string;
+}
+
+export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  meta: PaginationMeta;
+}
+
+export interface PaginationQuery {
+  page?: number;
+  limit?: number;
+}
+
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+}
+
+===== shared\types\entities.ts =====
+import type {
+  PartyType,
+  PaymentDirection,
+  PaymentMethod,
+  PermissionCode,
+  PositionType,
+  RateSource,
+  RoleName,
+  SettlementState,
+  SettlementStatus,
+  SyncEntityType,
+  SyncMutationStatus,
+  AccountEntryDirection,
+  AccountEntryStatus,
+  AccountEntryType,
+  CashCountStatus,
+  ExchangeVoucherMode,
+  ExchangeVoucherStatus,
+  CashCountVarianceType,
+  FeeDirection,
+  FeePartySide,
+  SettlementMode,
+  TransferStatus,
+} from './enums';
+
+export interface RolePermissionEntry {
+  permission?: { id?: string; code: PermissionCode; description?: string | null };
+  code?: PermissionCode;
+}
+
+export interface Role {
+  id: string;
+  name: RoleName;
+  description?: string | null;
+  permissions?: RolePermissionEntry[] | PermissionCode[];
+}
+
+export interface User {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  isActive: boolean;
+  roleId?: string;
+  role?: { id: string; name: RoleName };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  fullName?: string;
+  phone?: string | null;
+  roleName: RoleName;
+  permissions: PermissionCode[];
+}
+
+export interface AuditLog {
+  id: string;
+  actorId?: string | null;
+  actor?: { id: string; fullName: string; email: string } | null;
+  entityType: string;
+  entityId: string;
+  action: string;
+  beforeData?: Record<string, unknown> | null;
+  afterData?: Record<string, unknown> | null;
+  ipAddress?: string | null;
+  createdAt: string;
+}
+
+export interface CurrencyRef {
+  id: string;
+  code: string;
+  name?: string;
+  symbol: string;
+  isBase?: boolean;
+  decimalPlaces?: number;
+  isActive?: boolean;
+}
+
+export interface ExchangeRate {
+  id: string;
+  baseCurrencyId?: string;
+  quoteCurrencyId: string;
+  quoteCurrency?: CurrencyRef;
+  rate: string;
+  source: RateSource;
+  effectiveAt?: string;
+  createdAt: string;
+}
+
+export interface Currency extends CurrencyRef {
+  name: string;
+  decimalPlaces: number;
+  isActive: boolean;
+  isBase: boolean;
+  latestRate?: ExchangeRate | null;
+  buyRate?: string | null;
+  sellRate?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PartyRef {
+  id: string;
+  code: string;
+  name: string;
+  type?: PartyType;
+}
+
+export interface PartyBalanceSnapshot {
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  netBalance: string;
+  position?: PositionType;
+}
+
+export interface Party extends PartyRef {
+  type: PartyType;
+  phone?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  isActive: boolean;
+  balances?: PartyBalanceSnapshot[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TransferSettlementSummary {
+  isSettled: boolean;
+  settlementState: SettlementState;
+  senderTotalDue: string;
+  senderSettled: string;
+  senderPending: string;
+  senderRemainingToSettle: string;
+  receiverTotalDue: string;
+  receiverSettled: string;
+  receiverPending: string;
+  receiverRemainingToSettle: string;
+}
+
+export interface TransferAllocationSummary {
+  senderTotalDue: string;
+  receivedFromSender: string;
+  remainingFromSender: string;
+  receiverTotalDue: string;
+  paidToReceiver: string;
+  remainingToReceiver: string;
+}
+
+export interface TransferStatusHistoryEntry {
+  id: string;
+  fromStatus: TransferStatus | null;
+  toStatus: TransferStatus;
+  reason?: string | null;
+  changedAt: string;
+  changedBy?: { id: string; fullName: string } | null;
+}
+
+export interface TransferPaymentAllocation {
+  id: string;
+  paymentId: string;
+  transferId: string;
+  allocatedAmount: string;
+  payment: {
+    id: string;
+    referenceNo: string;
+    direction: PaymentDirection;
+    method: PaymentMethod;
+    paidAt: string;
+  };
+}
+
+export interface Transfer {
+  id: string;
+  referenceNo: string;
+  senderPartyId: string;
+  receiverPartyId: string;
+  senderPersonPartyId?: string | null;
+  receiverPersonPartyId?: string | null;
+  senderSettlementMode?: SettlementMode;
+  receiverSettlementMode?: SettlementMode;
+  senderFullName?: string | null;
+  receiverFullName?: string | null;
+  currencyId: string;
+  amount: string;
+  feeAmount: string;
+  feeCurrencyId?: string;
+  feeDirection?: FeeDirection;
+  feePartySide?: FeePartySide;
+  feeAppliedRateToBase?: string;
+  feeBaseEquivalentAmount?: string;
+  exchangeRateId?: string | null;
+  appliedRateToBase: string;
+  baseEquivalentAmount: string;
+  status: TransferStatus;
+  recordedAt: string;
+  notes?: string | null;
+  createdById: string;
+  senderParty: PartyRef;
+  receiverParty: PartyRef;
+  senderPersonParty?: (PartyRef & { type?: PartyType }) | null;
+  receiverPersonParty?: (PartyRef & { type?: PartyType }) | null;
+  currency: CurrencyRef;
+  feeCurrency?: CurrencyRef;
+  createdBy?: { id: string; fullName: string; email?: string };
+  isSettled?: boolean;
+  settlementSummary?: TransferSettlementSummary;
+  allocationSummary?: TransferAllocationSummary;
+  statusHistory?: TransferStatusHistoryEntry[];
+  paymentAllocations?: TransferPaymentAllocation[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PaymentAllocationDetail {
+  id: string;
+  paymentId?: string;
+  transferId: string;
+  allocatedAmount: string;
+  transfer: {
+    id: string;
+    referenceNo: string;
+    senderFullName?: string | null;
+    receiverFullName?: string | null;
+    amount?: string;
+    feeAmount?: string;
+    status: TransferStatus;
+  };
+}
+
+export interface Payment {
+  id: string;
+  referenceNo: string;
+  partyId: string;
+  currencyId: string;
+  direction: PaymentDirection;
+  method: PaymentMethod;
+  amount: string;
+  appliedRateToBase: string;
+  paidAt: string;
+  notes?: string | null;
+  createdById: string;
+  party: PartyRef;
+  currency: CurrencyRef;
+  feeCurrency?: CurrencyRef;
+  createdBy?: { id: string; fullName: string; email?: string };
+  allocations?: PaymentAllocationDetail[];
+  _count?: { allocations: number };
+  createdAt?: string;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  cancelledBy?: { id: string; fullName: string } | null;
+}
+
+export interface SettlementItem {
+  id: string;
+  settlementId?: string;
+  transferId?: string | null;
+  paymentId?: string | null;
+  settledAmount: string;
+  transfer?: {
+    id: string;
+    referenceNo: string;
+    senderFullName?: string | null;
+    receiverFullName?: string | null;
+    amount: string;
+    feeAmount?: string;
+    status: TransferStatus;
+  } | null;
+  payment?: {
+    id: string;
+    referenceNo: string;
+    amount: string;
+    direction: PaymentDirection;
+    method?: PaymentMethod;
+  } | null;
+}
+
+export interface Settlement {
+  id: string;
+  referenceNo: string;
+  partyId: string;
+  currencyId: string;
+  totalAmount: string;
+  status: SettlementStatus;
+  submittedAt?: string | null;
+  reviewedById?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+  settledAt: string;
+  notes?: string | null;
+  createdById: string;
+  party: PartyRef;
+  currency: CurrencyRef;
+  feeCurrency?: CurrencyRef;
+  createdBy?: { id: string; fullName: string; email?: string };
+  reviewedBy?: { id: string; fullName: string; email?: string } | null;
+  items?: SettlementItem[];
+  _count?: { items: number };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BalanceItem {
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  partyType: PartyType;
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  netBalance: string;
+  position: PositionType;
+}
+
+export interface BalanceCurrencyTotal {
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  totalReceivables: string;
+  totalPayables: string;
+  netPosition: string;
+}
+
+export interface BalancesResponse {
+  items: BalanceItem[];
+  totalsByCurrency: BalanceCurrencyTotal[];
+}
+
+export interface DailyReport {
+  from: string;
+  to: string;
+  currencies: Array<{
+    currencyId: string;
+    currencyCode: string;
+    decimalPlaces: number;
+    opening: string;
+    receipts: string;
+    payouts: string;
+    exchangeIn: string;
+    exchangeOut: string;
+    reversals: string;
+    countDifference: string;
+    other: string;
+    closing: string;
+  }>;
+  counts: Array<{
+    id: string;
+    referenceNo: string;
+    status: CashCountStatus;
+    countedAt: string;
+    createdBy: string;
+    items: Array<{
+      currencyCode: string;
+      decimalPlaces: number;
+      expected: string;
+      actual: string;
+      variance: string;
+    }>;
+  }>;
+}
+
+export type StatementEntryType =
+  | 'TRANSFER_SENT'
+  | 'TRANSFER_RECEIVED'
+  | 'TRANSFER_FEE_FOR_SYSTEM'
+  | 'TRANSFER_FEE_BY_SYSTEM'
+  | 'PAYMENT_RECEIPT'
+  | 'PAYMENT_PAYOUT'
+  | 'OPENING_BALANCE'
+  | 'DIRECT_DEBIT'
+  | 'DIRECT_CREDIT'
+  | 'CURRENCY_CONVERSION'
+  | 'DHIMMA_TRANSFER_OUT'
+  | 'DHIMMA_TRANSFER_IN'
+  | 'CUSTODY_DEPOSIT_OUT'
+  | 'CUSTODY_DEPOSIT_IN';
+
+export interface PartyStatementEntry {
+  id: string;
+  date: string;
+  type: StatementEntryType;
+  referenceNo: string;
+  counterpartyName: string | null;
+  senderPersonPartyId?: string | null;
+  receiverPersonPartyId?: string | null;
+  senderSettlementMode?: SettlementMode;
+  receiverSettlementMode?: SettlementMode;
+  senderFullName?: string | null;
+  receiverFullName?: string | null;
+  status: string;
+  debit: string;
+  credit: string;
+  runningBalance: string;
+  notes: string | null;
+  /** Set on CURRENCY_CONVERSION entries; referenceNo is then the voucher number */
+  conversion?: {
+    fromCurrencyCode: string;
+    fromAmount: string;
+    fromDecimals: number;
+    toCurrencyCode: string;
+    toAmount: string;
+    toDecimals: number;
+    rate: string;
+  } | null;
+}
+
+export interface PartyStatement {
+  party: PartyRef & { type: PartyType };
+  currency: CurrencyRef & { name: string };
+  period: { from: string | null; to: string | null };
+  openingBalance: string;
+  totalDebit: string;
+  totalCredit: string;
+  closingBalance: string;
+  position: PositionType;
+  entryCount: number;
+  entries: PartyStatementEntry[];
+}
+
+export interface FinancialSummaryCurrency {
+  currency: CurrencyRef & { name: string; isBase: boolean };
+  transfers: {
+    count: number;
+    openCount: number;
+    volume: string;
+    totalFees: string;
+    feesForSystem?: string;
+    feesBySystem?: string;
+    netFees?: string;
+  };
+  payments: {
+    receiptCount: number;
+    receiptVolume: string;
+    payoutCount: number;
+    payoutVolume: string;
+  };
+  balances: {
+    totalReceivables: string;
+    totalPayables: string;
+    netPosition: string;
+  };
+}
+
+export interface FinancialSummary {
+  period: { from: string | null; to: string | null };
+  byCurrency: FinancialSummaryCurrency[];
+}
+
+export interface SyncDevice {
+  id: string;
+  userId: string;
+  deviceKey: string;
+  deviceName?: string | null;
+  platform?: string | null;
+  lastSyncedAt?: string | null;
+  createdAt: string;
+  user?: { id: string; fullName: string; email: string };
+  _count?: { syncLogs: number };
+}
+
+export interface SyncMutationResult {
+  clientMutationId: string;
+  entityType: SyncEntityType;
+  status: SyncMutationStatus;
+  entityId: string | null;
+  referenceNo?: string | null;
+  error?: string | null;
+}
+
+export interface SyncPushResponse {
+  deviceId: string;
+  syncedAt: string;
+  summary: {
+    total: number;
+    appliedCount: number;
+    alreadyAppliedCount: number;
+    failedCount: number;
+  };
+  results: SyncMutationResult[];
+}
+
+export interface SyncPullResponse {
+  serverTime: string;
+  isFullSync: boolean;
+  changes: {
+    currencies: Currency[];
+    latestRates: ExchangeRate[];
+    parties: Party[];
+    transfers: Transfer[];
+    payments: Payment[];
+    settlements: Settlement[];
+    balances: Array<{
+      partyId: string;
+      currencyId: string;
+      currencyCode: string;
+      netBalance: string;
+    }>;
+  };
+}
+
+export interface HealthStatus {
+  status?: string;
+  database: string;
+  [key: string]: unknown;
+}
+export interface DhimamBalanceItem {
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  partyType: PartyType;
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  decimalPlaces: number;
+  netBalance: string;
+  position: PositionType;
+  unclaimedHeld: string;
+  unclaimedCount: number;
+  ownBalance: string;
+  ownPosition: PositionType;
+}
+
+export interface DhimamCurrencyTotals {
+  currencyId: string;
+  currencyCode: string;
+  currencySymbol: string;
+  decimalPlaces: number;
+  officesReceivables: string;
+  officesPayables: string;
+  officesNet: string;
+  peopleReceivables: string;
+  peoplePayables: string;
+  peopleNet: string;
+  totalUnclaimedHeld: string;
+  totalUnclaimedCount: number;
+}
+
+export interface DhimamOverviewResponse {
+  items: DhimamBalanceItem[];
+  totalsByCurrency: DhimamCurrencyTotals[];
+}
+
+export interface UnclaimedTransferItem {
+  id: string;
+  referenceNo: string;
+  recordedAt: string;
+  status: TransferStatus;
+  senderParty: PartyRef;
+  receiverParty: PartyRef;
+  senderPersonParty?: PartyRef | null;
+  receiverPersonParty?: PartyRef | null;
+  senderFullName?: string | null;
+  receiverFullName?: string | null;
+  currency: CurrencyRef & { decimalPlaces?: number };
+  amount: string;
+  receiverTotalDue: string;
+  paidCash: string;
+  depositedToAccount: string;
+  remainingUnclaimed: string;
+  notes?: string | null;
+}
+
+export interface AccountEntry {
+  id: string;
+  referenceNo: string;
+  entryType: AccountEntryType;
+  direction: AccountEntryDirection;
+  status: AccountEntryStatus;
+  partyId: string;
+  counterpartyId?: string | null;
+  transferId?: string | null;
+  currencyId: string;
+  amount: string;
+  appliedRateToBase: string;
+  baseEquivalentAmount: string;
+  dueDate?: string | null;
+  recordedAt: string;
+  notes?: string | null;
+  voidReason?: string | null;
+  party: PartyRef & { type?: PartyType };
+  counterparty?: (PartyRef & { type?: PartyType }) | null;
+  currency: CurrencyRef & { decimalPlaces?: number };
+  transfer?: {
+    id: string;
+    referenceNo: string;
+    senderFullName?: string | null;
+    receiverFullName?: string | null;
+  } | null;
+  createdBy?: { id: string; fullName: string } | null;
+  voidedBy?: { id: string; fullName: string } | null;
+  voidedAt?: string | null;
+}
+
+export interface RateSyncPreviewItem {
+  quoteCurrencyId: string;
+  code: string;
+  name: string;
+  symbol: string;
+  decimalPlaces: number;
+  currentRate: string | null;
+  currentSource: RateSource | null;
+  currentEffectiveAt: string | null;
+  fetchedRate: string | null;
+  delta: string | null;
+  percentChange: string | null;
+  availableInApi: boolean;
+}
+
+export interface RateSyncPreviewResponse {
+  baseCurrency: {
+    id: string;
+    code: string;
+    name: string;
+    symbol: string;
+  };
+  fetchedAt: string;
+  skippedCodes: string[];
+  items: RateSyncPreviewItem[];
+}
+
+export interface ApplyRateSyncItem {
+  quoteCurrencyId: string;
+  rate: number;
+  fetchedRate?: number;
+  source?: RateSource;
+}
+
+export interface ApplyRateSyncResponse {
+  baseCurrency: string;
+  updatedCount: number;
+  rates: ExchangeRate[];
+}
+
+export interface CashCountPreviewItem {
+  currencyId: string;
+  currencyCode: string;
+  currencyName: string;
+  currencySymbol: string;
+  decimalPlaces: number;
+  openingBaseline: string;
+  cashReceipts: string;
+  cashPayouts: string;
+  expectedAmount: string;
+}
+
+export interface CashCountPreviewResponse {
+  asOf: string;
+  baselineCount: {
+    id: string;
+    referenceNo: string;
+    countedAt: string;
+  } | null;
+  items: CashCountPreviewItem[];
+}
+
+export interface CashCountItem {
+  id: string;
+  cashCountId: string;
+  currencyId: string;
+  openingBaseline: string;
+  cashReceipts: string;
+  cashPayouts: string;
+  expectedAmount: string;
+  actualAmount: string;
+  varianceAmount: string;
+  varianceType: CashCountVarianceType;
+  notes?: string | null;
+  currency: CurrencyRef & { name?: string; decimalPlaces?: number };
+}
+
+export interface CashCount {
+  id: string;
+  referenceNo: string;
+  status: CashCountStatus;
+  countedAt: string;
+  baselineCountId?: string | null;
+  baselineCount?: { id: string; referenceNo: string; countedAt: string } | null;
+  notes?: string | null;
+  voidReason?: string | null;
+  createdBy?: { id: string; fullName: string } | null;
+  approvedBy?: { id: string; fullName: string } | null;
+  approvedAt?: string | null;
+  voidedBy?: { id: string; fullName: string } | null;
+  voidedAt?: string | null;
+  items: CashCountItem[];
+}
+
+export interface ExchangeVoucherQuote {
+  fromCurrencyId: string;
+  fromCurrencyCode: string;
+  toCurrencyId: string;
+  toCurrencyCode: string;
+  fromAmount: string;
+  systemRate: string;
+  appliedRate: string;
+  systemToAmount: string;
+  toAmount: string;
+  rateSource: RateSource;
+}
+
+export interface ExchangeVoucher {
+  id: string;
+  referenceNo: string;
+  mode: ExchangeVoucherMode;
+  status: ExchangeVoucherStatus;
+  partyId?: string | null;
+  customerName?: string | null;
+  fromCurrencyId: string;
+  fromAmount: string;
+  toCurrencyId: string;
+  toAmount: string;
+  appliedRate: string;
+  rateSource: RateSource;
+  affectsCashVault: boolean;
+  notes?: string | null;
+  voidReason?: string | null;
+  createdAt: string;
+  party?: { id: string; code: string; name: string; type: string } | null;
+  fromCurrency: CurrencyRef & { name?: string; decimalPlaces?: number };
+  toCurrency: CurrencyRef & { name?: string; decimalPlaces?: number };
+  createdBy?: { id: string; fullName: string } | null;
+  voidedBy?: { id: string; fullName: string } | null;
+}
+
+===== shared\types\enums.ts =====
+export type Locale = 'ar' | 'en';
+
+export type TransferStatus = 'PENDING' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED';
+
+export type FeeDirection = 'FOR_SYSTEM' | 'BY_SYSTEM';
+
+export type FeePartySide = 'SENDER' | 'RECEIVER';
+
+export type SettlementMode = 'CASH' | 'ACCOUNT';
+
+export type AccountEntryType =
+  | 'OPENING_BALANCE'
+  | 'DIRECT_OBLIGATION'
+  | 'DHIMMA_TRANSFER'
+  | 'CUSTODY_DEPOSIT';
+
+export type AccountEntryDirection = 'RECEIVABLE' | 'PAYABLE';
+
+export type AccountEntryStatus = 'POSTED' | 'VOIDED';
+
+export type SettlementState = 'UNSETTLED' | 'PARTIALLY_SETTLED' | 'SETTLED';
+
+export type SettlementStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'POSTED'
+  | 'REJECTED'
+  | 'VOIDED';
+
+export type PaymentDirection = 'RECEIPT' | 'PAYOUT';
+
+export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHECK' | 'OTHER' | (string & {});
+
+export type PartyType = 'COMPANY' | 'INDIVIDUAL' | (string & {});
+
+export type RateSource = 'MANUAL' | 'API' | 'EXTERNAL' | (string & {});
+
+export type PositionType = 'RECEIVABLE' | 'PAYABLE' | 'SETTLED';
+
+export type SyncEntityType = 'TRANSFER' | 'PAYMENT' | 'SETTLEMENT';
+
+export type SyncMutationStatus = 'APPLIED' | 'ALREADY_APPLIED' | 'CONFLICT' | 'FAILED';
+
+export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+
+export type RoleName = 'ADMIN' | 'OPERATOR' | (string & {});
+
+export type PermissionCode =
+  | 'users:read'
+  | 'users:manage'
+  | 'audit:read'
+  | 'parties:read'
+  | 'parties:write'
+  | 'parties:create'
+  | 'parties:update'
+  | 'currencies:read'
+  | 'currencies:write'
+  | 'currencies:manage'
+  | 'rates:sync'
+  | 'rates:manual'
+  | 'transfers:read'
+  | 'transfers:create'
+  | 'transfers:cancel'
+  | 'payments:read'
+  | 'payments:create'
+  | 'settlements:read'
+  | 'settlements:create'
+  | 'settlements:approve'
+  | 'ledger:read'
+  | 'sync:execute'
+  | (string & {});
+
+export type CashCountStatus = 'DRAFT' | 'APPROVED' | 'VOIDED';
+
+export type CashCountVarianceType = 'MATCHED' | 'SURPLUS' | 'SHORTAGE';
+
+export type ExchangeVoucherMode = 'WALK_IN' | 'PARTY_CONVERSION';
+
+export type ExchangeVoucherStatus = 'POSTED' | 'VOIDED';
+
+===== shared\types\index.ts =====
+export * from './enums';
+export * from './api';
+export * from './entities';
+
+===== shared\utils\index.ts =====
+export * from './money';
+export * from './rbac';
+export * from './labels';
+
+===== shared\utils\labels.ts =====
+import type {
+  BadgeTone,
+  Locale,
+  PaymentDirection,
+  PositionType,
+  SettlementState,
+  SettlementStatus,
+  StatementEntryType,
+  SyncMutationStatus,
+  AccountEntryDirection,
+  AccountEntryType,
+  CashCountStatus,
+  ExchangeVoucherMode,
+  ExchangeVoucherStatus,
+  CashCountVarianceType,
+  FeeDirection,
+  FeePartySide,
+  SettlementMode,
+  TransferStatus,
+} from "../types";
+
+interface LocalizedMeta {
+  ar: string;
+  en: string;
+  tone: BadgeTone;
+}
+
+export const TRANSFER_STATUS_META: Record<TransferStatus, LocalizedMeta> = {
+  PENDING: { ar: "قيد الانتظار", en: "Pending", tone: "warning" },
+  PARTIALLY_PAID: { ar: "مدفوعة جزئياً", en: "Partially Paid", tone: "info" },
+  PAID: { ar: "مدفوعة", en: "Paid", tone: "success" },
+  CANCELLED: { ar: "ملغاة", en: "Cancelled", tone: "danger" },
+};
+
+export const SETTLEMENT_STATE_META: Record<SettlementState, LocalizedMeta> = {
+  UNSETTLED: { ar: "غير مسوّاة", en: "Unsettled", tone: "neutral" },
+  PARTIALLY_SETTLED: {
+    ar: "مسوّاة جزئياً",
+    en: "Partially Settled",
+    tone: "warning",
+  },
+  SETTLED: { ar: "مسوّاة بالكامل", en: "Settled", tone: "success" },
+};
+
+export const SETTLEMENT_STATUS_META: Record<SettlementStatus, LocalizedMeta> = {
+  DRAFT: { ar: "مسودة", en: "Draft", tone: "neutral" },
+  PENDING_APPROVAL: {
+    ar: "بانتظار الاعتماد",
+    en: "Pending Approval",
+    tone: "warning",
+  },
+  POSTED: { ar: "معتمدة", en: "Posted", tone: "success" },
+  REJECTED: { ar: "مرفوضة", en: "Rejected", tone: "danger" },
+  VOIDED: { ar: "مُبطلة", en: "Voided", tone: "danger" },
+};
+
+export const PAYMENT_DIRECTION_META: Record<PaymentDirection, LocalizedMeta> = {
+  RECEIPT: { ar: "قبض", en: "Receipt", tone: "success" },
+  PAYOUT: { ar: "دفع", en: "Payout", tone: "info" },
+};
+
+export const POSITION_META: Record<PositionType, LocalizedMeta> = {
+  RECEIVABLE: { ar: "مدين لنا (ذمة)", en: "Receivable", tone: "success" },
+  PAYABLE: { ar: "دائن لنا (التزام)", en: "Payable", tone: "danger" },
+  SETTLED: { ar: "متوازن", en: "Balanced", tone: "neutral" },
+};
+
+export const STATEMENT_ENTRY_META: Record<StatementEntryType, LocalizedMeta> = {
+  TRANSFER_SENT: { ar: "حوالة مرسلة", en: "Transfer Sent", tone: "info" },
+  TRANSFER_RECEIVED: {
+    ar: "حوالة مستلمة",
+    en: "Transfer Received",
+    tone: "warning",
+  },
+  TRANSFER_FEE_FOR_SYSTEM: {
+    ar: "عمولة حوالة (لنا)",
+    en: "Transfer Fee (For System)",
+    tone: "warning",
+  },
+  TRANSFER_FEE_BY_SYSTEM: {
+    ar: "عمولة حوالة (علينا)",
+    en: "Transfer Fee (By System)",
+    tone: "success",
+  },
+  PAYMENT_RECEIPT: { ar: "سند قبض (استلمنا)", en: "Receipt", tone: "success" },
+  PAYMENT_PAYOUT: { ar: "سند دفع (دفعنا)", en: "Payout", tone: "danger" },
+  OPENING_BALANCE: { ar: "رصيد افتتاحي", en: "Opening Balance", tone: "info" },
+  DIRECT_DEBIT: { ar: "دين مباشر (لنا)", en: "Direct Receivable", tone: "warning" },
+  DIRECT_CREDIT: { ar: "دين مباشر (علينا)", en: "Direct Payable", tone: "success" },
+  CURRENCY_CONVERSION: { ar: "تحويل عملة", en: "Currency Conversion", tone: "info" },
+  DHIMMA_TRANSFER_OUT: { ar: "تحويل ذمة (من هذا الحساب)", en: "Dhimma Transfer Out", tone: "info" },
+  DHIMMA_TRANSFER_IN: { ar: "تحويل ذمة (إلى هذا الحساب)", en: "Dhimma Transfer In", tone: "success" },
+  CUSTODY_DEPOSIT_OUT: { ar: "ترحيل أمانة لذمة مستلم", en: "Custody Released", tone: "neutral" },
+  CUSTODY_DEPOSIT_IN: { ar: "إيداع حوالة في الذمة", en: "Transfer Deposited", tone: "success" },
+};
+
+export const SETTLEMENT_MODE_META: Record<SettlementMode, LocalizedMeta> = {
+  CASH: { ar: "نقدي (ذمة المكتب)", en: "Cash (Office)", tone: "neutral" },
+  ACCOUNT: { ar: "ذمة الشخص", en: "Person Account", tone: "info" },
+};
+
+export const ACCOUNT_ENTRY_TYPE_META: Record<AccountEntryType, LocalizedMeta> = {
+  OPENING_BALANCE: { ar: "رصيد افتتاحي", en: "Opening Balance", tone: "info" },
+  DIRECT_OBLIGATION: { ar: "ذمة مباشرة / دين", en: "Direct Obligation", tone: "warning" },
+  DHIMMA_TRANSFER: { ar: "تحويل بين ذمتين", en: "Dhimma Transfer", tone: "success" },
+  CUSTODY_DEPOSIT: { ar: "إيداع أمانة في ذمة", en: "Custody Deposit", tone: "neutral" },
+};
+
+export const ACCOUNT_ENTRY_DIRECTION_META: Record<AccountEntryDirection, LocalizedMeta> = {
+  RECEIVABLE: { ar: "لنا (مدين على الطرف)", en: "Receivable", tone: "warning" },
+  PAYABLE: { ar: "علينا (دائن للطرف)", en: "Payable", tone: "success" },
+};
+
+export const FEE_DIRECTION_META: Record<FeeDirection, LocalizedMeta> = {
+  FOR_SYSTEM: { ar: "لصالح النظام (إيراد)", en: "For System", tone: "success" },
+  BY_SYSTEM: { ar: "يدفعها النظام (مصروف)", en: "By System", tone: "warning" },
+};
+
+export const FEE_PARTY_SIDE_META: Record<FeePartySide, LocalizedMeta> = {
+  SENDER: { ar: "مكتب الإرسال", en: "Sender Office", tone: "info" },
+  RECEIVER: { ar: "مكتب الاستلام", en: "Receiver Office", tone: "neutral" },
+};
+
+export const SYNC_STATUS_META: Record<SyncMutationStatus, LocalizedMeta> = {
+  APPLIED: { ar: "تمت المزامنة", en: "Applied", tone: "success" },
+  ALREADY_APPLIED: {
+    ar: "مُطبّقة مسبقاً",
+    en: "Already Applied",
+    tone: "info",
+  },
+  CONFLICT: { ar: "تعارض", en: "Conflict", tone: "warning" },
+  FAILED: { ar: "فشل", en: "Failed", tone: "danger" },
+};
+
+export function getMetaLabel(
+  meta: LocalizedMeta | undefined,
+  locale: Locale = "ar",
+): string {
+  if (!meta) return "";
+  return meta[locale];
+}
+
+export const CASH_COUNT_STATUS_META: Record<CashCountStatus, LocalizedMeta> = {
+  DRAFT: { ar: "مسودة", en: "Draft", tone: "warning" },
+  APPROVED: { ar: "معتمد", en: "Approved", tone: "success" },
+  VOIDED: { ar: "ملغى", en: "Voided", tone: "danger" },
+};
+
+export const CASH_COUNT_VARIANCE_META: Record<CashCountVarianceType, LocalizedMeta> = {
+  MATCHED: { ar: "تطابق", en: "Matched", tone: "success" },
+  SURPLUS: { ar: "زيادة", en: "Surplus", tone: "info" },
+  SHORTAGE: { ar: "نقص", en: "Shortage", tone: "danger" },
+};
+
+export const EXCHANGE_VOUCHER_MODE_META: Record<ExchangeVoucherMode, LocalizedMeta> = {
+  WALK_IN: { ar: "عميل خارجي", en: "Walk-in Exchange", tone: "info" },
+  PARTY_CONVERSION: { ar: "تحويل عملة ذمة", en: "Party Conversion", tone: "warning" },
+};
+
+export const EXCHANGE_VOUCHER_STATUS_META: Record<ExchangeVoucherStatus, LocalizedMeta> = {
+  POSTED: { ar: "مرحّل", en: "Posted", tone: "success" },
+  VOIDED: { ar: "ملغى", en: "Voided", tone: "danger" },
+};
+
+===== shared\utils\money.ts =====
+import Decimal from 'decimal.js';
+import type { FeeDirection, FeePartySide } from '../types';
+
+export type NumericInput = string | number | Decimal | null | undefined;
+
+export function toDecimal(value: NumericInput): Decimal {
+  if (value === null || value === undefined || value === '') {
+    return new Decimal(0);
+  }
+  if (value instanceof Decimal) {
+    return value;
+  }
+  const str = typeof value === 'string' ? value.trim() : String(value);
+  if (!str) return new Decimal(0);
+  try {
+    const parsed = new Decimal(str);
+    return parsed.isFinite() ? parsed : new Decimal(0);
+  } catch {
+    return new Decimal(0);
+  }
+}
+
+export function sumDecimals(values: NumericInput[]): Decimal {
+  return values.reduce<Decimal>((acc, v) => acc.plus(toDecimal(v)), new Decimal(0));
+}
+
+export function formatMoney(
+  value: NumericInput,
+  options: {
+    symbol?: string;
+    decimals?: number;
+    showSign?: boolean;
+  } = {},
+): string {
+  const { symbol, decimals = 2, showSign = false } = options;
+  const num = toDecimal(value);
+  const abs = num.abs().toFixed(decimals);
+  const [intPart, fracPart] = abs.split('.');
+  const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const formattedNumber = fracPart !== undefined ? `${groupedInt}.${fracPart}` : groupedInt;
+
+  const sign =
+    num.isNegative() && !num.isZero()
+      ? '-'
+      : showSign && num.isPositive()
+        ? '+'
+        : '';
+
+  return symbol ? `${sign}${formattedNumber} ${symbol}` : `${sign}${formattedNumber}`;
+}
+
+/**
+ * Computes how many units of target currency equal 1 unit of source currency,
+ * given both currencies' rates relative to the system base currency (units per 1 base).
+ */
+export function computeCrossRate(
+  fromRateToBaseInput: NumericInput,
+  toRateToBaseInput: NumericInput,
+): Decimal | null {
+  const fromRate = toDecimal(fromRateToBaseInput);
+  const toRate = toDecimal(toRateToBaseInput);
+  if (fromRate.lte(0) || toRate.lte(0)) return null;
+  return toRate.div(fromRate);
+}
+
+export function formatCrossRate(rateInput: NumericInput): string {
+  const num = toDecimal(rateInput);
+  if (num.lte(0)) return '—';
+  const decimals = num.gte(100) ? 2 : num.gte(0.01) ? 4 : 6;
+  return formatMoney(num, { decimals });
+}
+
+export interface TransferPreview {
+  amount: string;
+  feeAmount: string;
+  isSameCurrencyFee: boolean;
+  feeDirection: FeeDirection;
+  feePartySide: FeePartySide;
+  senderTotalDue: string;
+  receiverTotalDue: string;
+  appliedRateToBase: string;
+  baseEquivalentAmount: string;
+  feeAppliedRateToBase: string;
+  feeBaseEquivalentAmount: string;
+}
+
+export function computeTransferPreview(
+  amountInput: NumericInput,
+  feeInput: NumericInput,
+  rateToBaseInput: NumericInput,
+  options: {
+    feeRateToBase?: NumericInput;
+    isSameCurrencyFee?: boolean;
+    feeDirection?: FeeDirection;
+    feePartySide?: FeePartySide;
+  } = {},
+): TransferPreview {
+  const amount = toDecimal(amountInput);
+  const feeAmount = toDecimal(feeInput);
+  const rateToBase = toDecimal(rateToBaseInput);
+  const isSameCurrencyFee = options.isSameCurrencyFee ?? true;
+  const feeDirection: FeeDirection = options.feeDirection ?? 'FOR_SYSTEM';
+  const feePartySide: FeePartySide = options.feePartySide ?? 'SENDER';
+  const feeRateToBase = toDecimal(
+    options.feeRateToBase !== undefined ? options.feeRateToBase : rateToBase,
+  );
+  const zero = new Decimal(0);
+
+  let senderTotalDue = amount;
+  let receiverTotalDue = amount;
+
+  if (isSameCurrencyFee && feeAmount.gt(0)) {
+    if (feePartySide === 'SENDER') {
+      senderTotalDue =
+        feeDirection === 'FOR_SYSTEM'
+          ? amount.plus(feeAmount)
+          : Decimal.max(zero, amount.minus(feeAmount));
+    } else {
+      receiverTotalDue =
+        feeDirection === 'BY_SYSTEM'
+          ? amount.plus(feeAmount)
+          : Decimal.max(zero, amount.minus(feeAmount));
+    }
+  }
+
+  const baseEquivalent =
+    rateToBase.gt(0) && amount.gt(0) ? amount.div(rateToBase) : zero;
+  const feeBaseEquivalent =
+    feeRateToBase.gt(0) && feeAmount.gt(0) ? feeAmount.div(feeRateToBase) : zero;
+
+  return {
+    amount: amount.toFixed(4),
+    feeAmount: feeAmount.toFixed(4),
+    isSameCurrencyFee,
+    feeDirection,
+    feePartySide,
+    senderTotalDue: senderTotalDue.toFixed(4),
+    receiverTotalDue: receiverTotalDue.toFixed(4),
+    appliedRateToBase: rateToBase.toFixed(6),
+    baseEquivalentAmount: baseEquivalent.toFixed(4),
+    feeAppliedRateToBase: feeRateToBase.toFixed(6),
+    feeBaseEquivalentAmount: feeBaseEquivalent.toFixed(4),
+  };
+}
+
+export function formatDateTime(iso: string | null | undefined, locale: 'ar' | 'en' = 'ar'): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    numberingSystem: 'latn',
+  }).format(date);
+}
+
+export function formatDateOnly(iso: string | null | undefined, locale: 'ar' | 'en' = 'ar'): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SY' : 'en-GB', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    numberingSystem: 'latn',
+  }).format(date);
+}
+
+===== shared\utils\rbac.ts =====
+import type {
+  AuthenticatedUser,
+  PermissionCode,
+  SettlementStatus,
+  TransferStatus,
+} from '../types';
+
+const PERMISSION_ALIASES: Record<string, PermissionCode[]> = {
+  'parties:create': ['parties:create', 'parties:write'],
+  'parties:update': ['parties:update', 'parties:write'],
+  'parties:write': ['parties:write', 'parties:create', 'parties:update'],
+  'currencies:manage': ['currencies:manage', 'currencies:write'],
+  'rates:sync': ['rates:sync', 'currencies:write'],
+  'rates:manual': ['rates:manual', 'currencies:write'],
+  'currencies:write': ['currencies:write', 'currencies:manage'],
+  'users:read': ['users:read', 'users:manage'],
+};
+
+export function hasPermission(
+  user: AuthenticatedUser | null | undefined,
+  permission: PermissionCode,
+): boolean {
+  if (!user) return false;
+  const accepted = PERMISSION_ALIASES[permission] ?? [permission];
+  return accepted.some((code) => user.permissions.includes(code));
+}
+
+export function hasAnyPermission(
+  user: AuthenticatedUser | null | undefined,
+  permissions: PermissionCode[],
+): boolean {
+  if (!user) return false;
+  return permissions.some((p) => hasPermission(user, p));
+}
+
+export function canCancelTransfer(
+  status: TransferStatus,
+  user: AuthenticatedUser | null | undefined,
+): boolean {
+  return status === 'PENDING' && hasPermission(user, 'transfers:cancel');
+}
+
+export function canSubmitSettlement(
+  status: SettlementStatus,
+  user: AuthenticatedUser | null | undefined,
+): boolean {
+  return status === 'DRAFT' && hasPermission(user, 'settlements:create');
+}
+
+export function canApproveOrRejectSettlement(
+  status: SettlementStatus,
+  user: AuthenticatedUser | null | undefined,
+): boolean {
+  return status === 'PENDING_APPROVAL' && hasPermission(user, 'settlements:approve');
+}
+
+export function canVoidSettlement(
+  status: SettlementStatus,
+  user: AuthenticatedUser | null | undefined,
+): boolean {
+  if (status === 'VOIDED' || status === 'REJECTED') return false;
+  if (status === 'POSTED') return hasPermission(user, 'settlements:approve');
+  return hasPermission(user, 'settlements:create');
+}
