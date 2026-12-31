@@ -1,9 +1,17 @@
+
 import '@/core/rtl';
 import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import { useFonts } from 'expo-font';
+import {
+  Cairo_400Regular,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
+  Cairo_800ExtraBold,
+} from '@expo-google-fonts/cairo';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAuthStore } from '@/core/api';
-
 
 function AuthGuard() {
   const router = useRouter();
@@ -14,7 +22,6 @@ function AuthGuard() {
 
   useEffect(() => {
     if (!hasHydrated) return;
-
     const onLoginScreen = segments[0] === 'login';
 
     if (!accessToken && !onLoginScreen) {
@@ -28,10 +35,19 @@ function AuthGuard() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Cairo_400Regular,
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
+    Cairo_800ExtraBold,
+  });
+
+  if (!fontsLoaded) return null;
+
   return (
     <AppProviders>
       <AuthGuard />
     </AppProviders>
   );
 }
-

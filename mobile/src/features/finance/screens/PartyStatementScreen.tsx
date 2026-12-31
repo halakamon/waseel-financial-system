@@ -1,9 +1,9 @@
+import { AppText as Text } from '@/shared/ui/AppText';
 
 import React, { useState } from "react";
 import {
   SafeAreaView,
   ScrollView,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";

@@ -1,7 +1,7 @@
+import { AppText as Text } from '@/shared/ui/AppText';
 import {
   ActivityIndicator,
   Pressable,
-  Text,
   TextInput,
   View,
 } from 'react-native';

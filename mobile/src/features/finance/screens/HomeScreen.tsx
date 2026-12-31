@@ -1,12 +1,13 @@
+﻿import { AppText as Text } from '@/shared/ui/AppText';
 import React from "react";
 import { logInfo } from "@/core/logging/logger";
 import {
-  SafeAreaView,
+
   ScrollView,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowDownLeft,
   ArrowLeftRight,

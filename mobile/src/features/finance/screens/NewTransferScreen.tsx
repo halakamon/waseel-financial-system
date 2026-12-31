@@ -1,9 +1,9 @@
+import { AppText as Text } from '@/shared/ui/AppText';
 import React, { useMemo, useState } from "react";
 import { logInfo, logWarn } from "@/core/logging/logger";
 import {
   SafeAreaView,
   ScrollView,
-  Text,
   TextInput,
   TouchableOpacity,
   View,

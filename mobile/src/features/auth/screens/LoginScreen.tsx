@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { AppText as Text } from '@/shared/ui/AppText';
+import { useState } from "react";
 import {
 
   KeyboardAvoidingView,
@@ -6,7 +7,6 @@ import {
 
   ScrollView,
   StatusBar,
-  Text,
   
   View,
 } from "react-native";
