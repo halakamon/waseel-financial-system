@@ -5,8 +5,8 @@ export interface SelectOption {
 
 const ARABIC_LABELS: Record<string, string> = {
   // PartyType
-  INDIVIDUAL: 'فرد',
-  COMPANY: 'شركة',
+  INDIVIDUAL: 'شخص',
+  COMPANY: 'مكتب',
   CUSTOMER: 'عميل',
   CLIENT: 'عميل',
   AGENT: 'وكيل',

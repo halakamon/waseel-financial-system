@@ -49,10 +49,6 @@ export function formatMoney(
   return symbol ? `${sign}${formattedNumber} ${symbol}` : `${sign}${formattedNumber}`;
 }
 
-/**
- * Computes how many units of target currency equal 1 unit of source currency,
- * given both currencies' rates relative to the system base currency (units per 1 base).
- */
 export function computeCrossRate(
   fromRateToBaseInput: NumericInput,
   toRateToBaseInput: NumericInput,
@@ -76,6 +72,16 @@ export interface TransferPreview {
   isSameCurrencyFee: boolean;
   feeDirection: FeeDirection;
   feePartySide: FeePartySide;
+  senderFeeAmount: string;
+  senderFeeDirection: FeeDirection;
+  isSameCurrencySenderFee: boolean;
+  senderFeeAppliedRateToBase: string;
+  senderFeeBaseEquivalentAmount: string;
+  receiverFeeAmount: string;
+  receiverFeeDirection: FeeDirection;
+  isSameCurrencyReceiverFee: boolean;
+  receiverFeeAppliedRateToBase: string;
+  receiverFeeBaseEquivalentAmount: string;
   senderTotalDue: string;
   receiverTotalDue: string;
   appliedRateToBase: string;
@@ -93,53 +99,100 @@ export function computeTransferPreview(
     isSameCurrencyFee?: boolean;
     feeDirection?: FeeDirection;
     feePartySide?: FeePartySide;
+    senderFeeAmount?: NumericInput;
+    senderFeeRateToBase?: NumericInput;
+    isSameCurrencySenderFee?: boolean;
+    senderFeeDirection?: FeeDirection;
+    receiverFeeAmount?: NumericInput;
+    receiverFeeRateToBase?: NumericInput;
+    isSameCurrencyReceiverFee?: boolean;
+    receiverFeeDirection?: FeeDirection;
   } = {},
 ): TransferPreview {
   const amount = toDecimal(amountInput);
-  const feeAmount = toDecimal(feeInput);
   const rateToBase = toDecimal(rateToBaseInput);
-  const isSameCurrencyFee = options.isSameCurrencyFee ?? true;
-  const feeDirection: FeeDirection = options.feeDirection ?? 'FOR_SYSTEM';
-  const feePartySide: FeePartySide = options.feePartySide ?? 'SENDER';
-  const feeRateToBase = toDecimal(
-    options.feeRateToBase !== undefined ? options.feeRateToBase : rateToBase,
-  );
   const zero = new Decimal(0);
 
-  let senderTotalDue = amount;
-  let receiverTotalDue = amount;
+  const hasDualFees =
+    options.senderFeeAmount !== undefined || options.receiverFeeAmount !== undefined;
 
-  if (isSameCurrencyFee && feeAmount.gt(0)) {
-    if (feePartySide === 'SENDER') {
-      senderTotalDue =
-        feeDirection === 'FOR_SYSTEM'
-          ? amount.plus(feeAmount)
-          : Decimal.max(zero, amount.minus(feeAmount));
-    } else {
-      receiverTotalDue =
-        feeDirection === 'BY_SYSTEM'
-          ? amount.plus(feeAmount)
-          : Decimal.max(zero, amount.minus(feeAmount));
-    }
+  const senderFeeDirection: FeeDirection =
+    options.senderFeeDirection ?? options.feeDirection ?? 'FOR_SYSTEM';
+  const receiverFeeDirection: FeeDirection =
+    options.receiverFeeDirection ?? 'FOR_SYSTEM';
+
+  const senderFeeAmount = hasDualFees
+    ? toDecimal(options.senderFeeAmount)
+    : (options.feePartySide ?? 'SENDER') === 'SENDER'
+      ? toDecimal(feeInput)
+      : zero;
+
+  const receiverFeeAmount = hasDualFees
+    ? toDecimal(options.receiverFeeAmount)
+    : options.feePartySide === 'RECEIVER'
+      ? toDecimal(feeInput)
+      : zero;
+
+  const isSameCurrencySenderFee =
+    options.isSameCurrencySenderFee ?? options.isSameCurrencyFee ?? true;
+  const isSameCurrencyReceiverFee =
+    options.isSameCurrencyReceiverFee ?? options.isSameCurrencyFee ?? true;
+
+  const senderFeeRateToBase = toDecimal(
+    options.senderFeeRateToBase ?? options.feeRateToBase ?? rateToBase,
+  );
+  const receiverFeeRateToBase = toDecimal(
+    options.receiverFeeRateToBase ?? options.feeRateToBase ?? rateToBase,
+  );
+
+  let senderTotalDue = amount;
+  if (isSameCurrencySenderFee && senderFeeAmount.gt(0)) {
+    senderTotalDue =
+      senderFeeDirection === 'FOR_SYSTEM'
+        ? amount.plus(senderFeeAmount)
+        : Decimal.max(zero, amount.minus(senderFeeAmount));
   }
 
-  const baseEquivalent =
-    rateToBase.gt(0) && amount.gt(0) ? amount.div(rateToBase) : zero;
-  const feeBaseEquivalent =
-    feeRateToBase.gt(0) && feeAmount.gt(0) ? feeAmount.div(feeRateToBase) : zero;
+  let receiverTotalDue = amount;
+  if (isSameCurrencyReceiverFee && receiverFeeAmount.gt(0)) {
+    receiverTotalDue =
+      receiverFeeDirection === 'BY_SYSTEM'
+        ? amount.plus(receiverFeeAmount)
+        : Decimal.max(zero, amount.minus(receiverFeeAmount));
+  }
+
+  const baseEquivalent = rateToBase.gt(0) && amount.gt(0) ? amount.div(rateToBase) : zero;
+  const senderFeeBaseEq =
+    senderFeeRateToBase.gt(0) && senderFeeAmount.gt(0)
+      ? senderFeeAmount.div(senderFeeRateToBase)
+      : zero;
+  const receiverFeeBaseEq =
+    receiverFeeRateToBase.gt(0) && receiverFeeAmount.gt(0)
+      ? receiverFeeAmount.div(receiverFeeRateToBase)
+      : zero;
 
   return {
     amount: amount.toFixed(4),
-    feeAmount: feeAmount.toFixed(4),
-    isSameCurrencyFee,
-    feeDirection,
-    feePartySide,
+    feeAmount: senderFeeAmount.toFixed(4),
+    isSameCurrencyFee: isSameCurrencySenderFee,
+    feeDirection: senderFeeDirection,
+    feePartySide: options.feePartySide ?? 'SENDER',
+    senderFeeAmount: senderFeeAmount.toFixed(4),
+    senderFeeDirection,
+    isSameCurrencySenderFee,
+    senderFeeAppliedRateToBase: senderFeeRateToBase.toFixed(6),
+    senderFeeBaseEquivalentAmount: senderFeeBaseEq.toFixed(4),
+    receiverFeeAmount: receiverFeeAmount.toFixed(4),
+    receiverFeeDirection,
+    isSameCurrencyReceiverFee,
+    receiverFeeAppliedRateToBase: receiverFeeRateToBase.toFixed(6),
+    receiverFeeBaseEquivalentAmount: receiverFeeBaseEq.toFixed(4),
     senderTotalDue: senderTotalDue.toFixed(4),
     receiverTotalDue: receiverTotalDue.toFixed(4),
     appliedRateToBase: rateToBase.toFixed(6),
     baseEquivalentAmount: baseEquivalent.toFixed(4),
-    feeAppliedRateToBase: feeRateToBase.toFixed(6),
-    feeBaseEquivalentAmount: feeBaseEquivalent.toFixed(4),
+    feeAppliedRateToBase: senderFeeRateToBase.toFixed(6),
+    feeBaseEquivalentAmount: senderFeeBaseEq.toFixed(4),
   };
 }
 

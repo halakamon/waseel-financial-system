@@ -2,8 +2,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { FeeDirection, FeePartySide, SettlementMode } from '@prisma/client';
 import {
   IsDateString,
+  IsDefined,
   IsEnum,
-  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
@@ -11,51 +11,72 @@ import {
   IsUUID,
   MaxLength,
   Min,
-  MinLength,
 } from 'class-validator';
 
 export class CreateTransferDto {
-  @ApiProperty({ description: 'Sender office party UUID' })
+  @ApiProperty({ description: 'Sender party UUID (COMPANY office or registered INDIVIDUAL person)' })
   @IsUUID()
   senderPartyId!: string;
 
-  @ApiProperty({ description: 'Receiver office party UUID (must differ from sender)' })
+  @ApiProperty({ description: 'Receiver party UUID (COMPANY office or registered INDIVIDUAL person)' })
   @IsUUID()
   receiverPartyId!: string;
 
-  @ApiPropertyOptional({ description: 'Optional sender individual party UUID (required when senderSettlementMode=ACCOUNT)' })
+  @ApiPropertyOptional({ description: 'Optional registered INDIVIDUAL sender when senderPartyId is an office' })
   @IsOptional()
   @IsUUID()
   senderPersonPartyId?: string;
 
-  @ApiPropertyOptional({ description: 'Optional receiver individual party UUID (required when receiverSettlementMode=ACCOUNT)' })
+  @ApiPropertyOptional({ description: 'Optional registered INDIVIDUAL receiver when receiverPartyId is an office' })
   @IsOptional()
   @IsUUID()
   receiverPersonPartyId?: string;
 
-  @ApiPropertyOptional({ enum: SettlementMode, default: SettlementMode.CASH })
+  @ApiPropertyOptional({ enum: SettlementMode })
   @IsOptional()
   @IsEnum(SettlementMode)
-  senderSettlementMode?: SettlementMode = SettlementMode.CASH;
+  senderSettlementMode?: SettlementMode;
 
-  @ApiPropertyOptional({ enum: SettlementMode, default: SettlementMode.CASH })
+  @ApiPropertyOptional({ enum: SettlementMode })
   @IsOptional()
   @IsEnum(SettlementMode)
-  receiverSettlementMode?: SettlementMode = SettlementMode.CASH;
+  receiverSettlementMode?: SettlementMode;
 
-  @ApiProperty({ description: 'Full name of the person handing over the transfer', example: 'أحمد محمد العلي' })
+  @ApiPropertyOptional({ description: 'Sender person full name (optional if sender is office-only)' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @MinLength(2)
   @MaxLength(150)
-  senderFullName!: string;
+  senderFullName?: string;
 
-  @ApiProperty({ description: 'Full name of the person receiving the transfer', example: 'خالد سعيد الحسن' })
+  @ApiPropertyOptional({ description: 'Sender phone (required for walk-in sender)' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @MinLength(2)
+  @MaxLength(40)
+  senderPhone?: string;
+
+  @ApiPropertyOptional({ description: 'Sender national ID (required for walk-in sender)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  senderNationalId?: string;
+
+  @ApiPropertyOptional({ description: 'Receiver person full name (required for walk-in receiver; auto-filled for registered person)' })
+  @IsOptional()
+  @IsString()
   @MaxLength(150)
-  receiverFullName!: string;
+  receiverFullName?: string;
+
+  @ApiPropertyOptional({ description: 'Receiver phone (required for walk-in receiver)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  receiverPhone?: string;
+
+  @ApiPropertyOptional({ description: 'Receiver national ID (required for walk-in receiver)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  receiverNationalId?: string;
 
   @ApiProperty({ description: 'Transfer currency UUID' })
   @IsUUID()
@@ -66,26 +87,59 @@ export class CreateTransferDto {
   @IsPositive()
   amount!: number;
 
-  @ApiPropertyOptional({ example: 15, default: 0 })
-  @IsOptional()
+  @ApiProperty({ example: 10, description: 'Sender commission amount (required, 0 allowed)' })
+  @IsDefined()
   @IsNumber({ maxDecimalPlaces: 4 })
   @Min(0)
-  feeAmount?: number = 0;
+  senderFeeAmount!: number;
 
-  @ApiPropertyOptional({ description: 'Fee currency UUID; defaults to transfer currencyId' })
+  @ApiPropertyOptional({ description: 'Sender commission currency UUID; defaults to transfer currencyId' })
   @IsOptional()
   @IsUUID()
-  feeCurrencyId?: string;
+  senderFeeCurrencyId?: string;
 
   @ApiPropertyOptional({ enum: FeeDirection, default: FeeDirection.FOR_SYSTEM })
   @IsOptional()
   @IsEnum(FeeDirection)
-  feeDirection?: FeeDirection = FeeDirection.FOR_SYSTEM;
+  senderFeeDirection?: FeeDirection = FeeDirection.FOR_SYSTEM;
 
-  @ApiPropertyOptional({ enum: FeePartySide, default: FeePartySide.SENDER })
+  @ApiProperty({ example: 5, description: 'Receiver commission amount (required, 0 allowed)' })
+  @IsDefined()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  receiverFeeAmount!: number;
+
+  @ApiPropertyOptional({ description: 'Receiver commission currency UUID; defaults to transfer currencyId' })
+  @IsOptional()
+  @IsUUID()
+  receiverFeeCurrencyId?: string;
+
+  @ApiPropertyOptional({ enum: FeeDirection, default: FeeDirection.FOR_SYSTEM })
+  @IsOptional()
+  @IsEnum(FeeDirection)
+  receiverFeeDirection?: FeeDirection = FeeDirection.FOR_SYSTEM;
+
+  // Legacy fields retained as optional so untouched clients do not fail whitelist checks
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  feeAmount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  feeCurrencyId?: string;
+
+  @ApiPropertyOptional({ enum: FeeDirection })
+  @IsOptional()
+  @IsEnum(FeeDirection)
+  feeDirection?: FeeDirection;
+
+  @ApiPropertyOptional({ enum: FeePartySide })
   @IsOptional()
   @IsEnum(FeePartySide)
-  feePartySide?: FeePartySide = FeePartySide.SENDER;
+  feePartySide?: FeePartySide;
 
   @ApiPropertyOptional({ description: 'Optional override timestamp; defaults to now' })
   @IsOptional()

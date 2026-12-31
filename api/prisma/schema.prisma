@@ -148,7 +148,8 @@ model Party {
   code      String    @unique @db.VarChar(30)
   name      String    @db.VarChar(180)
   type      PartyType
-  phone     String?   @db.VarChar(30)
+  phone      String?   @db.VarChar(30)
+  nationalId String?   @map("national_id") @db.VarChar(50)
   address   String?   @db.VarChar(255)
   notes     String?
   isActive  Boolean   @default(true) @map("is_active")
@@ -216,7 +217,9 @@ model Currency {
   baseRates    ExchangeRate[] @relation("BaseCurrency")
   quoteRates   ExchangeRate[] @relation("QuoteCurrency")
   transfers    Transfer[]   @relation("TransferCurrency")
-  feeTransfers Transfer[]   @relation("TransferFeeCurrency")
+  feeTransfers         Transfer[]   @relation("TransferFeeCurrency")
+  senderFeeTransfers   Transfer[]   @relation("TransferSenderFeeCurrency")
+  receiverFeeTransfers Transfer[]   @relation("TransferReceiverFeeCurrency")
   payments     Payment[]
   settlements    Settlement[]
   accountEntries AccountEntry[]
@@ -261,6 +264,10 @@ model Transfer {
   receiverSettlementMode    SettlementMode @default(CASH) @map("receiver_settlement_mode")
   senderFullName            String?        @map("sender_full_name") @db.VarChar(150)
   receiverFullName          String?        @map("receiver_full_name") @db.VarChar(150)
+  senderPhone               String?        @map("sender_phone") @db.VarChar(40)
+  senderNationalId          String?        @map("sender_national_id") @db.VarChar(50)
+  receiverPhone             String?        @map("receiver_phone") @db.VarChar(40)
+  receiverNationalId        String?        @map("receiver_national_id") @db.VarChar(50)
   currencyId            String         @map("currency_id") @db.Uuid
   amount                Decimal        @db.Decimal(18, 4)
   feeAmount                 Decimal        @default(0) @map("fee_amount") @db.Decimal(18, 4)
@@ -268,7 +275,17 @@ model Transfer {
   feeDirection              FeeDirection   @default(FOR_SYSTEM) @map("fee_direction")
   feePartySide              FeePartySide   @default(SENDER) @map("fee_party_side")
   feeAppliedRateToBase      Decimal        @default(1) @map("fee_applied_rate_to_base") @db.Decimal(18, 6)
-  feeBaseEquivalentAmount   Decimal        @default(0) @map("fee_base_equivalent_amount") @db.Decimal(18, 4)
+  feeBaseEquivalentAmount           Decimal        @default(0) @map("fee_base_equivalent_amount") @db.Decimal(18, 4)
+  senderFeeAmount                   Decimal        @default(0) @map("sender_fee_amount") @db.Decimal(18, 4)
+  senderFeeCurrencyId               String         @map("sender_fee_currency_id") @db.Uuid
+  senderFeeDirection                FeeDirection   @default(FOR_SYSTEM) @map("sender_fee_direction")
+  senderFeeAppliedRateToBase        Decimal        @default(1) @map("sender_fee_applied_rate_to_base") @db.Decimal(18, 6)
+  senderFeeBaseEquivalentAmount     Decimal        @default(0) @map("sender_fee_base_equivalent_amount") @db.Decimal(18, 4)
+  receiverFeeAmount                 Decimal        @default(0) @map("receiver_fee_amount") @db.Decimal(18, 4)
+  receiverFeeCurrencyId             String         @map("receiver_fee_currency_id") @db.Uuid
+  receiverFeeDirection              FeeDirection   @default(FOR_SYSTEM) @map("receiver_fee_direction")
+  receiverFeeAppliedRateToBase      Decimal        @default(1) @map("receiver_fee_applied_rate_to_base") @db.Decimal(18, 6)
+  receiverFeeBaseEquivalentAmount   Decimal        @default(0) @map("receiver_fee_base_equivalent_amount") @db.Decimal(18, 4)
   exchangeRateId            String?        @map("exchange_rate_id") @db.Uuid
   appliedRateToBase     Decimal        @default(1) @map("applied_rate_to_base") @db.Decimal(18, 6)
   baseEquivalentAmount  Decimal        @map("base_equivalent_amount") @db.Decimal(18, 4)
@@ -286,7 +303,9 @@ model Transfer {
   senderPersonParty   Party?                  @relation("TransferSenderPerson", fields: [senderPersonPartyId], references: [id])
   receiverPersonParty Party?                  @relation("TransferReceiverPerson", fields: [receiverPersonPartyId], references: [id])
   currency           Currency                @relation("TransferCurrency", fields: [currencyId], references: [id])
-  feeCurrency        Currency                @relation("TransferFeeCurrency", fields: [feeCurrencyId], references: [id])
+  feeCurrency         Currency                @relation("TransferFeeCurrency", fields: [feeCurrencyId], references: [id])
+  senderFeeCurrency   Currency                @relation("TransferSenderFeeCurrency", fields: [senderFeeCurrencyId], references: [id])
+  receiverFeeCurrency Currency                @relation("TransferReceiverFeeCurrency", fields: [receiverFeeCurrencyId], references: [id])
   exchangeRate       ExchangeRate?           @relation(fields: [exchangeRateId], references: [id])
   createdBy          User                    @relation("TransferCreator", fields: [createdById], references: [id])
   syncDevice         SyncDevice?             @relation(fields: [syncDeviceId], references: [id])
@@ -300,6 +319,8 @@ model Transfer {
   @@index([receiverPartyId, currencyId, recordedAt])
   @@index([status, recordedAt])
   @@index([feeCurrencyId, recordedAt])
+  @@index([senderFeeCurrencyId, recordedAt])
+  @@index([receiverFeeCurrencyId, recordedAt])
   @@index([senderPersonPartyId, currencyId, recordedAt])
   @@index([receiverPersonPartyId, currencyId, recordedAt])
   @@map("transfers")

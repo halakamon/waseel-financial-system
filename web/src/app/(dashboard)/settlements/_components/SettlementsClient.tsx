@@ -154,7 +154,20 @@ export default function SettlementsClient() {
           waseelApi.payments.list({ partyId, currencyId, page: 1, limit: 100 }),
         ]);
         if (cancelled) return;
-        setCandidateTransfers(trfRes.items.filter((t) => t.status !== 'CANCELLED'));
+        setCandidateTransfers(
+          trfRes.items.filter((t) => {
+            if (t.status === 'CANCELLED') return false;
+            const effSender =
+              t.senderSettlementMode === 'ACCOUNT' && t.senderPersonPartyId
+                ? t.senderPersonPartyId
+                : t.senderPartyId;
+            const effReceiver =
+              t.receiverSettlementMode === 'ACCOUNT' && t.receiverPersonPartyId
+                ? t.receiverPersonPartyId
+                : t.receiverPartyId;
+            return effSender === partyId || effReceiver === partyId;
+          }),
+        );
         setCandidatePayments(payRes.items.filter((p) => !p.cancelledAt));
       } catch {
         if (!cancelled) {
@@ -344,8 +357,12 @@ export default function SettlementsClient() {
 
   function getTransferRemainingLabel(t: Transfer): string {
     if (!t.settlementSummary) return '';
+    const effSender =
+      t.senderSettlementMode === 'ACCOUNT' && t.senderPersonPartyId
+        ? t.senderPersonPartyId
+        : t.senderPartyId;
     const rem =
-      t.senderPartyId === partyId
+      effSender === partyId
         ? t.settlementSummary.senderRemainingToSettle
         : t.settlementSummary.receiverRemainingToSettle;
     return ` — متبقي: ${formatMoney(rem, { symbol: t.currency.symbol })}`;

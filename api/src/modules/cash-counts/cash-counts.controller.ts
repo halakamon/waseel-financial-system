@@ -28,14 +28,20 @@ export class CashCountsController {
 
   @Get('preview')
   @RequirePermissions('ledger:read')
-  @ApiOperation({ summary: 'Preview expected cash balances per currency since last approved count' })
+  @ApiOperation({
+    summary:
+      'Preview expected cash balances per currency since last approved count',
+  })
   getPreview() {
     return this.cashCountsService.getPreview();
   }
 
   @Get('daily-report')
   @RequirePermissions('ledger:read')
-  @ApiOperation({ summary: 'Daily closing: drawer movement and count differences (تقرير الإقفال اليومي)' })
+  @ApiOperation({
+    summary:
+      'Daily closing: drawer movement and count differences (تقرير الملخص اليومي)',
+  })
   getDailyReport(@Query() query: DailyReportDto) {
     return this.cashCountsService.getDailyReport(query);
   }
@@ -56,7 +62,9 @@ export class CashCountsController {
 
   @Post()
   @RequirePermissions('payments:create')
-  @ApiOperation({ summary: 'Record a new cash count (DRAFT or APPROVED immediately)' })
+  @ApiOperation({
+    summary: 'Record a new cash count (DRAFT or APPROVED immediately)',
+  })
   create(
     @Body() dto: CreateCashCountDto,
     @CurrentUser() actor: AuthenticatedUser,
@@ -68,7 +76,10 @@ export class CashCountsController {
   @Post(':id/approve')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('payments:create')
-  @ApiOperation({ summary: 'Approve a DRAFT cash count to set it as the new verified baseline' })
+  @ApiOperation({
+    summary:
+      'Approve a DRAFT cash count to set it as the new verified baseline',
+  })
   approve(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() actor: AuthenticatedUser,

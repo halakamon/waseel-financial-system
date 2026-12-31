@@ -34,6 +34,12 @@ export class CreatePartyDto {
   @MaxLength(30)
   phone?: string;
 
+  @ApiPropertyOptional({ example: '01020304050' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  nationalId?: string;
+
   @ApiPropertyOptional({ example: 'Damascus, Al-Harika' })
   @IsOptional()
   @IsString()

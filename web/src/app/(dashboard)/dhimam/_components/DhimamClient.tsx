@@ -759,7 +759,7 @@ export default function DhimamClient() {
                 }}
               >
                 <option value="">جميع المكاتب</option>
-                {(officeParties.length > 0 ? officeParties : parties).map((p) => (
+                {officeParties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.code})
                   </option>
@@ -832,6 +832,13 @@ export default function DhimamClient() {
                             <div className="font-medium text-text">
                               {item.receiverFullName || item.receiverPersonParty?.name || '—'}
                             </div>
+                            {(item.receiverPhone || item.receiverNationalId) && (
+                              <div className="text-[11px] text-text-secondary tabular-nums">
+                                {item.receiverPhone ? `هاتف: ${item.receiverPhone}` : ''}
+                                {item.receiverPhone && item.receiverNationalId ? ' • ' : ''}
+                                {item.receiverNationalId ? `رقم وطني: ${item.receiverNationalId}` : ''}
+                              </div>
+                            )}
                             {item.receiverPersonParty ? (
                               <Badge tone="info">حساب ذمة: {item.receiverPersonParty.name}</Badge>
                             ) : (
@@ -1253,7 +1260,7 @@ export default function DhimamClient() {
             error={depositErrors.personPartyId}
           >
             <option value="">اختر الشخص</option>
-            {(individualParties.length > 0 ? individualParties : parties)
+            {individualParties
               .filter((p) => p.id !== depositTarget?.receiverParty.id)
               .map((p) => (
                 <option key={p.id} value={p.id}>

@@ -8,7 +8,6 @@ import {
   AccountEntryStatus,
   AccountEntryType,
   FeeDirection,
-  FeePartySide,
   PaymentDirection,
   Prisma,
   SettlementMode,
@@ -59,6 +58,8 @@ interface UnclaimedTransferRow {
   receiver_person_party_name: string | null;
   sender_full_name: string | null;
   receiver_full_name: string | null;
+  receiver_phone: string | null;
+  receiver_national_id: string | null;
   currency_id: string;
   currency_code: string;
   currency_symbol: string;
@@ -78,11 +79,10 @@ interface LockedTransferCustodyRow {
   receiver_person_party_id: string | null;
   receiver_settlement_mode: SettlementMode;
   currency_id: string;
-  fee_currency_id: string;
-  fee_direction: FeeDirection;
-  fee_party_side: FeePartySide;
+  receiver_fee_currency_id: string;
+  receiver_fee_direction: FeeDirection;
   amount: string;
-  fee_amount: string;
+  receiver_fee_amount: string;
   applied_rate_to_base: string;
   status: TransferStatus;
 }
@@ -148,10 +148,10 @@ export class DhimamService {
             0,
             (
               CASE
-                WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'BY_SYSTEM'
-                  THEN t.amount + t.fee_amount
-                WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'FOR_SYSTEM'
-                  THEN GREATEST(0, t.amount - t.fee_amount)
+                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
+                  THEN t.amount + t.receiver_fee_amount
+                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
+                  THEN GREATEST(0, t.amount - t.receiver_fee_amount)
                 ELSE t.amount
               END
             ) - COALESCE(cp.paid_cash, 0) - COALESCE(cd.deposited_amount, 0)
@@ -361,6 +361,8 @@ export class DhimamService {
             rpp.name AS receiver_person_party_name,
             t.sender_full_name,
             t.receiver_full_name,
+            t.receiver_phone,
+            t.receiver_national_id,
             c.id AS currency_id,
             c.code AS currency_code,
             c.symbol AS currency_symbol,
@@ -368,10 +370,10 @@ export class DhimamService {
             t.amount,
             (
               CASE
-                WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'BY_SYSTEM'
-                  THEN t.amount + t.fee_amount
-                WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'FOR_SYSTEM'
-                  THEN GREATEST(0, t.amount - t.fee_amount)
+                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
+                  THEN t.amount + t.receiver_fee_amount
+                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
+                  THEN GREATEST(0, t.amount - t.receiver_fee_amount)
                 ELSE t.amount
               END
             ) AS receiver_due,
@@ -407,6 +409,8 @@ export class DhimamService {
           receiver_person_party_name,
           sender_full_name,
           receiver_full_name,
+          receiver_phone,
+          receiver_national_id,
           currency_id,
           currency_code,
           currency_symbol,
@@ -447,10 +451,10 @@ export class DhimamService {
           AND (
             (
               CASE
-                WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'BY_SYSTEM'
-                  THEN t.amount + t.fee_amount
-                WHEN t.fee_currency_id = t.currency_id AND t.fee_party_side = 'RECEIVER' AND t.fee_direction = 'FOR_SYSTEM'
-                  THEN GREATEST(0, t.amount - t.fee_amount)
+                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
+                  THEN t.amount + t.receiver_fee_amount
+                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
+                  THEN GREATEST(0, t.amount - t.receiver_fee_amount)
                 ELSE t.amount
               END
             ) - COALESCE(cp.paid_cash, 0) - COALESCE(cd.deposited_amount, 0)
@@ -484,6 +488,8 @@ export class DhimamService {
           : null,
         senderFullName: r.sender_full_name,
         receiverFullName: r.receiver_full_name,
+        receiverPhone: r.receiver_phone,
+        receiverNationalId: r.receiver_national_id,
         currency: {
           id: r.currency_id,
           code: r.currency_code,
@@ -670,11 +676,10 @@ export class DhimamService {
           receiver_person_party_id,
           receiver_settlement_mode,
           currency_id,
-          fee_currency_id,
-          fee_direction,
-          fee_party_side,
+          receiver_fee_currency_id,
+          receiver_fee_direction,
           amount::text,
-          fee_amount::text,
+          receiver_fee_amount::text,
           applied_rate_to_base::text,
           status
         FROM transfers
@@ -712,14 +717,13 @@ export class DhimamService {
       ]);
 
       const principal = new Prisma.Decimal(transfer.amount);
-      const fee = new Prisma.Decimal(transfer.fee_amount);
-      const sameCurrencyFee = transfer.fee_currency_id === transfer.currency_id && fee.gt(0);
-      const receiverDue =
-        sameCurrencyFee && transfer.fee_party_side === FeePartySide.RECEIVER
-          ? transfer.fee_direction === FeeDirection.BY_SYSTEM
-            ? principal.plus(fee)
-            : Prisma.Decimal.max(new Prisma.Decimal(0), principal.minus(fee))
-          : principal;
+      const fee = new Prisma.Decimal(transfer.receiver_fee_amount);
+      const sameCurrencyFee = transfer.receiver_fee_currency_id === transfer.currency_id && fee.gt(0);
+      const receiverDue = sameCurrencyFee
+        ? transfer.receiver_fee_direction === FeeDirection.BY_SYSTEM
+          ? principal.plus(fee)
+          : Prisma.Decimal.max(new Prisma.Decimal(0), principal.minus(fee))
+        : principal;
 
       const paidCash = payoutAgg._sum.allocatedAmount ?? new Prisma.Decimal(0);
       const deposited = custodyAgg._sum.amount ?? new Prisma.Decimal(0);

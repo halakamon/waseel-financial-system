@@ -120,6 +120,7 @@ export interface PartyBalanceSnapshot {
 export interface Party extends PartyRef {
   type: PartyType;
   phone?: string | null;
+  nationalId?: string | null;
   address?: string | null;
   notes?: string | null;
   isActive: boolean;
@@ -183,7 +184,11 @@ export interface Transfer {
   senderSettlementMode?: SettlementMode;
   receiverSettlementMode?: SettlementMode;
   senderFullName?: string | null;
+  senderPhone?: string | null;
+  senderNationalId?: string | null;
   receiverFullName?: string | null;
+  receiverPhone?: string | null;
+  receiverNationalId?: string | null;
   currencyId: string;
   amount: string;
   feeAmount: string;
@@ -192,6 +197,18 @@ export interface Transfer {
   feePartySide?: FeePartySide;
   feeAppliedRateToBase?: string;
   feeBaseEquivalentAmount?: string;
+  senderFeeAmount?: string;
+  senderFeeCurrencyId?: string;
+  senderFeeDirection?: FeeDirection;
+  senderFeeAppliedRateToBase?: string;
+  senderFeeBaseEquivalentAmount?: string;
+  senderFeeCurrency?: CurrencyRef;
+  receiverFeeAmount?: string;
+  receiverFeeCurrencyId?: string;
+  receiverFeeDirection?: FeeDirection;
+  receiverFeeAppliedRateToBase?: string;
+  receiverFeeBaseEquivalentAmount?: string;
+  receiverFeeCurrency?: CurrencyRef;
   exchangeRateId?: string | null;
   appliedRateToBase: string;
   baseEquivalentAmount: string;
@@ -390,7 +407,11 @@ export interface PartyStatementEntry {
   senderSettlementMode?: SettlementMode;
   receiverSettlementMode?: SettlementMode;
   senderFullName?: string | null;
+  senderPhone?: string | null;
+  senderNationalId?: string | null;
   receiverFullName?: string | null;
+  receiverPhone?: string | null;
+  receiverNationalId?: string | null;
   status: string;
   debit: string;
   credit: string;
@@ -554,7 +575,11 @@ export interface UnclaimedTransferItem {
   senderPersonParty?: PartyRef | null;
   receiverPersonParty?: PartyRef | null;
   senderFullName?: string | null;
+  senderPhone?: string | null;
+  senderNationalId?: string | null;
   receiverFullName?: string | null;
+  receiverPhone?: string | null;
+  receiverNationalId?: string | null;
   currency: CurrencyRef & { decimalPlaces?: number };
   amount: string;
   receiverTotalDue: string;

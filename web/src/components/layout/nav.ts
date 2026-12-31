@@ -1,5 +1,5 @@
-import type { PermissionCode } from '@shared';
-import type { LucideIcon } from 'lucide-react';
+import type { PermissionCode } from "@shared";
+import type { LucideIcon } from "lucide-react";
 import {
   Banknote,
   BookOpenText,
@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Users,
   Wallet,
-} from 'lucide-react';
+} from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -30,96 +30,96 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    title: 'العمليات المالية',
+    title: "العمليات المالية",
     items: [
-      { href: '/', label: 'لوحة التحكم', icon: LayoutDashboard },
+      { href: "/", label: "لوحة التحكم", icon: LayoutDashboard },
       {
-        href: '/transfers',
-        label: 'الحوالات',
+        href: "/transfers",
+        label: "الحوالات",
         icon: ArrowLeftRight,
-        permissions: ['transfers:read'],
+        permissions: ["transfers:read"],
       },
       {
-        href: '/payments',
-        label: 'القبض والدفع',
+        href: "/payments",
+        label: "القبض والدفع",
         icon: Banknote,
-        permissions: ['payments:read'],
+        permissions: ["payments:read"],
       },
       {
-        href: '/vouchers',
-        label: 'سندات الصرف',
+        href: "/vouchers",
+        label: "سندات الصرف",
         icon: ArrowLeftRight,
-        permissions: ['ledger:read'],
+        permissions: ["ledger:read"],
       },
       {
-        href: '/cash-counts',
-        label: 'جرد الصندوق',
+        href: "/cash-counts",
+        label: "جرد الصندوق",
         icon: ClipboardCheck,
-        permissions: ['ledger:read'],
+        permissions: ["ledger:read"],
       },
       {
-        href: '/daily-report',
-        label: 'الإقفال اليومي',
+        href: "/daily-report",
+        label: "الملخص اليومي",
         icon: ClipboardList,
-        permissions: ['ledger:read'],
+        permissions: ["ledger:read"],
       },
       {
-        href: '/settlements',
-        label: 'التسويات',
+        href: "/settlements",
+        label: "التسويات",
         icon: FileCheck2,
-        permissions: ['settlements:read'],
+        permissions: ["settlements:read"],
       },
     ],
   },
   {
-    title: 'الحسابات والبيانات',
+    title: "الحسابات والبيانات",
     items: [
       {
-        href: '/parties',
-        label: 'الأطراف والعملاء',
+        href: "/parties",
+        label: "الأطراف والعملاء",
         icon: Users,
-        permissions: ['parties:read'],
+        permissions: ["parties:read"],
       },
       {
-        href: '/dhimam',
-        label: 'الذمم والأمانات',
+        href: "/dhimam",
+        label: "الذمم والأمانات",
         icon: Wallet,
-        permissions: ['ledger:read'],
+        permissions: ["ledger:read"],
       },
       {
-        href: '/ledger',
-        label: 'الأرصدة وكشف الحساب',
+        href: "/ledger",
+        label: "الأرصدة وكشف الحساب",
         icon: BookOpenText,
-        permissions: ['ledger:read'],
+        permissions: ["ledger:read"],
       },
       {
-        href: '/currencies',
-        label: 'العملات وأسعار الصرف',
+        href: "/currencies",
+        label: "العملات وأسعار الصرف",
         icon: Coins,
-        permissions: ['currencies:read'],
+        permissions: ["currencies:read"],
       },
     ],
   },
   {
-    title: 'الإدارة والنظام',
+    title: "الإدارة والنظام",
     items: [
       {
-        href: '/users',
-        label: 'المستخدمون والصلاحيات',
+        href: "/users",
+        label: "المستخدمون والصلاحيات",
         icon: ShieldCheck,
-        permissions: ['users:read'],
+        permissions: ["users:read"],
       },
       {
-        href: '/audit-logs',
-        label: 'سجل التدقيق',
+        href: "/audit-logs",
+        label: "سجل التدقيق",
         icon: History,
-        permissions: ['audit:read'],
+        permissions: ["audit:read"],
       },
       {
-        href: '/sync',
-        label: 'أجهزة المزامنة',
+        href: "/sync",
+        label: "أجهزة المزامنة",
         icon: RefreshCw,
-        permissions: ['sync:execute', 'audit:read'],
+        permissions: ["sync:execute", "audit:read"],
       },
     ],
   },

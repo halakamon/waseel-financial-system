@@ -191,6 +191,7 @@ export function createWaseelApi(config: ApiClientConfig) {
         name: string;
         type: PartyType;
         phone?: string;
+        nationalId?: string;
         address?: string;
         notes?: string;
       }) => http.request<Party>('/parties', { method: 'POST', body }),
@@ -200,6 +201,7 @@ export function createWaseelApi(config: ApiClientConfig) {
           name?: string;
           type?: PartyType;
           phone?: string;
+          nationalId?: string;
           address?: string;
           notes?: string;
           isActive?: boolean;
@@ -256,10 +258,20 @@ export function createWaseelApi(config: ApiClientConfig) {
         receiverPersonPartyId?: string;
         senderSettlementMode?: SettlementMode;
         receiverSettlementMode?: SettlementMode;
-        senderFullName: string;
-        receiverFullName: string;
+        senderFullName?: string;
+        senderPhone?: string;
+        senderNationalId?: string;
+        receiverFullName?: string;
+        receiverPhone?: string;
+        receiverNationalId?: string;
         currencyId: string;
         amount: number;
+        senderFeeAmount: number;
+        senderFeeCurrencyId?: string;
+        senderFeeDirection?: FeeDirection;
+        receiverFeeAmount: number;
+        receiverFeeCurrencyId?: string;
+        receiverFeeDirection?: FeeDirection;
         feeAmount?: number;
         feeCurrencyId?: string;
         feeDirection?: FeeDirection;

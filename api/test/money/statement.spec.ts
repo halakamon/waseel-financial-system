@@ -12,8 +12,8 @@ async function activity() {
   await transfers.create(
     {
       senderPartyId: ids.office, receiverPartyId: other.id, currencyId: ids.usd,
-      amount: 1000, feeAmount: 10,
-      senderFullName: 'Sender Name', receiverFullName: 'Receiver Name',
+      amount: 1000, senderFeeAmount: 10, receiverFeeAmount: 0,
+      receiverFullName: 'Receiver Name', receiverPhone: '+963944222222', receiverNationalId: '0203040506',
     },
     ids.user,
   ); // owes us 1010

@@ -137,14 +137,28 @@ export default function PaymentsClient() {
     async function loadCandidates() {
       try {
         const res = await waseelApi.transfers.list({
-          senderPartyId: direction === 'RECEIPT' ? partyId : undefined,
-          receiverPartyId: direction === 'PAYOUT' ? partyId : undefined,
+          partyId,
           currencyId,
           page: 1,
           limit: 100,
         });
         if (cancelled) return;
-        setCandidateTransfers(res.items.filter((t) => t.status !== 'CANCELLED'));
+        setCandidateTransfers(
+          res.items.filter((t) => {
+            if (t.status === 'CANCELLED') return false;
+            const effSender =
+              t.senderSettlementMode === 'ACCOUNT' && t.senderPersonPartyId
+                ? t.senderPersonPartyId
+                : t.senderPartyId;
+            const effReceiver =
+              t.receiverSettlementMode === 'ACCOUNT' && t.receiverPersonPartyId
+                ? t.receiverPersonPartyId
+                : t.receiverPartyId;
+            return direction === 'RECEIPT'
+              ? effSender === partyId
+              : effReceiver === partyId;
+          }),
+        );
       } catch {
         if (!cancelled) setCandidateTransfers([]);
       } finally {

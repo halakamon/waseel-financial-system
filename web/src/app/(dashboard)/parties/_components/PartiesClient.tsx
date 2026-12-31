@@ -43,6 +43,7 @@ interface PartyFormState {
   name: string;
   type: string;
   phone: string;
+  nationalId: string;
   address: string;
   notes: string;
   isActive: boolean;
@@ -52,6 +53,7 @@ const EMPTY_FORM: PartyFormState = {
   name: '',
   type: PARTY_TYPE_OPTIONS[0]?.value ?? 'INDIVIDUAL',
   phone: '',
+  nationalId: '',
   address: '',
   notes: '',
   isActive: true,
@@ -140,6 +142,7 @@ export default function PartiesPage() {
       name: party.name,
       type: party.type,
       phone: party.phone ?? '',
+      nationalId: party.nationalId ?? '',
       address: party.address ?? '',
       notes: party.notes ?? '',
       isActive: party.isActive,
@@ -186,6 +189,7 @@ export default function PartiesPage() {
         name: parsed.data.name,
         type: parsed.data.type as PartyType,
         phone: parsed.data.phone || undefined,
+        nationalId: parsed.data.nationalId || undefined,
         address: parsed.data.address || undefined,
         notes: parsed.data.notes || undefined,
       };
@@ -459,6 +463,17 @@ export default function PartiesPage() {
           />
 
           <Input
+            label="الرقم الوطني (اختياري للأفراد)"
+            name="nationalId"
+            dir="ltr"
+            placeholder="01020304050"
+            value={form.nationalId}
+            onChange={(e) => setForm((f) => ({ ...f, nationalId: e.target.value }))}
+            error={fieldErrors.nationalId}
+            className="text-left"
+          />
+
+          <Input
             label="العنوان (اختياري)"
             name="address"
             placeholder="المدينة / المنطقة"
@@ -535,6 +550,10 @@ export default function PartiesPage() {
                     {detailParty.isActive ? 'نشط' : 'موقوف'}
                   </Badge>
                 </div>
+              </div>
+              <div>
+                <div className="text-text-secondary">الرقم الوطني</div>
+                <div className="mt-0.5 font-medium text-text tabular-nums">{detailParty.nationalId || '—'}</div>
               </div>
               <div>
                 <div className="text-text-secondary">العنوان</div>

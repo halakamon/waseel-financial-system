@@ -37,7 +37,8 @@ test('cancelling a payout puts the transfer back to unpaid', async () => {
   const t = await transfers.create(
     {
       senderPartyId: other.id, receiverPartyId: ids.office, currencyId: ids.usd, amount: 100,
-      senderFullName: 'Sender Name', receiverFullName: 'Receiver Name',
+      senderFeeAmount: 0, receiverFeeAmount: 0,
+      receiverFullName: 'Receiver Name', receiverPhone: '+963944111111', receiverNationalId: '0102030405',
     },
     ids.user,
   );

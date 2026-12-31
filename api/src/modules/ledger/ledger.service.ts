@@ -232,24 +232,31 @@ export class LedgerService {
 
           UNION ALL
 
-          SELECT CASE WHEN fee_direction = 'FOR_SYSTEM' THEN fee_amount ELSE -fee_amount END AS delta
+          SELECT CASE WHEN sender_fee_direction = 'FOR_SYSTEM' THEN sender_fee_amount ELSE -sender_fee_amount END AS delta
           FROM transfers
-          WHERE fee_amount > 0
-            AND fee_currency_id = ${query.currencyId}::uuid
+          WHERE sender_fee_amount > 0
+            AND sender_fee_currency_id = ${query.currencyId}::uuid
             AND (
               CASE
-                WHEN fee_party_side = 'SENDER' THEN
-                  CASE
-                    WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL
-                      THEN sender_person_party_id
-                    ELSE sender_party_id
-                  END
-                ELSE
-                  CASE
-                    WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL
-                      THEN receiver_person_party_id
-                    ELSE receiver_party_id
-                  END
+                WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL
+                  THEN sender_person_party_id
+                ELSE sender_party_id
+              END
+            ) = ${partyId}::uuid
+            AND status <> 'CANCELLED'
+            AND recorded_at < ${fromDate}::timestamptz
+
+          UNION ALL
+
+          SELECT CASE WHEN receiver_fee_direction = 'FOR_SYSTEM' THEN receiver_fee_amount ELSE -receiver_fee_amount END AS delta
+          FROM transfers
+          WHERE receiver_fee_amount > 0
+            AND receiver_fee_currency_id = ${query.currencyId}::uuid
+            AND (
+              CASE
+                WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL
+                  THEN receiver_person_party_id
+                ELSE receiver_party_id
               END
             ) = ${partyId}::uuid
             AND status <> 'CANCELLED'
@@ -360,40 +367,61 @@ export class LedgerService {
         UNION ALL
 
         SELECT
-          (t.id::text || ':fee') AS id,
+          (t.id::text || ':sfee') AS id,
           t.recorded_at AS entry_date,
           CASE
-            WHEN t.fee_direction = 'FOR_SYSTEM' THEN 'TRANSFER_FEE_FOR_SYSTEM'::text
+            WHEN t.sender_fee_direction = 'FOR_SYSTEM' THEN 'TRANSFER_FEE_FOR_SYSTEM'::text
             ELSE 'TRANSFER_FEE_BY_SYSTEM'::text
           END AS entry_type,
           t.reference_no,
-          CASE WHEN t.fee_direction = 'FOR_SYSTEM' THEN t.fee_amount ELSE 0::numeric(18,4) END AS debit,
-          CASE WHEN t.fee_direction = 'BY_SYSTEM' THEN t.fee_amount ELSE 0::numeric(18,4) END AS credit,
-          CASE WHEN t.fee_direction = 'FOR_SYSTEM' THEN t.fee_amount ELSE -t.fee_amount END AS delta,
+          CASE WHEN t.sender_fee_direction = 'FOR_SYSTEM' THEN t.sender_fee_amount ELSE 0::numeric(18,4) END AS debit,
+          CASE WHEN t.sender_fee_direction = 'BY_SYSTEM' THEN t.sender_fee_amount ELSE 0::numeric(18,4) END AS credit,
+          CASE WHEN t.sender_fee_direction = 'FOR_SYSTEM' THEN t.sender_fee_amount ELSE -t.sender_fee_amount END AS delta,
           t.status::text AS status,
-          CASE WHEN t.fee_party_side = 'SENDER' THEN rp.name ELSE sp.name END AS counterparty_name,
+          rp.name AS counterparty_name,
+          t.sender_full_name,
+          t.receiver_full_name,
+          t.notes
+        FROM transfers t
+        JOIN parties rp ON rp.id = t.receiver_party_id
+        WHERE t.sender_fee_amount > 0
+          AND t.sender_fee_currency_id = ${query.currencyId}::uuid
+          AND (
+            CASE
+              WHEN t.sender_settlement_mode = 'ACCOUNT' AND t.sender_person_party_id IS NOT NULL
+                THEN t.sender_person_party_id
+              ELSE t.sender_party_id
+            END
+          ) = ${partyId}::uuid
+          AND t.status <> 'CANCELLED'
+
+        UNION ALL
+
+        SELECT
+          (t.id::text || ':rfee') AS id,
+          t.recorded_at AS entry_date,
+          CASE
+            WHEN t.receiver_fee_direction = 'FOR_SYSTEM' THEN 'TRANSFER_FEE_FOR_SYSTEM'::text
+            ELSE 'TRANSFER_FEE_BY_SYSTEM'::text
+          END AS entry_type,
+          t.reference_no,
+          CASE WHEN t.receiver_fee_direction = 'FOR_SYSTEM' THEN t.receiver_fee_amount ELSE 0::numeric(18,4) END AS debit,
+          CASE WHEN t.receiver_fee_direction = 'BY_SYSTEM' THEN t.receiver_fee_amount ELSE 0::numeric(18,4) END AS credit,
+          CASE WHEN t.receiver_fee_direction = 'FOR_SYSTEM' THEN t.receiver_fee_amount ELSE -t.receiver_fee_amount END AS delta,
+          t.status::text AS status,
+          sp.name AS counterparty_name,
           t.sender_full_name,
           t.receiver_full_name,
           t.notes
         FROM transfers t
         JOIN parties sp ON sp.id = t.sender_party_id
-        JOIN parties rp ON rp.id = t.receiver_party_id
-        WHERE t.fee_amount > 0
-          AND t.fee_currency_id = ${query.currencyId}::uuid
+        WHERE t.receiver_fee_amount > 0
+          AND t.receiver_fee_currency_id = ${query.currencyId}::uuid
           AND (
             CASE
-              WHEN t.fee_party_side = 'SENDER' THEN
-                CASE
-                  WHEN t.sender_settlement_mode = 'ACCOUNT' AND t.sender_person_party_id IS NOT NULL
-                    THEN t.sender_person_party_id
-                  ELSE t.sender_party_id
-                END
-              ELSE
-                CASE
-                  WHEN t.receiver_settlement_mode = 'ACCOUNT' AND t.receiver_person_party_id IS NOT NULL
-                    THEN t.receiver_person_party_id
-                  ELSE t.receiver_party_id
-                END
+              WHEN t.receiver_settlement_mode = 'ACCOUNT' AND t.receiver_person_party_id IS NOT NULL
+                THEN t.receiver_person_party_id
+              ELSE t.receiver_party_id
             END
           ) = ${partyId}::uuid
           AND t.status <> 'CANCELLED'
@@ -608,19 +636,37 @@ export class LedgerService {
         GROUP BY currency_id
       `,
       this.prisma.$queryRaw<FeeSummaryRow[]>`
+        WITH all_fees AS (
+          SELECT
+            sender_fee_currency_id AS currency_id,
+            sender_fee_amount AS amount,
+            sender_fee_direction AS direction
+          FROM transfers
+          WHERE status <> 'CANCELLED'
+            AND sender_fee_amount > 0
+            ${query.from ? Prisma.sql`AND recorded_at >= ${new Date(query.from)}::timestamptz` : Prisma.empty}
+            ${query.to ? Prisma.sql`AND recorded_at <= ${new Date(query.to)}::timestamptz` : Prisma.empty}
+          UNION ALL
+          SELECT
+            receiver_fee_currency_id AS currency_id,
+            receiver_fee_amount AS amount,
+            receiver_fee_direction AS direction
+          FROM transfers
+          WHERE status <> 'CANCELLED'
+            AND receiver_fee_amount > 0
+            ${query.from ? Prisma.sql`AND recorded_at >= ${new Date(query.from)}::timestamptz` : Prisma.empty}
+            ${query.to ? Prisma.sql`AND recorded_at <= ${new Date(query.to)}::timestamptz` : Prisma.empty}
+        )
         SELECT
-          fee_currency_id AS currency_id,
-          COALESCE(SUM(fee_amount) FILTER (WHERE fee_direction = 'FOR_SYSTEM'), 0)::numeric(18,4)::text AS fees_for_system,
-          COALESCE(SUM(fee_amount) FILTER (WHERE fee_direction = 'BY_SYSTEM'), 0)::numeric(18,4)::text AS fees_by_system,
+          currency_id,
+          COALESCE(SUM(amount) FILTER (WHERE direction = 'FOR_SYSTEM'), 0)::numeric(18,4)::text AS fees_for_system,
+          COALESCE(SUM(amount) FILTER (WHERE direction = 'BY_SYSTEM'), 0)::numeric(18,4)::text AS fees_by_system,
           COALESCE(
-            SUM(CASE WHEN fee_direction = 'FOR_SYSTEM' THEN fee_amount ELSE -fee_amount END),
+            SUM(CASE WHEN direction = 'FOR_SYSTEM' THEN amount ELSE -amount END),
             0
           )::numeric(18,4)::text AS net_fees
-        FROM transfers
-        WHERE status <> 'CANCELLED'
-          ${query.from ? Prisma.sql`AND recorded_at >= ${new Date(query.from)}::timestamptz` : Prisma.empty}
-          ${query.to ? Prisma.sql`AND recorded_at <= ${new Date(query.to)}::timestamptz` : Prisma.empty}
-        GROUP BY fee_currency_id
+        FROM all_fees
+        GROUP BY currency_id
       `,
       this.prisma.$queryRaw<PaymentSummaryRow[]>`
         SELECT

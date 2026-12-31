@@ -35,6 +35,7 @@ export class PartiesService {
               { name: { contains: search, mode: 'insensitive' } },
               { code: { contains: search, mode: 'insensitive' } },
               { phone: { contains: search, mode: 'insensitive' } },
+              { nationalId: { contains: search, mode: 'insensitive' } },
             ],
           }
         : {}),
@@ -89,6 +90,7 @@ export class PartiesService {
           name: dto.name.trim(),
           type: dto.type,
           phone: dto.phone?.trim() || null,
+          nationalId: dto.nationalId?.trim() || null,
           address: dto.address?.trim() || null,
           notes: dto.notes?.trim() || null,
         },
@@ -133,6 +135,9 @@ export class PartiesService {
           ...(dto.type !== undefined ? { type: dto.type } : {}),
           ...(dto.phone !== undefined
             ? { phone: dto.phone.trim() || null }
+            : {}),
+          ...(dto.nationalId !== undefined
+            ? { nationalId: dto.nationalId.trim() || null }
             : {}),
           ...(dto.address !== undefined
             ? { address: dto.address.trim() || null }
