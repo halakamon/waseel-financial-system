@@ -3,8 +3,10 @@ export const colors = {
   primaryContainer: "#FFF0E8",
   onPrimary: "#FFFFFF",
 
-  background: "#FAFAFA",
+  background: "#FFFFFF",
   surface: "#FFFFFF",
+  cardBackground: "#F9F9F9",
+
   surfaceMuted: "#F9FAFB",
 
   text: "#111827",
@@ -23,11 +25,9 @@ export const colors = {
   info: "#0284C7",
   infoBackground: "#EFF6FF",
 
+  inputBackground: "#F9FAFB",
+  primaryPressed: "#E85D12",
 
-  inputBackground: '#F9FAFB',
-primaryPressed: '#E85D12',
-
-security: '#10B981',
-placeholder: '#9CA3AF',
-
+  security: "#10B981",
+  placeholder: "#9CA3AF",
 };

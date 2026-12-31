@@ -1,12 +1,8 @@
-import { AppText as Text } from '@/shared/ui/AppText';
-
+import { AppText as Text } from "@/shared/ui/AppText";
+import { AppBar } from "@/shared/ui/AppBar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import React, { useState } from "react";
-import {
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, TouchableOpacity, View } from "react-native";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -69,7 +65,16 @@ export default function PartyStatementScreen({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <AppBar
+        title="كشف حساب الطرف"
+        subtitle="الحساب والحركات المالية"
+        onBack={() => {
+          logInfo("STATEMENT.BACK.PRESS");
+          onBack?.();
+        }}
+      />
+
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -144,10 +149,7 @@ export default function PartyStatementScreen({
                   logInfo("STATEMENT.PERIOD_CHANGED", { period: item });
                   setPeriod(item);
                 }}
-                style={[
-                  styles.chip,
-                  period === item && styles.activeChip,
-                ]}
+                style={[styles.chip, period === item && styles.activeChip]}
               >
                 <Text
                   style={[
@@ -173,10 +175,7 @@ export default function PartyStatementScreen({
                   });
                   setCurrency(item);
                 }}
-                style={[
-                  styles.chip,
-                  currency === item && styles.activeChip,
-                ]}
+                style={[styles.chip, currency === item && styles.activeChip]}
               >
                 <Text
                   style={[

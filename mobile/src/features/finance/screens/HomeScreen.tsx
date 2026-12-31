@@ -1,13 +1,9 @@
-﻿import { AppText as Text } from '@/shared/ui/AppText';
+﻿import { AppText as Text } from "@/shared/ui/AppText";
 import React from "react";
+import { AppBar } from "@/shared/ui/AppBar";
 import { logInfo } from "@/core/logging/logger";
-import {
-
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -72,30 +68,10 @@ export default function HomeScreen({
         contentContainerStyle={[styles.content]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.header]}>
-          <View style={[styles.profile]}>
-            <View style={styles.avatar}>
-              <Text style={[styles.avatarText, rtlText]}>
-                {userName.trim().charAt(0)}
-              </Text>
-            </View>
-            <View style={{ alignItems: "flex-start" }}>
-              <Text style={[styles.userName, rtlText]}>{userName}</Text>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={styles.notification}
-            onPress={() => {
-              logInfo("HOME.NOTIFICATIONS.PRESS");
-              onNotificationsPress?.();
-            }}
-            activeOpacity={0.75}
-          >
-            <Bell size={21} color={colors.text} />
-            <View style={styles.notificationDot} />
-          </TouchableOpacity>
-        </View>
+        <AppBar
+          userName={userName}
+          onNotificationsPress={onNotificationsPress}
+        />
 
         <View style={[styles.connection]}>
           <CheckCircle2 size={15} color={colors.success} />
@@ -233,5 +209,3 @@ export default function HomeScreen({
     </SafeAreaView>
   );
 }
-
-

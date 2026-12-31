@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   },
   actionCard: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.cardBackground,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   transferCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.cardBackground,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.cardBackground,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,

@@ -1,11 +1,8 @@
-import { AppText as Text } from '@/shared/ui/AppText';
+import { AppText as Text } from "@/shared/ui/AppText";
 import React from "react";
-import {
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { AppBar } from "@/shared/ui/AppBar";
+import { ScrollView, TouchableOpacity, View } from "react-native";
 import { colors } from "../../../constants/colors";
 import {
   ArrowRight,
@@ -52,7 +49,9 @@ export default function TransferDetailsScreen({
   receiverFullName,
 }: Props) {
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <AppBar title="تفاصيل الحوالة" subtitle="TR-2026-001" onBack={onBack} />
+
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}

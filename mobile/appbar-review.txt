@@ -1,0 +1,2098 @@
+
+
+========== D:\waseel-financial-system\mobile\src\shared\ui\AppBar\index.tsx ==========
+import { Text, View } from "react-native";
+import { styles } from "./styles";
+
+export function AppBar({ title }: { title: string }) {
+  return (
+    <View style={styles.bar}>
+      <Text style={[styles.title, { fontFamily: "Cairo_700Bold" }]}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\shared\ui\AppBar\styles.ts ==========
+import { StyleSheet } from "react-native";
+import { theme } from "@/constants/theme";
+
+export const styles = StyleSheet.create({
+  bar: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.xl,
+    paddingBottom: theme.spacing.md,
+    alignItems: "center",
+  },
+  title: { ...theme.typography.title, color: theme.colors.text },
+});
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\home\pages\home\helpers.ts ==========
+// دوال الحساب والمنطق الخاصة بهالشاشة
+export {};
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\home\pages\home\index.tsx ==========
+import { Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
+import { AppBar } from '@/shared/ui/AppBar';
+import { AppCard } from '@/shared/ui/AppCard';
+import { styles } from './styles';
+
+export default function HomeScreen() {
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <AppBar title={t('tabs.home')} />
+      <AppCard>
+        <Text style={styles.text}>{t('common.welcome')}</Text>
+      </AppCard>
+    </SafeAreaView>
+  );
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\home\pages\home\styles.ts ==========
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.background, padding: theme.spacing.md },
+  text: { ...theme.typography.body, color: theme.colors.text },
+});
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\settings\pages\more\helpers.ts ==========
+// دوال الحساب والمنطق الخاصة بهالشاشة
+export {};
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\settings\pages\more\index.tsx ==========
+import { Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
+import { AppBar } from '@/shared/ui/AppBar';
+import { AppCard } from '@/shared/ui/AppCard';
+import { styles } from './styles';
+
+export default function MoreScreen() {
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <AppBar title={t('tabs.more')} />
+      <AppCard>
+        <Text style={styles.text}>{t('common.welcome')}</Text>
+      </AppCard>
+    </SafeAreaView>
+  );
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\settings\pages\more\styles.ts ==========
+import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.background, padding: theme.spacing.md },
+  text: { ...theme.typography.body, color: theme.colors.text },
+});
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\HomeScreen.styles.ts ==========
+import { StyleSheet } from "react-native";
+import { colors } from "../../../constants/colors";
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 30,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 18,
+  },
+  profile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.primaryContainer,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontSize: 19,
+    fontWeight: "800",
+    color: colors.primary,
+  },
+  userName: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: colors.text,
+  },
+  notification: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notificationDot: {
+    position: "absolute",
+    top: 8,
+    right: 9,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.error,
+  },
+  connection: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginBottom: 20,
+  },
+  muted: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  onlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+  },
+  primaryButton: {
+    minHeight: 100,
+    backgroundColor: colors.primary,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    width: "100%",
+    flexDirection: "row",
+    
+    alignItems: "center",
+    justifyContent: "flex-start",
+    marginBottom: 27,
+  },
+  primaryText: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  primaryTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: colors.onPrimary,
+  },
+  primarySubtitle: {
+    fontSize: 12,
+    color: colors.onPrimary,
+    marginTop: 6,
+    opacity: 0.9,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: colors.text,
+    marginBottom: 14,
+  },
+  quickActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 27,
+  },
+  actionCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 15,
+    // width: "100%",
+    alignItems: "flex-start",
+    
+  },
+  actionIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  receiveIcon: {
+    backgroundColor: colors.successBackground,
+  },
+  payIcon: {
+    backgroundColor: colors.warningBackground,
+  },
+  cardTitle: {
+    width: "100%",
+    fontSize: 14,
+    fontWeight: "800",
+    color: colors.text,
+    textAlign: "left",
+  },
+
+  cardSubtitle: {
+    width: "100%",
+    fontSize: 11,
+    color: colors.muted,
+    marginTop: 5,
+    textAlign: "left",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  titleWithBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  countBadge: {
+    minWidth: 23,
+    height: 23,
+    borderRadius: 12,
+    backgroundColor: colors.primaryContainer,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  countText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: colors.primary,
+  },
+  link: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.primary,
+  },
+  transferCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 15,
+    marginBottom: 12,
+  },
+  transferTop: {
+    width: "100%",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    
+    alignItems: "center",
+    gap: 11,
+  },
+  transferIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.successBackground,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  transferInfo: {
+    flex: 1,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 13,
+  },
+  transferBottom: {
+    width: "100%",
+    flexDirection: "row",
+    
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  amount: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: colors.text,
+    marginTop: 5,
+  },
+  currency: {
+    fontSize: 11,
+    color: colors.muted,
+    fontWeight: "600",
+  },
+  pendingBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: colors.warningBackground,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+  },
+  pendingText: {
+    fontSize: 10,
+    color: colors.warning,
+    fontWeight: "700",
+  },
+  syncCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginTop: 8,
+  },
+  syncInfo: {
+    flex: 1,
+  },
+});
+
+export default styles;
+
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\HomeScreen.tsx ==========
+import { AppText as Text } from '@/shared/ui/AppText';
+import React from "react";
+import { logInfo } from "@/core/logging/logger";
+import {
+
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bell,
+  CheckCircle2,
+  Plus,
+  RefreshCw,
+  Wallet,
+  ChevronLeft,
+  Clock3,
+} from "lucide-react-native";
+import { colors } from "../../../constants/colors";
+import styles from "./HomeScreen.styles";
+
+type Props = {
+  userName?: string;
+  pendingTransfersCount?: number;
+  onNewTransfer?: () => void;
+  onReceive?: () => void;
+  onPay?: () => void;
+  onTransferPress?: (id: string) => void;
+  onNotificationsPress?: () => void;
+  onViewAllTransfers?: () => void;
+};
+
+const transfers = [
+  {
+    id: "TR-2026-001",
+    name: "???? ????",
+    amount: "1,250.00",
+    currency: "USD",
+    date: "?????? 10:30 ?",
+  },
+  {
+    id: "TR-2026-002",
+    name: "???? ????",
+    amount: "850.00",
+    currency: "USD",
+    date: "???? 04:15 ?",
+  },
+];
+
+const rtlText = {
+  writingDirection: "rtl" as const,
+  textAlign: "left" as const,
+};
+
+export default function HomeScreen({
+  userName = "?????? ????",
+  pendingTransfersCount = transfers.length,
+  onNewTransfer,
+  onReceive,
+  onPay,
+  onTransferPress,
+  onNotificationsPress,
+  onViewAllTransfers,
+}: Props) {
+  return (
+    <SafeAreaView style={[styles.safeArea]}>
+      <ScrollView
+        contentContainerStyle={[styles.content]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.header]}>
+          <View style={[styles.profile]}>
+            <View style={styles.avatar}>
+              <Text style={[styles.avatarText, rtlText]}>
+                {userName.trim().charAt(0)}
+              </Text>
+            </View>
+            <View style={{ alignItems: "flex-start" }}>
+              <Text style={[styles.userName, rtlText]}>{userName}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.notification}
+            onPress={() => {
+              logInfo("HOME.NOTIFICATIONS.PRESS");
+              onNotificationsPress?.();
+            }}
+            activeOpacity={0.75}
+          >
+            <Bell size={21} color={colors.text} />
+            <View style={styles.notificationDot} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.connection]}>
+          <CheckCircle2 size={15} color={colors.success} />
+          <Text style={[styles.muted, rtlText]}>???? ???????</Text>
+          <View style={styles.onlineDot} />
+        </View>
+
+        <TouchableOpacity
+          style={[styles.primaryButton]}
+          onPress={onNewTransfer}
+          activeOpacity={0.85}
+        >
+          <Plus size={23} color={colors.text} />
+          <View style={[styles.primaryText, { alignItems: "flex-start" }]}>
+            <Text style={[styles.primaryTitle, rtlText]}>????? ?????</Text>
+            <Text style={[styles.primarySubtitle, rtlText]}>
+              ????? ?????? ????? ????? ?????
+            </Text>
+          </View>
+          <ArrowLeftRight size={22} color={colors.text} />
+        </TouchableOpacity>
+
+        <Text style={[styles.sectionTitle, rtlText]}>???????? ???????</Text>
+
+        <View style={[styles.quickActions]}>
+          <TouchableOpacity
+            style={[styles.actionCard]}
+            onPress={() => {
+              logInfo("HOME.RECEIVE.PRESS");
+              onReceive?.();
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIcon, styles.receiveIcon]}>
+              <ArrowDownLeft size={22} color={colors.success} />
+            </View>
+            <Text style={[styles.cardTitle, rtlText]}>???</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              ????? ???? ??????
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionCard]}
+            onPress={() => {
+              logInfo("HOME.PAY.PRESS");
+              onPay?.();
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.actionIcon, styles.payIcon]}>
+              <ArrowUpRight size={22} color={colors.warning} />
+            </View>
+            <Text style={[styles.cardTitle, rtlText]}>???</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              ????? ???? ??????
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.sectionHeader]}>
+          <View style={[styles.titleWithBadge]}>
+            <Text style={[styles.sectionTitle, rtlText]}>
+              ?????? ??????? ?????
+            </Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{pendingTransfersCount}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => {
+              logInfo("HOME.TRANSFERS.VIEW_ALL");
+              onViewAllTransfers?.();
+            }}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.link, rtlText]}>??? ????</Text>
+          </TouchableOpacity>
+        </View>
+
+        {transfers.map((item) => (
+          <TouchableOpacity
+            key={item.id}
+            style={[styles.transferCard]}
+            onPress={() => {
+              logInfo("HOME.TRANSFER.PRESS", {
+                transferId: item.id,
+              });
+              onTransferPress?.(item.id);
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.transferTop]}>
+              <View style={styles.transferIcon}>
+                <Wallet size={19} color={colors.success} />
+              </View>
+              <View style={[styles.transferInfo, { alignItems: "flex-start" }]}>
+                <Text style={[styles.cardTitle, rtlText]}>{item.name}</Text>
+                <Text style={[styles.cardSubtitle, rtlText]}>{item.id}</Text>
+              </View>
+              <ChevronLeft size={19} color={colors.muted} />
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={[styles.transferBottom]}>
+              <View style={{ alignItems: "flex-start" }}>
+                <Text style={[styles.cardSubtitle, rtlText]}>{item.date}</Text>
+                <Text style={[styles.amount, rtlText]}>
+                  {item.amount}{" "}
+                  <Text style={styles.currency}>{item.currency}</Text>
+                </Text>
+              </View>
+
+              <View style={[styles.pendingBadge]}>
+                <Clock3 size={13} color={colors.warning} />
+                <Text style={[styles.pendingText, rtlText]}>??????? ?????</Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        ))}
+
+        <View style={[styles.syncCard]}>
+          <RefreshCw size={18} color={colors.success} />
+          <View style={[styles.syncInfo, { alignItems: "flex-start" }]}>
+            <Text style={[styles.cardTitle, rtlText]}>???????? ??????</Text>
+            <Text style={[styles.cardSubtitle, rtlText]}>
+              ???? ???????? ??????? ?? ??????
+            </Text>
+          </View>
+          <View style={styles.onlineDot} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\NewTransferScreen.styles.ts ==========
+import { StyleSheet } from 'react-native';
+import { colors } from '@/constants/colors';
+
+export default StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  header: { minHeight: 58, paddingHorizontal: 18, flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface, gap: 12 },
+  backButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  title: { color: colors.text, fontSize: 19, fontWeight: '800' },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 20 },
+  section: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 15 },
+  partyHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
+  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  segmentRow: { flexDirection: 'row-reverse', gap: 5 },
+  segmentRowWide: { flexDirection: 'row-reverse', gap: 8, marginTop: 8, marginBottom: 8 },
+  segment: { minHeight: 42, paddingHorizontal: 16, borderWidth: 1, borderColor: colors.border, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  segmentGrow: { flex: 1 },
+  segmentActive: { borderColor: colors.primary, backgroundColor: '#FFF8F2' },
+  segmentText: { color: colors.muted, fontSize: 13 },
+  segmentTextActive: { color: colors.primary, fontWeight: '700' },
+  label: { color: colors.muted, fontSize: 12, marginBottom: 7, textAlign: 'right' },
+  spacedLabel: { marginTop: 13 },
+  select: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' },
+  selectText: { color: colors.text, fontSize: 13, flex: 1, textAlign: 'right' },
+  placeholder: { color: colors.placeholder },
+  chevron: { color: colors.muted, fontSize: 20, marginLeft: 8 },
+  field: { marginTop: 13, flex: 1 },
+  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 12, color: colors.text, fontSize: 14, fontFamily: 'Cairo_400Regular' },
+  twoColumns: { flexDirection: 'row-reverse', gap: 10 },
+  column: { flex: 1 },
+  helper: { color: colors.muted, fontSize: 11, marginTop: 10, textAlign: 'right' },
+  error: { color: colors.error, fontSize: 11, marginTop: 4, textAlign: 'right' },
+  amountRow: { flexDirection: 'row-reverse', gap: 10, marginBottom: 15 },
+  feeCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, marginBottom: 13 },
+  feeTitle: { color: colors.text, fontSize: 15, fontWeight: '700', textAlign: 'right', marginBottom: 14 },
+  summary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, marginTop: 2, marginBottom: 16 },
+  summaryTitle: { color: colors.text, fontSize: 16, fontWeight: '800', textAlign: 'right', marginBottom: 15 },
+  summaryGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', rowGap: 16 },
+  summaryItem: { width: '50%', gap: 5, alignItems: 'flex-end' },
+  summaryLabel: { color: colors.muted, fontSize: 11 },
+  summaryValue: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  summaryGreen: { color: colors.success },
+  notesField: { marginBottom: 8 },
+  notesInput: { minHeight: 92, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 12, color: colors.text, fontSize: 13, fontFamily: 'Cairo_400Regular' },
+  footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  submit: { minHeight: 52, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  submitDisabled: { opacity: 0.65 },
+  submitText: { color: colors.onPrimary, fontSize: 15, fontWeight: '800' },
+  loading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 },
+});
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\NewTransferScreen.tsx ==========
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, SafeAreaView, ScrollView, TextInput, View } from 'react-native';
+import { ArrowRight } from 'lucide-react-native';
+import { AppText } from '@/shared/ui/AppText';
+import { colors } from '@/constants/colors';
+import { useReferenceStore } from '@/core/api';
+import { useTransferPreview } from '../../../../../shared/hooks/useTransferPreview';
+import { createTransferSchema, type CreateTransferFormValues } from '../../../../../shared/schemas/transfer.schema';
+import type { Currency, Party } from '../../../../../shared/types';
+import { TransferChoiceModal } from '../components/TransferChoiceModal';
+import { TransferPartyCard } from '../components/TransferPartyCard';
+import { TransferFeeCard } from '../components/TransferFeeCard';
+import styles from './NewTransferScreen.styles';
+
+type Props = { onBack?: () => void; onSubmit: (data: CreateTransferFormValues) => Promise<void> };
+type PartyKind = 'OFFICE' | 'PERSON';
+type PersonSource = 'NONE' | 'SYSTEM' | 'WALK_IN';
+type Picker = 'senderOffice' | 'senderPerson' | 'receiverOffice' | 'receiverPerson' | 'currency' | 'receiverCurrency' | 'senderFeeCurrency' | 'receiverFeeCurrency' | null;
+
+export default function NewTransferScreen({ onBack, onSubmit }: Props) {
+  const currencies = useReferenceStore((s) => s.currencies);
+  const latestRates = useReferenceStore((s) => s.latestRates);
+  const parties = useReferenceStore((s) => s.parties);
+  const isLoading = useReferenceStore((s) => s.isLoading);
+  const refreshAll = useReferenceStore((s) => s.refreshAll);
+
+  const [senderKind, setSenderKind] = useState<PartyKind>('OFFICE');
+  const [receiverKind, setReceiverKind] = useState<PartyKind>('OFFICE');
+  const [senderOfficeId, setSenderOfficeId] = useState('');
+  const [receiverOfficeId, setReceiverOfficeId] = useState('');
+  const [senderPersonId, setSenderPersonId] = useState('');
+  const [receiverPersonId, setReceiverPersonId] = useState('');
+  const [senderSource, setSenderSource] = useState<PersonSource>('NONE');
+  const [receiverSource, setReceiverSource] = useState<PersonSource>('WALK_IN');
+  const [senderName, setSenderName] = useState('');
+  const [senderPhone, setSenderPhone] = useState('');
+  const [senderNationalId, setSenderNationalId] = useState('');
+  const [receiverName, setReceiverName] = useState('');
+  const [receiverPhone, setReceiverPhone] = useState('');
+  const [receiverNationalId, setReceiverNationalId] = useState('');
+  const [amount, setAmount] = useState('1000');
+  const [currencyId, setCurrencyId] = useState('');
+  const [receiverCurrencyId, setReceiverCurrencyId] = useState('');
+  const [payoutRate, setPayoutRate] = useState('');
+  const [senderFeeAmount, setSenderFeeAmount] = useState('0');
+  const [senderFeeCurrencyId, setSenderFeeCurrencyId] = useState('');
+  const [senderFeeDirection, setSenderFeeDirection] = useState<'FOR_SYSTEM' | 'BY_SYSTEM'>('FOR_SYSTEM');
+  const [receiverFeeAmount, setReceiverFeeAmount] = useState('0');
+  const [receiverFeeCurrencyId, setReceiverFeeCurrencyId] = useState('');
+  const [receiverFeeDirection, setReceiverFeeDirection] = useState<'FOR_SYSTEM' | 'BY_SYSTEM'>('FOR_SYSTEM');
+  const [notes, setNotes] = useState('');
+  const [picker, setPicker] = useState<Picker>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => { void refreshAll(); }, [refreshAll]);
+  useEffect(() => {
+    if (!currencies.length) return;
+    const base = currencies.find((c) => c.isBase) ?? currencies[0];
+    setCurrencyId((v) => v || base.id);
+    setReceiverCurrencyId((v) => v || base.id);
+    setSenderFeeCurrencyId((v) => v || base.id);
+    setReceiverFeeCurrencyId((v) => v || base.id);
+  }, [currencies]);
+
+  const offices = useMemo(() => parties.filter((p) => p.type === 'COMPANY' && p.isActive), [parties]);
+  const people = useMemo(() => parties.filter((p) => p.type === 'INDIVIDUAL' && p.isActive), [parties]);
+  const currency = currencies.find((c) => c.id === currencyId);
+  const baseCurrency = currencies.find((c) => c.isBase) ?? currency;
+  const receiverCurrency = currencies.find((c) => c.id === receiverCurrencyId);
+  const senderFeeCurrency = currencies.find((c) => c.id === senderFeeCurrencyId);
+  const receiverFeeCurrency = currencies.find((c) => c.id === receiverFeeCurrencyId);
+  const senderOffice = parties.find((p) => p.id === senderOfficeId);
+  const receiverOffice = parties.find((p) => p.id === receiverOfficeId);
+  const senderPerson = parties.find((p) => p.id === senderPersonId);
+  const receiverPerson = parties.find((p) => p.id === receiverPersonId);
+
+  const preview = useTransferPreview({
+    amount, currencyId, receiverCurrencyId: receiverCurrencyId || currencyId,
+    payoutExchangeRate: payoutRate || undefined,
+    senderFeeAmount, senderFeeCurrencyId, senderFeeDirection,
+    receiverFeeAmount, receiverFeeCurrencyId, receiverFeeDirection,
+    currencies, latestRates,
+  });
+
+  const senderPartyId = senderKind === 'PERSON' ? senderPersonId : senderOfficeId;
+  const receiverPartyId = receiverKind === 'PERSON' ? receiverPersonId : receiverOfficeId;
+  const choices = useMemo(() => {
+    if (picker === 'senderOffice' || picker === 'receiverOffice') return offices.map(toChoice);
+    if (picker === 'senderPerson' || picker === 'receiverPerson') return people.map(toChoice);
+    return currencies.map((c) => ({ id: c.id, label: `${c.name} (${c.code})`, description: c.symbol }));
+  }, [picker, offices, people, currencies]);
+  const pickerTitle = picker?.includes('Office') ? 'اختر المكتب' : picker?.includes('Person') ? 'اختر الشخص' : 'اختر العملة';
+  const selectedPickerId = picker === 'senderOffice' ? senderOfficeId : picker === 'receiverOffice' ? receiverOfficeId : picker === 'senderPerson' ? senderPersonId : picker === 'receiverPerson' ? receiverPersonId : picker === 'currency' ? currencyId : picker === 'receiverCurrency' ? receiverCurrencyId : picker === 'senderFeeCurrency' ? senderFeeCurrencyId : picker === 'receiverFeeCurrency' ? receiverFeeCurrencyId : undefined;
+
+  const selectChoice = (id: string) => {
+    switch (picker) {
+      case 'senderOffice': setSenderOfficeId(id); break;
+      case 'receiverOffice': setReceiverOfficeId(id); break;
+      case 'senderPerson': setSenderPersonId(id); break;
+      case 'receiverPerson': setReceiverPersonId(id); break;
+      case 'currency': setCurrencyId(id); break;
+      case 'receiverCurrency': setReceiverCurrencyId(id); break;
+      case 'senderFeeCurrency': setSenderFeeCurrencyId(id); break;
+      case 'receiverFeeCurrency': setReceiverFeeCurrencyId(id); break;
+    }
+    setPicker(null);
+  };
+
+  const handleKindChange = (side: 'sender' | 'receiver', kind: PartyKind) => {
+    if (side === 'sender') {
+      setSenderKind(kind);
+      if (kind === 'PERSON') setSenderSource('NONE');
+    } else {
+      setReceiverKind(kind);
+      if (kind === 'PERSON') setReceiverSource('WALK_IN');
+    }
+  };
+
+  const submit = async () => {
+    const raw = {
+      senderKind, receiverKind,
+      senderPersonSource: senderKind === 'OFFICE' ? senderSource : 'NONE',
+      receiverPersonSource: receiverKind === 'OFFICE' ? receiverSource : 'WALK_IN',
+      senderPartyId, receiverPartyId,
+      senderPersonPartyId: senderKind === 'OFFICE' && senderSource === 'SYSTEM' ? senderPersonId : '',
+      receiverPersonPartyId: receiverKind === 'OFFICE' && receiverSource === 'SYSTEM' ? receiverPersonId : '',
+      senderFullName: senderKind === 'OFFICE' && senderSource === 'WALK_IN' ? senderName : '',
+      senderPhone: senderKind === 'OFFICE' && senderSource === 'WALK_IN' ? senderPhone : '',
+      senderNationalId: senderKind === 'OFFICE' && senderSource === 'WALK_IN' ? senderNationalId : '',
+      receiverFullName: receiverKind === 'OFFICE' && receiverSource === 'WALK_IN' ? receiverName : '',
+      receiverPhone: receiverKind === 'OFFICE' && receiverSource === 'WALK_IN' ? receiverPhone : '',
+      receiverNationalId: receiverKind === 'OFFICE' && receiverSource === 'WALK_IN' ? receiverNationalId : '',
+      currencyId, amount, receiverCurrencyId, payoutExchangeRate: payoutRate,
+      senderFeeAmount, senderFeeCurrencyId, senderFeeDirection,
+      receiverFeeAmount, receiverFeeCurrencyId, receiverFeeDirection, notes,
+    };
+    const parsed = createTransferSchema.safeParse(raw);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      Alert.alert('يرجى مراجعة البيانات', first?.message ?? 'تأكد من إدخال جميع البيانات المطلوبة.');
+      return;
+    }
+    setSubmitting(true);
+    try { await onSubmit(parsed.data); }
+    catch (error) { Alert.alert('تعذر إنشاء الحوالة', error instanceof Error ? error.message : 'حدث خطأ غير متوقع.'); }
+    finally { setSubmitting(false); }
+  };
+
+  const format = (value: string | undefined, curr?: Currency) => {
+    const n = Number(value ?? 0);
+    return `${Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'} ${curr?.code ?? ''}`;
+  };
+
+  return <SafeAreaView style={styles.safeArea}>
+    <View style={styles.header}>
+      <Pressable onPress={onBack} style={styles.backButton}><ArrowRight size={21} color={colors.text} /></Pressable>
+      <AppText style={styles.title}>حوالة جديدة</AppText>
+    </View>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      {(isLoading && !parties.length) && <View style={styles.loading}><ActivityIndicator color={colors.primary} /><AppText style={styles.helper}>جارٍ تحميل المكاتب والعملات...</AppText></View>}
+      <TransferPartyCard title="المرسل" kind={senderKind} onKindChange={(v) => handleKindChange('sender', v)} selectedOffice={senderOffice} selectedPerson={senderPerson} officeChoices={offices} personChoices={people} onSelectOffice={() => setPicker('senderOffice')} onSelectPerson={() => setPicker('senderPerson')} personSource={senderSource} onPersonSourceChange={setSenderSource} fullName={senderName} onFullNameChange={setSenderName} phone={senderPhone} onPhoneChange={setSenderPhone} nationalId={senderNationalId} onNationalIdChange={setSenderNationalId} allowNone />
+      <TransferPartyCard title="المستلم" kind={receiverKind} onKindChange={(v) => handleKindChange('receiver', v)} selectedOffice={receiverOffice} selectedPerson={receiverPerson} officeChoices={offices} personChoices={people} onSelectOffice={() => setPicker('receiverOffice')} onSelectPerson={() => setPicker('receiverPerson')} personSource={receiverSource} onPersonSourceChange={setReceiverSource} fullName={receiverName} onFullNameChange={setReceiverName} phone={receiverPhone} onPhoneChange={setReceiverPhone} nationalId={receiverNationalId} onNationalIdChange={setReceiverNationalId} />
+
+      <View style={styles.amountRow}>
+        <View style={styles.column}><AppText style={styles.label}>العملة *</AppText><Pressable style={styles.select} onPress={() => setPicker('currency')}><AppText style={styles.selectText}>{currency ? `${currency.symbol} ${currency.code}` : 'اختر'}</AppText><AppText style={styles.chevron}>⌄</AppText></Pressable></View>
+        <View style={styles.column}><AppText style={styles.label}>المبلغ *</AppText><TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" style={styles.input} textAlign="left" /></View>
+      </View>
+      <View style={styles.amountRow}>
+        <View style={styles.column}><AppText style={styles.label}>عملة الاستلام</AppText><Pressable style={styles.select} onPress={() => setPicker('receiverCurrency')}><AppText style={styles.selectText}>{receiverCurrency?.code ?? 'اختر'}</AppText><AppText style={styles.chevron}>⌄</AppText></Pressable></View>
+        <View style={styles.column}><AppText style={styles.label}>سعر الصرف</AppText><TextInput value={payoutRate || (preview.isCrossCurrency ? preview.payoutSystemRate : '1')} onChangeText={setPayoutRate} keyboardType="decimal-pad" style={styles.input} textAlign="left" /></View>
+      </View>
+      <TransferFeeCard title="عمولة المرسل" amount={senderFeeAmount} onAmountChange={setSenderFeeAmount} currency={senderFeeCurrency} onSelectCurrency={() => setPicker('senderFeeCurrency')} direction={senderFeeDirection} onDirectionChange={setSenderFeeDirection} />
+      <TransferFeeCard title="عمولة المستلم" amount={receiverFeeAmount} onAmountChange={setReceiverFeeAmount} currency={receiverFeeCurrency} onSelectCurrency={() => setPicker('receiverFeeCurrency')} direction={receiverFeeDirection} onDirectionChange={setReceiverFeeDirection} />
+
+      <View style={styles.summary}>
+        <AppText style={styles.summaryTitle}>الملخص</AppText>
+        <View style={styles.summaryGrid}>
+          <Summary label={`على المرسل (${currency?.code ?? ''})`} value={format(preview.senderTotalDue, currency)} />
+          <Summary label={`المستلم (${receiverCurrency?.code ?? ''})`} value={format(preview.receiverTotalDue, receiverCurrency)} green />
+          <Summary label="سعر الصرف" value={preview.isCrossCurrency ? (payoutRate || preview.payoutAppliedRate) : '1.0000'} />
+          <Summary label={`المكافئ الأساسي (${baseCurrency?.code ?? ''})`} value={format(preview.baseEquivalentAmount, baseCurrency)} />
+        </View>
+      </View>
+      <View style={styles.notesField}><AppText style={styles.label}>ملاحظات</AppText><TextInput value={notes} onChangeText={setNotes} multiline textAlignVertical="top" placeholder="ملاحظات..." placeholderTextColor={colors.placeholder} style={styles.notesInput} /></View>
+    </ScrollView>
+    <View style={styles.footer}><Pressable disabled={submitting} onPress={submit} style={[styles.submit, submitting && styles.submitDisabled]}>{submitting ? <ActivityIndicator color={colors.onPrimary} /> : <AppText style={styles.submitText}>تأكيد الحوالة</AppText>}</Pressable></View>
+    <TransferChoiceModal visible={picker !== null} title={pickerTitle} choices={choices} selectedId={selectedPickerId} onSelect={selectChoice} onClose={() => setPicker(null)} />
+  </SafeAreaView>;
+}
+
+function toChoice(p: Party) { return { id: p.id, label: p.name, description: p.code }; }
+function Summary({ label, value, green = false }: { label: string; value: string; green?: boolean }) { return <View style={styles.summaryItem}><AppText style={styles.summaryLabel}>{label}</AppText><AppText style={[styles.summaryValue, green && styles.summaryGreen]}>{value}</AppText></View>; }
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\PartyStatementScreen.styles.ts ==========
+
+import { StyleSheet } from "react-native";
+import { colors } from "../../../constants/colors";
+
+export default StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 32,
+    paddingBottom: 40,
+  },
+  header: {
+    flexDirection: "row",
+    
+    alignItems: "center",
+    gap: 13,
+    marginBottom: 20,
+  },
+  back: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  subtitle: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  partyCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 17,
+    padding: 16,
+    marginBottom: 14,
+  },
+  partyTop: {
+    flexDirection: "row",
+    
+    alignItems: "center",
+    gap: 11,
+  },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: colors.successBackground,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  partyInfo: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
+  partyName: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  phone: {
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  partyDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 15,
+  },
+  balanceHeader: {
+    flexDirection: "row",
+    
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  balanceTitle: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  balanceCaption: {
+    color: colors.muted,
+    fontSize: 10,
+  },
+  balances: {
+    flexDirection: "row",
+    
+    gap: 8,
+    marginTop: 13,
+  },
+  balanceItem: {
+    flex: 1,
+    backgroundColor: colors.inputBackground,
+    borderRadius: 11,
+    padding: 10,
+    alignItems: "center",
+  },
+  balanceValue: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  balanceCurrency: {
+    color: colors.success,
+    fontSize: 10,
+    marginTop: 5,
+  },
+  filters: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginBottom: 19,
+  },
+  filterHeading: {
+    flexDirection: "row",
+    
+    alignItems: "center",
+    gap: 7,
+    marginBottom: 14,
+  },
+  filterTitle: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  label: {
+    color: colors.muted,
+    fontSize: 11,
+    marginBottom: 8,
+    marginTop: 4,
+  },
+  chips: {
+    flexDirection: "row",
+    
+    flexWrap: "wrap",
+    gap: 7,
+    marginBottom: 10,
+  },
+  chip: {
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 9,
+    backgroundColor: colors.inputBackground,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  activeChip: {
+    backgroundColor: colors.primaryContainer,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    color: colors.muted,
+    fontSize: 10,
+  },
+  activeChipText: {
+    color: colors.primary,
+    fontWeight: "700",
+  },
+  transactionsHeader: {
+    flexDirection: "row",
+    
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  resultCount: {
+    color: colors.muted,
+    fontSize: 11,
+  },
+  transaction: {
+    flexDirection: "row",
+    
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 13,
+    padding: 12,
+    marginBottom: 9,
+  },
+  transactionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inIcon: {
+    backgroundColor: colors.successBackground,
+  },
+  outIcon: {
+    backgroundColor: colors.warningBackground,
+  },
+  transactionInfo: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
+  transactionTitle: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  transactionDate: {
+    color: colors.muted,
+    fontSize: 10,
+    marginTop: 5,
+  },
+  transactionId: {
+    color: colors.placeholder,
+    fontSize: 9,
+    marginTop: 3,
+  },
+  transactionAmount: {
+    fontSize: 11,
+    fontWeight: "800",
+    maxWidth: 105,
+    textAlign: "left",
+  },
+  inAmount: {
+    color: colors.success,
+  },
+  outAmount: {
+    color: colors.warning,
+  },
+  settleButton: {
+    minHeight: 52,
+    borderRadius: 13,
+    backgroundColor: colors.primary,
+    flexDirection: "row",
+    
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    marginTop: 12,
+  },
+  settleText: {
+    color: colors.onPrimary,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+});
+
+
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\PartyStatementScreen.tsx ==========
+import { AppText as Text } from '@/shared/ui/AppText';
+
+import React, { useState } from "react";
+import {
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  Filter,
+  UserRound,
+} from "lucide-react-native";
+import { colors } from "../../../constants/colors";
+import styles from "./PartyStatementScreen.styles";
+import { logInfo } from "@/core/logging/logger";
+
+type Props = {
+  onBack?: () => void;
+  onSettle?: () => void;
+  onTransactionPress?: (id: string) => void;
+};
+
+const transactions = [
+  {
+    id: "ST-001",
+    title: "حوالة إلى محمد خالد",
+    date: "29 ديسمبر 2026",
+    amount: "750.00 USD",
+    type: "out",
+  },
+  {
+    id: "ST-002",
+    title: "دفعة مستلمة",
+    date: "27 ديسمبر 2026",
+    amount: "300.00 USD",
+    type: "in",
+  },
+  {
+    id: "ST-003",
+    title: "حوالة إلى محمد خالد",
+    date: "24 ديسمبر 2026",
+    amount: "450.00 EUR",
+    type: "out",
+  },
+  {
+    id: "ST-004",
+    title: "دفعة مستلمة",
+    date: "20 ديسمبر 2026",
+    amount: "200.00 EUR",
+    type: "in",
+  },
+];
+
+export default function PartyStatementScreen({
+  onBack,
+  onSettle,
+  onTransactionPress,
+}: Props) {
+  const [period, setPeriod] = useState("هذا الشهر");
+  const [currency, setCurrency] = useState("الكل");
+
+  const filtered = transactions.filter(
+    (item) => currency === "الكل" || item.amount.endsWith(currency),
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.back}
+            onPress={() => {
+              logInfo("STATEMENT.BACK.PRESS");
+              onBack?.();
+            }}
+          >
+            <ArrowRight size={21} color={colors.text} />
+          </TouchableOpacity>
+
+          <View>
+            <Text style={styles.title}>كشف حساب الطرف</Text>
+            <Text style={styles.subtitle}>الحساب والحركات المالية</Text>
+          </View>
+        </View>
+
+        <View style={styles.partyCard}>
+          <View style={styles.partyTop}>
+            <View style={styles.avatar}>
+              <UserRound size={23} color={colors.success} />
+            </View>
+
+            <View style={styles.partyInfo}>
+              <Text style={styles.partyName}>محمد خالد</Text>
+              <Text style={styles.phone}>09XXXXXXXX</Text>
+            </View>
+          </View>
+
+          <View style={styles.partyDivider} />
+
+          <View style={styles.balanceHeader}>
+            <Text style={styles.balanceTitle}>الأرصدة الحالية</Text>
+            <Text style={styles.balanceCaption}>حسب العملة</Text>
+          </View>
+
+          <View style={styles.balances}>
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceValue}>1,250.00</Text>
+              <Text style={styles.balanceCurrency}>USD</Text>
+            </View>
+
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceValue}>450.00</Text>
+              <Text style={styles.balanceCurrency}>EUR</Text>
+            </View>
+
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceValue}>0.00</Text>
+              <Text style={styles.balanceCurrency}>SYP</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.filters}>
+          <View style={styles.filterHeading}>
+            <Filter size={16} color={colors.success} />
+            <Text style={styles.filterTitle}>تصفية الحركات</Text>
+          </View>
+
+          <Text style={styles.label}>الفترة الزمنية</Text>
+
+          <View style={styles.chips}>
+            {["هذا الشهر", "آخر 3 أشهر", "الكل"].map((item) => (
+              <TouchableOpacity
+                key={item}
+                onPress={() => {
+                  logInfo("STATEMENT.PERIOD_CHANGED", { period: item });
+                  setPeriod(item);
+                }}
+                style={[
+                  styles.chip,
+                  period === item && styles.activeChip,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    period === item && styles.activeChipText,
+                  ]}
+                >
+                  {item}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.label}>العملة</Text>
+
+          <View style={styles.chips}>
+            {["الكل", "USD", "EUR", "SYP"].map((item) => (
+              <TouchableOpacity
+                key={item}
+                onPress={() => {
+                  logInfo("STATEMENT.CURRENCY_CHANGED", {
+                    currency: item,
+                  });
+                  setCurrency(item);
+                }}
+                style={[
+                  styles.chip,
+                  currency === item && styles.activeChip,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    currency === item && styles.activeChipText,
+                  ]}
+                >
+                  {item}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.transactionsHeader}>
+          <Text style={styles.sectionTitle}>الحركات المالية</Text>
+          <Text style={styles.resultCount}>{filtered.length} حركة</Text>
+        </View>
+
+        {filtered.map((item) => (
+          <TouchableOpacity
+            key={item.id}
+            style={styles.transaction}
+            onPress={() => {
+              logInfo("STATEMENT.TRANSACTION.PRESS", {
+                transactionId: item.id,
+              });
+              onTransactionPress?.(item.id);
+            }}
+          >
+            <View
+              style={[
+                styles.transactionIcon,
+                item.type === "in" ? styles.inIcon : styles.outIcon,
+              ]}
+            >
+              {item.type === "in" ? (
+                <ArrowDownLeft size={19} color={colors.success} />
+              ) : (
+                <ArrowUpRight size={19} color={colors.warning} />
+              )}
+            </View>
+
+            <View style={styles.transactionInfo}>
+              <Text style={styles.transactionTitle}>{item.title}</Text>
+
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <CalendarDays size={11} color={colors.muted} />
+                <Text style={styles.transactionDate}>{item.date}</Text>
+              </View>
+
+              <Text style={styles.transactionId}>{item.id}</Text>
+            </View>
+
+            <Text
+              style={[
+                styles.transactionAmount,
+                item.type === "in" ? styles.inAmount : styles.outAmount,
+              ]}
+            >
+              {item.type === "in" ? "+" : "-"}
+              {item.amount}
+            </Text>
+          </TouchableOpacity>
+        ))}
+
+        <TouchableOpacity
+          style={styles.settleButton}
+          onPress={() => {
+            logInfo("STATEMENT.SETTLE.PRESS");
+            onSettle?.();
+          }}
+        >
+          <Text style={styles.settleText}>تسوية الحساب</Text>
+          <ArrowRight size={18} color={colors.onPrimary} />
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\TransferDetailsScreen.styles.ts ==========
+
+import { StyleSheet } from 'react-native';
+import { colors } from '../../../constants/colors';
+
+export default StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: 18, paddingTop: 32, paddingBottom: 40 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 20 },
+  back: { width: 42, height: 42, borderRadius: 13, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  title: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  subtitle: { color: colors.muted, fontSize: 12, marginTop: 4 },
+
+  statusCard: { backgroundColor: colors.warningBackground, borderRadius: 17, padding: 19, alignItems: 'center', marginBottom: 14 },
+  statusIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.warningBackground, alignItems: 'center', justifyContent: 'center' },
+  statusTitle: { color: colors.warning, fontSize: 17, fontWeight: '800', marginTop: 10 },
+  statusDescription: { color: colors.muted, fontSize: 12, marginTop: 5, textAlign: 'center' },
+  reference: { color: colors.muted, fontSize: 11, marginTop: 12 },
+
+  amountCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', marginBottom: 14 },
+  amountColumn: { flex: 1, alignItems: 'center', minWidth: '45%', paddingVertical: 5 },
+  label: { color: colors.muted, fontSize: 11, textAlign: 'center' },
+  amount: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 7 },
+  currency: { color: colors.success, fontSize: 12, marginTop: 3 },
+  amountDivider: { width: 1, backgroundColor: colors.border },
+  exchange: { width: '100%', borderTopWidth: 1, borderTopColor: colors.border, marginTop: 14, paddingTop: 12, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  exchangeText: { color: colors.muted, fontSize: 11 },
+
+  section: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15, marginBottom: 13 },
+  sectionTitle: { color: colors.text, fontSize: 14, fontWeight: '700', marginBottom: 14 },
+  partyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  partyIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.successBackground, alignItems: 'center', justifyContent: 'center' },
+  partyInfo: { flex: 1, alignItems: 'flex-start' },
+  partyLabel: { color: colors.muted, fontSize: 10 },
+  partyName: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 3 },
+  partyPhone: { color: colors.muted, fontSize: 11, marginTop: 3 },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 13 },
+
+  progressLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  progressPercent: { color: colors.success, fontSize: 17, fontWeight: '800' },
+  progressCaption: { color: colors.muted, fontSize: 11 },
+  progressTrack: { height: 9, backgroundColor: colors.surfaceMuted, borderRadius: 6, overflow: 'hidden', marginTop: 12 },
+  progressFill: { width: '75%', height: '100%', backgroundColor: colors.success, borderRadius: 6 },
+  progressNumbers: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  remaining: { color: colors.warning, fontSize: 10 },
+  paid: { color: colors.success, fontSize: 10 },
+
+  paymentRow: { flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 11 },
+  paymentIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.successBackground, alignItems: 'center', justifyContent: 'center' },
+  paymentInfo: { flex: 1, alignItems: 'flex-start' },
+  paymentAmount: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  paymentDate: { color: colors.muted, fontSize: 10, marginTop: 3 },
+  paymentId: { color: colors.placeholder, fontSize: 9, marginTop: 2 },
+  paidStatus: { color: colors.success, fontSize: 10 },
+
+  addPayment: { height: 45, borderRadius: 11, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14 },
+  addPaymentText: { color: colors.onPrimary, fontSize: 12, fontWeight: '800' },
+  shareButton: { height: 49, borderWidth: 1, borderColor: colors.primary, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginTop: 2 },
+  shareText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  cancelButton: { height: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
+  cancelText: { color: colors.error, fontSize: 12, fontWeight: '700' },
+});
+
+
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\screens\TransferDetailsScreen.tsx ==========
+import { AppText as Text } from '@/shared/ui/AppText';
+import React from "react";
+import {
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { colors } from "../../../constants/colors";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  Share2,
+  XCircle,
+  Plus,
+  UserRound,
+} from "lucide-react-native";
+import styles from "./TransferDetailsScreen.styles";
+import { logInfo, logWarn } from "@/core/logging/logger";
+
+type Props = {
+  onBack?: () => void;
+  onAddPayment?: () => void;
+  onShareReceipt?: () => void;
+  onCancelTransfer?: () => void;
+  senderFullName?: string;
+  receiverFullName?: string;
+};
+
+const payments = [
+  {
+    id: "PAY-001",
+    date: "29 ديسمبر 2026 - 10:30 ص",
+    amount: "500.00 USD",
+    status: "مدفوعة",
+  },
+  {
+    id: "PAY-002",
+    date: "28 ديسمبر 2026 - 02:15 م",
+    amount: "250.00 USD",
+    status: "مدفوعة",
+  },
+];
+
+export default function TransferDetailsScreen({
+  onBack,
+  onAddPayment,
+  onShareReceipt,
+  onCancelTransfer,
+  senderFullName,
+  receiverFullName,
+}: Props) {
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.back} onPress={onBack}>
+            <ArrowRight size={21} color={colors.text} />
+          </TouchableOpacity>
+          <View>
+            <Text style={styles.title}>تفاصيل الحوالة</Text>
+            <Text style={styles.subtitle}>TR-2026-001</Text>
+          </View>
+        </View>
+
+        <View style={styles.statusCard}>
+          <View style={styles.statusIcon}>
+            <Clock3 size={23} color={colors.warning} />
+          </View>
+          <Text style={styles.statusTitle}>مدفوعة جزئياً</Text>
+          <Text style={styles.statusDescription}>
+            تم تسجيل جزء من قيمة الحوالة
+          </Text>
+          <Text style={styles.reference}>الرقم المرجعي: TR-2026-001</Text>
+        </View>
+
+        <View style={styles.amountCard}>
+          <View style={styles.amountColumn}>
+            <Text style={styles.label}>مبلغ الاستلام</Text>
+            <Text style={styles.amount}>10,125,000</Text>
+            <Text style={styles.currency}>SYP</Text>
+          </View>
+          <View style={styles.amountDivider} />
+          <View style={styles.amountColumn}>
+            <Text style={styles.label}>مبلغ الإرسال</Text>
+            <Text style={styles.amount}>750.00</Text>
+            <Text style={styles.currency}>USD</Text>
+          </View>
+          <View style={styles.exchange}>
+            <Text style={styles.exchangeText}>سعر الصرف: 13,500</Text>
+            <Text style={styles.exchangeText}>العمولة: 5 USD</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>أطراف الحوالة</Text>
+          <View style={styles.partyRow}>
+            <View style={styles.partyIcon}>
+              <UserRound size={19} color={colors.success} />
+            </View>
+            <View style={styles.partyInfo}>
+              <Text style={styles.partyLabel}>المرسل</Text>
+              <Text style={styles.partyName}>{senderFullName || "—"}</Text>
+              <Text style={styles.partyPhone}>09XXXXXXXX</Text>
+            </View>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.partyRow}>
+            <View style={styles.partyIcon}>
+              <UserRound size={19} color="#34B98A" />
+            </View>
+            <View style={styles.partyInfo}>
+              <Text style={styles.partyLabel}>المستلم</Text>
+              <Text style={styles.partyName}>{receiverFullName || "—"}</Text>
+              <Text style={styles.partyPhone}>09XXXXXXXX</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>تقدم الدفع</Text>
+          <View style={styles.progressLabels}>
+            <Text style={styles.progressPercent}>75%</Text>
+            <Text style={styles.progressCaption}>المدفوع من قيمة الحوالة</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={styles.progressFill} />
+          </View>
+          <View style={styles.progressNumbers}>
+            <Text style={styles.remaining}>المتبقي: 250 USD</Text>
+            <Text style={styles.paid}>المدفوع: 750 USD</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>الدفعات المسجلة</Text>
+          {payments.map((payment) => (
+            <View key={payment.id} style={styles.paymentRow}>
+              <View style={styles.paymentIcon}>
+                <CheckCircle2 size={18} color={colors.success} />
+              </View>
+              <View style={styles.paymentInfo}>
+                <Text style={styles.paymentAmount}>{payment.amount}</Text>
+                <Text style={styles.paymentDate}>{payment.date}</Text>
+                <Text style={styles.paymentId}>{payment.id}</Text>
+              </View>
+              <Text style={styles.paidStatus}>{payment.status}</Text>
+            </View>
+          ))}
+          <TouchableOpacity
+            style={styles.addPayment}
+            onPress={() => {
+              logInfo("TRANSFER.DETAILS.ADD_PAYMENT");
+              onAddPayment?.();
+            }}
+          >
+            <Plus size={18} color={colors.onPrimary} />
+            <Text style={styles.addPaymentText}>تسجيل دفعة جديدة</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={styles.shareButton}
+          onPress={() => {
+            logInfo("TRANSFER.DETAILS.SHARE_RECEIPT");
+            onShareReceipt?.();
+          }}
+        >
+          <Share2 size={18} color={colors.primary} />
+          <Text style={styles.shareText}>مشاركة الإيصال</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={() => {
+            logWarn("TRANSFER.DETAILS.CANCEL_REQUESTED");
+            onCancelTransfer?.();
+          }}
+        >
+          <XCircle size={18} color={colors.error} />
+          <Text style={styles.cancelText}>إلغاء الحوالة</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\components\TransferChoiceModal.tsx ==========
+import React from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AppText } from '@/shared/ui/AppText';
+import { colors } from '@/constants/colors';
+
+type Choice = { id: string; label: string; description?: string };
+type Props = { visible: boolean; title: string; choices: Choice[]; selectedId?: string; onSelect: (id: string) => void; onClose: () => void; emptyText?: string };
+
+export function TransferChoiceModal({ visible, title, choices, selectedId, onSelect, onClose, emptyText = 'لا توجد خيارات متاحة' }: Props) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.backdrop} onPress={onClose}>
+        <Pressable style={s.sheet} onPress={() => undefined}>
+          <View style={s.handle} />
+          <AppText style={s.title}>{title}</AppText>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {choices.length === 0 ? <AppText style={s.empty}>{emptyText}</AppText> : choices.map((item) => (
+              <Pressable key={item.id} style={[s.choice, item.id === selectedId && s.selected]} onPress={() => onSelect(item.id)}>
+                <View style={s.choiceText}>
+                  <AppText style={s.label}>{item.label}</AppText>
+                  {!!item.description && <AppText style={s.description}>{item.description}</AppText>}
+                </View>
+                {item.id === selectedId && <View style={s.dot} />}
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Pressable style={s.cancel} onPress={onClose}><AppText style={s.cancelText}>إغلاق</AppText></Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(17,24,39,0.35)', justifyContent: 'flex-end' },
+  sheet: { maxHeight: '78%', backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28 },
+  handle: { alignSelf: 'center', width: 42, height: 4, borderRadius: 4, backgroundColor: colors.border, marginBottom: 16 },
+  title: { color: colors.text, fontSize: 17, fontWeight: '700', marginBottom: 12, textAlign: 'right' },
+  choice: { minHeight: 54, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
+  selected: { backgroundColor: colors.primaryContainer, borderRadius: 10 },
+  choiceText: { flex: 1, alignItems: 'flex-end', paddingVertical: 8 },
+  label: { color: colors.text, fontSize: 14 },
+  description: { color: colors.muted, fontSize: 11, marginTop: 2 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginLeft: 8 },
+  empty: { color: colors.muted, textAlign: 'center', padding: 24 },
+  cancel: { marginTop: 14, height: 46, borderRadius: 12, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { color: colors.text, fontWeight: '600' },
+});
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\components\TransferFeeCard.tsx ==========
+import React from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import { AppText } from '@/shared/ui/AppText';
+import { colors } from '@/constants/colors';
+import styles from '../screens/NewTransferScreen.styles';
+import type { Currency } from '../../../../../shared/types';
+
+type Props = { title: string; amount: string; onAmountChange: (v: string) => void; currency?: Currency; onSelectCurrency: () => void; direction: 'FOR_SYSTEM' | 'BY_SYSTEM'; onDirectionChange: (v: 'FOR_SYSTEM' | 'BY_SYSTEM') => void };
+export function TransferFeeCard({ title, amount, onAmountChange, currency, onSelectCurrency, direction, onDirectionChange }: Props) {
+  return <View style={styles.feeCard}>
+    <AppText style={styles.feeTitle}>{title}</AppText>
+    <View style={styles.twoColumns}>
+      <View style={styles.column}><AppText style={styles.label}>العملة</AppText><Pressable style={styles.select} onPress={onSelectCurrency}><AppText style={styles.selectText}>{currency?.symbol ? `${currency.symbol} ${currency.code}` : currency?.code ?? 'اختر'}</AppText><AppText style={styles.chevron}>⌄</AppText></Pressable></View>
+      <View style={styles.column}><AppText style={styles.label}>القيمة *</AppText><TextInput value={amount} onChangeText={onAmountChange} keyboardType="decimal-pad" style={styles.input} textAlign="left" placeholder="0" placeholderTextColor={colors.placeholder} /></View>
+    </View>
+    <View style={styles.segmentRowWide}>
+      <Pressable onPress={() => onDirectionChange('BY_SYSTEM')} style={[styles.segment, styles.segmentGrow, direction === 'BY_SYSTEM' && styles.segmentActive]}><AppText style={[styles.segmentText, direction === 'BY_SYSTEM' && styles.segmentTextActive]}>تُخصم من الطرف</AppText></Pressable>
+      <Pressable onPress={() => onDirectionChange('FOR_SYSTEM')} style={[styles.segment, styles.segmentGrow, direction === 'FOR_SYSTEM' && styles.segmentActive]}><AppText style={[styles.segmentText, direction === 'FOR_SYSTEM' && styles.segmentTextActive]}>يدفعها الطرف</AppText></Pressable>
+    </View>
+  </View>;
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\features\finance\components\TransferPartyCard.tsx ==========
+import React from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import { AppText } from '@/shared/ui/AppText';
+import { colors } from '@/constants/colors';
+import styles from '../screens/NewTransferScreen.styles';
+import type { Party } from '../../../../../shared/types';
+
+type Props = {
+  title: string; kind: 'OFFICE' | 'PERSON'; onKindChange: (v: 'OFFICE' | 'PERSON') => void;
+  selectedOffice?: Party; selectedPerson?: Party; officeChoices: Party[]; personChoices: Party[];
+  onSelectOffice: () => void; onSelectPerson: () => void;
+  personSource: 'NONE' | 'SYSTEM' | 'WALK_IN'; onPersonSourceChange: (v: 'NONE' | 'SYSTEM' | 'WALK_IN') => void;
+  fullName: string; onFullNameChange: (v: string) => void; phone: string; onPhoneChange: (v: string) => void;
+  nationalId: string; onNationalIdChange: (v: string) => void; errors?: Record<string, string>;
+  allowNone?: boolean;
+};
+
+export function TransferPartyCard(props: Props) {
+  const isOffice = props.kind === 'OFFICE';
+  const selected = isOffice ? props.selectedOffice : props.selectedPerson;
+  const personOptions = props.allowNone ? ['WALK_IN', 'SYSTEM', 'NONE'] as const : ['WALK_IN', 'SYSTEM'] as const;
+  return (
+    <View style={styles.section}>
+      <View style={styles.partyHeader}>
+        <AppText style={styles.sectionTitle}>{props.title}</AppText>
+        <View style={styles.segmentRow}>
+          <Pressable onPress={() => props.onKindChange('OFFICE')} style={[styles.segment, isOffice && styles.segmentActive]}><AppText style={[styles.segmentText, isOffice && styles.segmentTextActive]}>مكتب</AppText></Pressable>
+          <Pressable onPress={() => props.onKindChange('PERSON')} style={[styles.segment, !isOffice && styles.segmentActive]}><AppText style={[styles.segmentText, !isOffice && styles.segmentTextActive]}>شخص</AppText></Pressable>
+        </View>
+      </View>
+      <AppText style={styles.label}>{isOffice ? 'المكتب *' : 'الشخص *'}</AppText>
+      <Pressable style={styles.select} onPress={isOffice ? props.onSelectOffice : props.onSelectPerson}>
+        <AppText style={[styles.selectText, !selected && styles.placeholder]}>{selected ? `${selected.name} (${selected.code})` : 'اختر'}</AppText>
+        <AppText style={styles.chevron}>⌄</AppText>
+      </Pressable>
+      {isOffice && <>
+        <AppText style={[styles.label, styles.spacedLabel]}>الشخص (اختياري)</AppText>
+        <View style={styles.segmentRowWide}>
+          {personOptions.map((source) => {
+            const labels = { WALK_IN: 'خارجي', SYSTEM: 'مسجل', NONE: 'بدون' };
+            const active = props.personSource === source;
+            return <Pressable key={source} onPress={() => props.onPersonSourceChange(source)} style={[styles.segment, styles.segmentGrow, active && styles.segmentActive]}><AppText style={[styles.segmentText, active && styles.segmentTextActive]}>{labels[source]}</AppText></Pressable>;
+          })}
+        </View>
+        {props.personSource === 'SYSTEM' && <>
+          <AppText style={[styles.label, styles.spacedLabel]}>اختيار الشخص *</AppText>
+          <Pressable style={styles.select} onPress={props.onSelectPerson}><AppText style={[styles.selectText, !props.selectedPerson && styles.placeholder]}>{props.selectedPerson?.name ?? 'اختر الشخص'}</AppText><AppText style={styles.chevron}>⌄</AppText></Pressable>
+        </>}
+        {props.personSource === 'WALK_IN' && <>
+          <Field label="الاسم *" value={props.fullName} onChangeText={props.onFullNameChange} error={props.errors?.fullName} />
+          <View style={styles.twoColumns}>
+            <View style={styles.column}><Field label="الهاتف *" value={props.phone} onChangeText={props.onPhoneChange} keyboardType="phone-pad" error={props.errors?.phone} /></View>
+            <View style={styles.column}><Field label="الرقم الوطني *" value={props.nationalId} onChangeText={props.onNationalIdChange} error={props.errors?.nationalId} /></View>
+          </View>
+        </>}
+      </>}
+      {!isOffice && <AppText style={styles.helper}>سيتم استخدام الشخص المحدد كطرف مباشر في الحوالة.</AppText>}
+    </View>
+  );
+}
+
+function Field({ label, value, onChangeText, keyboardType = 'default', error }: { label: string; value: string; onChangeText: (v: string) => void; keyboardType?: 'default' | 'phone-pad'; error?: string }) {
+  return <View style={styles.field}><AppText style={styles.label}>{label}</AppText><TextInput value={value} onChangeText={onChangeText} keyboardType={keyboardType} style={styles.input} placeholderTextColor={colors.placeholder} textAlign="right" />{!!error && <AppText style={styles.error}>{error}</AppText>}</View>;
+}
+
+
+
+========== src/constants/theme.ts ==========
+import { colors } from './colors';
+import { radius } from './radius';
+import { shadows } from './shadows';
+import { spacing } from './spacing';
+import { typography } from './typography';
+
+export const theme = { colors, radius, shadows, spacing, typography };
+
+
+
+========== src/constants/colors.ts ==========
+export const colors = {
+  primary: "#FF6B1A",
+  primaryContainer: "#FFF0E8",
+  onPrimary: "#FFFFFF",
+
+  background: "#FAFAFA",
+  surface: "#FFFFFF",
+  surfaceMuted: "#F9FAFB",
+
+  text: "#111827",
+  muted: "#6B7280",
+  border: "#E5E7EB",
+
+  success: "#10B981",
+  successBackground: "#ECFDF5",
+
+  error: "#EF4444",
+  errorBackground: "#FEF2F2",
+
+  warning: "#F59E0B",
+  warningBackground: "#FFFBEB",
+
+  info: "#0284C7",
+  infoBackground: "#EFF6FF",
+
+
+  inputBackground: '#F9FAFB',
+primaryPressed: '#E85D12',
+
+security: '#10B981',
+placeholder: '#9CA3AF',
+
+};
+
+
+
+========== D:\waseel-financial-system\mobile\src\app\login.tsx ==========
+export { default } from '@/features/auth/screens/LoginScreen';
+
+
+
+========== D:\waseel-financial-system\mobile\src\app\new-transfer.tsx ==========
+import React from 'react';
+import { Alert } from 'react-native';
+import { useRouter } from 'expo-router';
+import NewTransferScreen from '@/features/finance/screens/NewTransferScreen';
+import { api } from '@/core/api';
+import type { CreateTransferFormValues } from '../../../shared/schemas/transfer.schema';
+
+export default function NewTransferRoute() {
+  const router = useRouter();
+
+  const handleCreate = async (data: CreateTransferFormValues) => {
+    const transfer = await api.transfers.create({
+      senderPartyId: data.senderPartyId,
+      receiverPartyId: data.receiverPartyId,
+      ...(data.senderPersonPartyId ? { senderPersonPartyId: data.senderPersonPartyId } : {}),
+      ...(data.receiverPersonPartyId ? { receiverPersonPartyId: data.receiverPersonPartyId } : {}),
+      ...(data.senderFullName ? { senderFullName: data.senderFullName } : {}),
+      ...(data.senderPhone ? { senderPhone: data.senderPhone } : {}),
+      ...(data.senderNationalId ? { senderNationalId: data.senderNationalId } : {}),
+      ...(data.receiverFullName ? { receiverFullName: data.receiverFullName } : {}),
+      ...(data.receiverPhone ? { receiverPhone: data.receiverPhone } : {}),
+      ...(data.receiverNationalId ? { receiverNationalId: data.receiverNationalId } : {}),
+      currencyId: data.currencyId,
+      amount: data.amount,
+      ...(data.receiverCurrencyId ? { receiverCurrencyId: data.receiverCurrencyId } : {}),
+      ...(data.payoutExchangeRate ? { payoutExchangeRate: data.payoutExchangeRate } : {}),
+      senderFeeAmount: data.senderFeeAmount,
+      ...(data.senderFeeCurrencyId ? { senderFeeCurrencyId: data.senderFeeCurrencyId } : {}),
+      senderFeeDirection: data.senderFeeDirection,
+      receiverFeeAmount: data.receiverFeeAmount,
+      ...(data.receiverFeeCurrencyId ? { receiverFeeCurrencyId: data.receiverFeeCurrencyId } : {}),
+      receiverFeeDirection: data.receiverFeeDirection,
+      ...(data.notes ? { notes: data.notes } : {}),
+    });
+
+    Alert.alert('تم إنشاء الحوالة', `رقم الحوالة: ${transfer.referenceNo}`);
+    router.replace({
+      pathname: '/transfer-details',
+      params: {
+        senderFullName: data.senderFullName ?? '',
+        receiverFullName: data.receiverFullName ?? '',
+      },
+    });
+  };
+
+  return <NewTransferScreen onBack={() => router.back()} onSubmit={handleCreate} />;
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\app\party-statement.tsx ==========
+import React from 'react';
+import { Alert } from 'react-native';
+import { useRouter } from 'expo-router';
+import PartyStatementScreen from '@/features/finance/screens/PartyStatementScreen';
+
+export default function PartyStatementRoute() {
+  const router = useRouter();
+
+  return (
+    <PartyStatementScreen
+      onBack={() => router.back()}
+      onSettle={() => Alert.alert('تسوية الحساب', 'سيتم ربط التسوية لاحقاً.')}
+      onTransactionPress={() => router.push('/transfer-details')}
+    />
+  );
+}
+
+
+========== D:\waseel-financial-system\mobile\src\app\transfer-details.tsx ==========
+import React from 'react';
+import { Alert } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import TransferDetailsScreen from '@/features/finance/screens/TransferDetailsScreen';
+
+export default function TransferDetailsRoute() {
+  const router = useRouter();
+  const { senderFullName, receiverFullName } = useLocalSearchParams<{ senderFullName?: string; receiverFullName?: string }>();
+
+  return (
+    <TransferDetailsScreen
+      senderFullName={senderFullName}
+      receiverFullName={receiverFullName}
+      onBack={() => router.back()}
+      onAddPayment={() => Alert.alert('تسجيل دفعة', 'سيتم ربط تسجيل الدفعات لاحقاً.')}
+      onShareReceipt={() => Alert.alert('الإيصال', 'سيتم تفعيل مشاركة الإيصال لاحقاً.')}
+      onCancelTransfer={() => Alert.alert('إلغاء الحوالة', 'سيتم ربط إلغاء الحوالة لاحقاً.')}
+    />
+  );
+}
+
+
+========== D:\waseel-financial-system\mobile\src\app\_layout.tsx ==========
+
+import '@/core/rtl';
+import { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { useFonts } from 'expo-font';
+import {
+  Cairo_400Regular,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
+  Cairo_800ExtraBold,
+} from '@expo-google-fonts/cairo';
+import { AppProviders } from '@/core/providers/AppProviders';
+import { useAuthStore } from '@/core/api';
+
+function AuthGuard() {
+  const router = useRouter();
+  const segments = useSegments();
+
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    const onLoginScreen = segments[0] === 'login';
+
+    if (!accessToken && !onLoginScreen) {
+      router.replace('/login');
+    } else if (accessToken && onLoginScreen) {
+      router.replace('/');
+    }
+  }, [hasHydrated, accessToken, segments, router]);
+
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Cairo_400Regular,
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
+    Cairo_800ExtraBold,
+  });
+
+  if (!fontsLoaded) return null;
+
+  return (
+    <AppProviders>
+      <AuthGuard />
+    </AppProviders>
+  );
+}
+
+
+
+========== D:\waseel-financial-system\mobile\src\app\(tabs)\index.tsx ==========
+import React from 'react';
+import { Alert } from 'react-native';
+import { useRouter } from 'expo-router';
+import HomeScreen from '@/features/finance/screens/HomeScreen';
+
+export default function HomeRoute() {
+  const router = useRouter();
+
+  return (
+    <HomeScreen
+      userName="مستخدم وصّل"
+      onNewTransfer={() => router.push('/new-transfer')}
+      onReceive={() => Alert.alert('قبض دفعة', 'سيتم تفعيل تسجيل الدفعات قريباً.')}
+      onPay={() => Alert.alert('دفع دفعة', 'سيتم تفعيل تسجيل الدفعات قريباً.')}
+      onNotificationsPress={() => Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة حالياً.')}
+      onViewAllTransfers={() => router.push('/party-statement')}
+      onTransferPress={() => router.push('/transfer-details')}
+    />
+  );
+}
+
+
+========== D:\waseel-financial-system\mobile\src\app\(tabs)\more.tsx ==========
+export { default } from '@/features/settings/pages/more';
+
+
+
+========== D:\waseel-financial-system\mobile\src\app\(tabs)\_layout.tsx ==========
+import { Tabs } from "expo-router";
+import { House, MoreHorizontal } from "lucide-react-native";
+import { colors } from "../../constants/colors";
+
+export default function TabsLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: {
+          display: "flex",
+          height: 65,
+          paddingTop: 5,
+          paddingBottom: 5,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          elevation: 0,
+        },
+        tabBarItemStyle: {
+          flex: 1,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "600",
+          marginTop: 3,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "الرئيسية",
+          tabBarIcon: ({ color, size }) => (
+            <House color={color} size={size} strokeWidth={2} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{
+          title: "المزيد",
+          tabBarIcon: ({ color, size }) => (
+            <MoreHorizontal color={color} size={size} strokeWidth={2} />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}
+
