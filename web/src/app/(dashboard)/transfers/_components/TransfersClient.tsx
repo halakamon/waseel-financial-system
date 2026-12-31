@@ -26,10 +26,12 @@ import {
 import {
   ArrowLeft,
   Ban,
+  Building2,
   Eye,
   Plus,
   RefreshCw,
   Search,
+  User,
 } from 'lucide-react';
 import { useAuthStore, useReferenceStore, waseelApi } from '@/lib/platform';
 import { Alert } from '@/components/ui/Alert';
@@ -42,11 +44,10 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { ReasonModal } from '@/components/ui/ReasonModal';
 import { Select } from '@/components/ui/Select';
+import { PersonLookupFields } from './PersonLookupFields';
 
 type SettledFilter = 'ALL' | 'UNSETTLED' | 'SETTLED';
 type PartyKind = 'OFFICE' | 'PERSON';
-type SenderPersonSource = 'NONE' | 'SYSTEM' | 'WALK_IN';
-type ReceiverPersonSource = 'SYSTEM' | 'WALK_IN';
 
 const T = PHRASES.transfers;
 const C = PHRASES.common;
@@ -54,8 +55,6 @@ const C = PHRASES.common;
 const EMPTY_FORM = {
   senderKind: 'OFFICE' as PartyKind,
   receiverKind: 'OFFICE' as PartyKind,
-  senderPersonSource: 'NONE' as SenderPersonSource,
-  receiverPersonSource: 'WALK_IN' as ReceiverPersonSource,
   senderPartyId: '',
   receiverPartyId: '',
   senderPersonPartyId: '',
@@ -230,29 +229,49 @@ export default function TransfersClient() {
 
     setSaving(true);
     try {
+      let resolvedSenderPartyId =
+        d.senderKind === 'PERSON' ? d.senderPersonPartyId || '' : d.senderPartyId || '';
+      let resolvedReceiverPartyId =
+        d.receiverKind === 'PERSON' ? d.receiverPersonPartyId || '' : d.receiverPartyId || '';
+      let createdAnyParty = false;
+
+      // Auto-register new person if direct PERSON mode was used with an unregistered individual
+      if (d.senderKind === 'PERSON' && !resolvedSenderPartyId) {
+        const newSender = await waseelApi.parties.create({
+          name: d.senderFullName!,
+          type: 'INDIVIDUAL',
+          phone: d.senderPhone!,
+          nationalId: d.senderNationalId!,
+        });
+        resolvedSenderPartyId = newSender.id;
+        createdAnyParty = true;
+      }
+
+      if (d.receiverKind === 'PERSON' && !resolvedReceiverPartyId) {
+        const newReceiver = await waseelApi.parties.create({
+          name: d.receiverFullName!,
+          type: 'INDIVIDUAL',
+          phone: d.receiverPhone!,
+          nationalId: d.receiverNationalId!,
+        });
+        resolvedReceiverPartyId = newReceiver.id;
+        createdAnyParty = true;
+      }
+
+      if (createdAnyParty) {
+        void useReferenceStore.getState().refreshParties();
+      }
+
       const created = await waseelApi.transfers.create({
-        senderPartyId: d.senderPartyId,
-        receiverPartyId: d.receiverPartyId,
+        senderPartyId: resolvedSenderPartyId,
+        receiverPartyId: resolvedReceiverPartyId,
         senderPersonPartyId:
-          d.senderKind === 'OFFICE' && d.senderPersonSource === 'SYSTEM'
-            ? d.senderPersonPartyId || undefined
-            : undefined,
+          d.senderKind === 'OFFICE' ? d.senderPersonPartyId || undefined : undefined,
         receiverPersonPartyId:
-          d.receiverKind === 'OFFICE' && d.receiverPersonSource === 'SYSTEM'
-            ? d.receiverPersonPartyId || undefined
-            : undefined,
-        senderFullName:
-          d.senderKind === 'OFFICE' && d.senderPersonSource === 'NONE'
-            ? undefined
-            : d.senderFullName || undefined,
-        senderPhone:
-          d.senderKind === 'OFFICE' && d.senderPersonSource === 'NONE'
-            ? undefined
-            : d.senderPhone || undefined,
-        senderNationalId:
-          d.senderKind === 'OFFICE' && d.senderPersonSource === 'NONE'
-            ? undefined
-            : d.senderNationalId || undefined,
+          d.receiverKind === 'OFFICE' ? d.receiverPersonPartyId || undefined : undefined,
+        senderFullName: d.senderFullName || undefined,
+        senderPhone: d.senderPhone || undefined,
+        senderNationalId: d.senderNationalId || undefined,
         receiverFullName: d.receiverFullName || undefined,
         receiverPhone: d.receiverPhone || undefined,
         receiverNationalId: d.receiverNationalId || undefined,
@@ -609,355 +628,97 @@ export default function TransfersClient() {
         <form onSubmit={handleCreate} className="space-y-4" noValidate>
           {formError && <Alert tone="error" message={formError} />}
 
-          {/* SENDER SECTION */}
-          <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-text">{T.sender}</span>
-              <div className="flex gap-1.5">
-                {(
-                  [
-                    { key: 'OFFICE', label: T.office },
-                    { key: 'PERSON', label: T.person },
-                  ] as const
-                ).map((opt) => (
+          {/* ================= SENDER CARD ================= */}
+          <div className="space-y-3.5 rounded-xl border border-border bg-surface p-4">
+            <div className="text-[14px] font-semibold text-text">{T.sender}</div>
+
+            {/* Full-width Office vs Person segmented selector */}
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-card p-1">
+              {(
+                [
+                  { key: 'OFFICE', label: T.office, Icon: Building2 },
+                  { key: 'PERSON', label: T.person, Icon: User },
+                ] as const
+              ).map(({ key, label, Icon }) => {
+                const active = form.senderKind === key;
+                return (
                   <button
-                    key={opt.key}
+                    key={key}
                     type="button"
                     onClick={() =>
                       setForm((f) => ({
                         ...f,
-                        senderKind: opt.key,
+                        senderKind: key,
                         senderPartyId: '',
-                        senderPersonSource: opt.key === 'OFFICE' ? 'NONE' : 'SYSTEM',
                         senderPersonPartyId: '',
                         senderFullName: '',
                         senderPhone: '',
                         senderNationalId: '',
                       }))
                     }
-                    className={`rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
-                      form.senderKind === opt.key
-                        ? 'border-primary/40 bg-primary-tint text-primary'
-                        : 'border-border bg-card text-text-secondary hover:text-text'
+                    className={`flex items-center justify-center gap-2 rounded-lg py-2 text-[13px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-primary text-on-primary shadow-xs'
+                        : 'text-text-secondary hover:bg-surface hover:text-text'
                     }`}
                   >
-                    {opt.label}
+                    <Icon className="h-4 w-4" strokeWidth={1.75} />
+                    <span>{label}</span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
 
-            {form.senderKind === 'OFFICE' ? (
-              <>
-                <Select
-                  label={T.officeLabel}
-                  value={form.senderPartyId}
-                  onChange={(e) => setForm((f) => ({ ...f, senderPartyId: e.target.value }))}
-                  error={fieldErrors.senderPartyId}
-                >
-                  <option value="">{C.select}</option>
-                  {officeParties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.code})
-                    </option>
-                  ))}
-                </Select>
-
-                <div>
-                  <span className="mb-1.5 block text-[12px] font-medium text-text-secondary">
-                    {T.personOptionalLabel}
-                  </span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        { key: 'NONE', label: T.none },
-                        { key: 'SYSTEM', label: T.registered },
-                        { key: 'WALK_IN', label: T.walkIn },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() =>
-                          setForm((f) => ({
-                            ...f,
-                            senderPersonSource: opt.key,
-                            senderPersonPartyId: '',
-                            senderFullName: '',
-                            senderPhone: '',
-                            senderNationalId: '',
-                          }))
-                        }
-                        className={`rounded-lg border px-2 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
-                          form.senderPersonSource === opt.key
-                            ? 'border-primary/40 bg-primary-tint text-primary'
-                            : 'border-border bg-card text-text-secondary hover:text-text'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {form.senderPersonSource === 'SYSTEM' && (
-                  <Select
-                    label={T.personLabel}
-                    value={form.senderPersonPartyId}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      const person = personParties.find((p) => p.id === id);
-                      setForm((f) => ({
-                        ...f,
-                        senderPersonPartyId: id,
-                        senderFullName: person?.name ?? '',
-                        senderPhone: person?.phone ?? '',
-                        senderNationalId: person?.nationalId ?? '',
-                      }));
-                    }}
-                    error={fieldErrors.senderPersonPartyId}
-                  >
-                    <option value="">{C.select}</option>
-                    {personParties.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({p.code})
-                      </option>
-                    ))}
-                  </Select>
-                )}
-
-                {form.senderPersonSource === 'WALK_IN' && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <Input
-                      label={T.fullNameLabel}
-                      value={form.senderFullName}
-                      onChange={(e) => setForm((f) => ({ ...f, senderFullName: e.target.value }))}
-                      error={fieldErrors.senderFullName}
-                    />
-                    <Input
-                      label={T.phoneLabel}
-                      dir="ltr"
-                      value={form.senderPhone}
-                      onChange={(e) => setForm((f) => ({ ...f, senderPhone: e.target.value }))}
-                      error={fieldErrors.senderPhone}
-                      className="text-left"
-                    />
-                    <Input
-                      label={T.nationalIdLabel}
-                      dir="ltr"
-                      value={form.senderNationalId}
-                      onChange={(e) => setForm((f) => ({ ...f, senderNationalId: e.target.value }))}
-                      error={fieldErrors.senderNationalId}
-                      className="text-left"
-                    />
-                  </div>
-                )}
-              </>
-            ) : (
+            {form.senderKind === 'OFFICE' && (
               <Select
-                label={T.personLabel}
+                label={T.officeLabel}
                 value={form.senderPartyId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  const person = personParties.find((p) => p.id === id);
-                  setForm((f) => ({
-                    ...f,
-                    senderPartyId: id,
-                    senderFullName: person?.name ?? '',
-                    senderPhone: person?.phone ?? '',
-                    senderNationalId: person?.nationalId ?? '',
-                  }));
-                }}
+                onChange={(e) => setForm((f) => ({ ...f, senderPartyId: e.target.value }))}
                 error={fieldErrors.senderPartyId}
               >
                 <option value="">{C.select}</option>
-                {personParties.map((p) => (
+                {officeParties.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({p.code}){p.phone ? ` — ${p.phone}` : ''}
+                    {p.name} ({p.code})
                   </option>
                 ))}
               </Select>
             )}
-          </div>
 
-          {/* RECEIVER SECTION */}
-          <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-text">{T.receiver}</span>
-              <div className="flex gap-1.5">
-                {(
-                  [
-                    { key: 'OFFICE', label: T.office },
-                    { key: 'PERSON', label: T.person },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() =>
-                      setForm((f) => ({
-                        ...f,
-                        receiverKind: opt.key,
-                        receiverPartyId: '',
-                        receiverPersonSource: opt.key === 'OFFICE' ? 'WALK_IN' : 'SYSTEM',
-                        receiverPersonPartyId: '',
-                        receiverFullName: '',
-                        receiverPhone: '',
-                        receiverNationalId: '',
-                      }))
-                    }
-                    className={`rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
-                      form.receiverKind === opt.key
-                        ? 'border-primary/40 bg-primary-tint text-primary'
-                        : 'border-border bg-card text-text-secondary hover:text-text'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <PersonLookupFields
+              persons={personParties}
+              selectedPartyId={form.senderPersonPartyId}
+              fullName={form.senderFullName}
+              phone={form.senderPhone}
+              nationalId={form.senderNationalId}
+              required={form.senderKind === 'PERSON'}
+              autoAddHint={form.senderKind === 'PERSON'}
+              errors={{
+                fullName: fieldErrors.senderFullName,
+                phone: fieldErrors.senderPhone,
+                nationalId: fieldErrors.senderNationalId,
+              }}
+              onChange={(patch) =>
+                setForm((f) => ({
+                  ...f,
+                  ...(patch.personPartyId !== undefined ? { senderPersonPartyId: patch.personPartyId } : {}),
+                  ...(patch.fullName !== undefined ? { senderFullName: patch.fullName } : {}),
+                  ...(patch.phone !== undefined ? { senderPhone: patch.phone } : {}),
+                  ...(patch.nationalId !== undefined ? { senderNationalId: patch.nationalId } : {}),
+                }))
+              }
+            />
 
-            {form.receiverKind === 'OFFICE' ? (
-              <>
-                <Select
-                  label={T.officeLabel}
-                  value={form.receiverPartyId}
-                  onChange={(e) => setForm((f) => ({ ...f, receiverPartyId: e.target.value }))}
-                  error={fieldErrors.receiverPartyId}
-                >
-                  <option value="">{C.select}</option>
-                  {officeParties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.code})
-                    </option>
-                  ))}
-                </Select>
-
-                <div>
-                  <span className="mb-1.5 block text-[12px] font-medium text-text-secondary">
-                    {T.personLabel}
-                  </span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        { key: 'WALK_IN', label: T.walkIn },
-                        { key: 'SYSTEM', label: T.registered },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() =>
-                          setForm((f) => ({
-                            ...f,
-                            receiverPersonSource: opt.key,
-                            receiverPersonPartyId: '',
-                            receiverFullName: '',
-                            receiverPhone: '',
-                            receiverNationalId: '',
-                          }))
-                        }
-                        className={`rounded-lg border px-2.5 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
-                          form.receiverPersonSource === opt.key
-                            ? 'border-primary/40 bg-primary-tint text-primary'
-                            : 'border-border bg-card text-text-secondary hover:text-text'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {form.receiverPersonSource === 'SYSTEM' ? (
-                  <Select
-                    label={T.personLabel}
-                    value={form.receiverPersonPartyId}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      const person = personParties.find((p) => p.id === id);
-                      setForm((f) => ({
-                        ...f,
-                        receiverPersonPartyId: id,
-                        receiverFullName: person?.name ?? '',
-                        receiverPhone: person?.phone ?? '',
-                        receiverNationalId: person?.nationalId ?? '',
-                      }));
-                    }}
-                    error={fieldErrors.receiverPersonPartyId}
-                  >
-                    <option value="">{C.select}</option>
-                    {personParties.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({p.code})
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <Input
-                      label={T.fullNameLabel}
-                      value={form.receiverFullName}
-                      onChange={(e) => setForm((f) => ({ ...f, receiverFullName: e.target.value }))}
-                      error={fieldErrors.receiverFullName}
-                    />
-                    <Input
-                      label={T.phoneLabel}
-                      dir="ltr"
-                      value={form.receiverPhone}
-                      onChange={(e) => setForm((f) => ({ ...f, receiverPhone: e.target.value }))}
-                      error={fieldErrors.receiverPhone}
-                      className="text-left"
-                    />
-                    <Input
-                      label={T.nationalIdLabel}
-                      dir="ltr"
-                      value={form.receiverNationalId}
-                      onChange={(e) => setForm((f) => ({ ...f, receiverNationalId: e.target.value }))}
-                      error={fieldErrors.receiverNationalId}
-                      className="text-left"
-                    />
-                  </div>
-                )}
-              </>
-            ) : (
-              <Select
-                label={T.personLabel}
-                value={form.receiverPartyId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  const person = personParties.find((p) => p.id === id);
-                  setForm((f) => ({
-                    ...f,
-                    receiverPartyId: id,
-                    receiverFullName: person?.name ?? '',
-                    receiverPhone: person?.phone ?? '',
-                    receiverNationalId: person?.nationalId ?? '',
-                  }));
-                }}
-                error={fieldErrors.receiverPartyId}
-              >
-                <option value="">{C.select}</option>
-                {personParties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.code}){p.phone ? ` — ${p.phone}` : ''}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </div>
-
-          {/* AMOUNT & RECEIVING CURRENCY */}
-          <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Sender Amount + Currency */}
+            <div className="grid grid-cols-1 gap-3 border-t border-divider pt-3 sm:grid-cols-2">
               <Select
                 label={T.sendCurrency}
                 value={form.currencyId}
                 onChange={(e) => {
                   const nextCurr = e.target.value;
                   setForm((f) => {
-                    const recvFollowed = !f.receiverCurrencyId || f.receiverCurrencyId === f.currencyId;
+                    const recvFollowed =
+                      !f.receiverCurrencyId || f.receiverCurrencyId === f.currencyId;
                     const nextRecv = recvFollowed ? nextCurr : f.receiverCurrencyId;
                     return {
                       ...f,
@@ -969,7 +730,9 @@ export default function TransfersClient() {
                           ? nextCurr
                           : f.senderFeeCurrencyId,
                       receiverFeeCurrencyId:
-                        recvFollowed && (!f.receiverFeeCurrencyId || f.receiverFeeCurrencyId === f.receiverCurrencyId)
+                        recvFollowed &&
+                        (!f.receiverFeeCurrencyId ||
+                          f.receiverFeeCurrencyId === f.receiverCurrencyId)
                           ? nextRecv
                           : f.receiverFeeCurrencyId,
                     };
@@ -986,7 +749,7 @@ export default function TransfersClient() {
               </Select>
 
               <Input
-                label={`${C.amount} *`}
+                label={`${T.sendAmount} *`}
                 type="number"
                 step="any"
                 dir="ltr"
@@ -998,249 +761,270 @@ export default function TransfersClient() {
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Select
-                label={T.receiveCurrency}
-                value={form.receiverCurrencyId || form.currencyId}
-                onChange={(e) => {
-                  const nextRecv = e.target.value;
-                  setForm((f) => ({
-                    ...f,
-                    receiverCurrencyId: nextRecv,
-                    payoutExchangeRate: '',
-                    receiverFeeCurrencyId:
-                      !f.receiverFeeCurrencyId || f.receiverFeeCurrencyId === (f.receiverCurrencyId || f.currencyId)
-                        ? nextRecv
-                        : f.receiverFeeCurrencyId,
-                  }));
-                }}
-                error={fieldErrors.receiverCurrencyId}
-              >
-                {currencies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} ({c.symbol})
-                  </option>
-                ))}
-              </Select>
-
-              <div className="space-y-1.5">
-                <span className="block text-[13px] font-medium text-text-secondary">
-                  {T.receiveAmount}
-                </span>
-                <div className="flex h-[46px] items-center justify-between rounded-xl border border-border bg-card px-3.5 text-[15px] font-semibold text-success tabular-nums">
-                  <bdi dir="ltr">
-                    {formatMoney(preview.receiverAmount, {
-                      symbol: preview.receiverCurrency?.symbol,
-                      decimals: preview.receiverCurrency?.decimalPlaces ?? 2,
-                    })}
-                  </bdi>
-                  <span className="text-[12px] font-normal text-text-secondary">
-                    {preview.receiverCurrency?.code ?? ''}
-                  </span>
+            {/* Sender Commission */}
+            <div className="space-y-2 border-t border-divider pt-3">
+              <div className="text-[12px] font-semibold text-text">{T.senderFee}</div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-4">
+                  <Input
+                    label={T.feeValue}
+                    type="number"
+                    step="any"
+                    min="0"
+                    dir="ltr"
+                    placeholder="0"
+                    value={form.senderFeeAmount}
+                    onChange={(e) => setForm((f) => ({ ...f, senderFeeAmount: e.target.value }))}
+                    error={fieldErrors.senderFeeAmount}
+                    className="text-left tabular-nums"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <Select
+                    label={C.currency}
+                    value={form.senderFeeCurrencyId || form.currencyId}
+                    onChange={(e) => setForm((f) => ({ ...f, senderFeeCurrencyId: e.target.value }))}
+                  >
+                    {currencies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} ({c.symbol})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="sm:col-span-4 grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { key: 'FOR_SYSTEM', label: T.feePays },
+                      { key: 'BY_SYSTEM', label: T.feeTakes },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, senderFeeDirection: opt.key }))}
+                      className={`h-[46px] rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
+                        form.senderFeeDirection === opt.key
+                          ? 'border-primary/40 bg-primary-tint text-primary'
+                          : 'border-border bg-card text-text-secondary hover:text-text'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
-
-            {preview.isCrossCurrency && (
-              <div className="space-y-1">
-                <Input
-                  label={T.exchangeRateOverride}
-                  type="number"
-                  step="any"
-                  dir="ltr"
-                  placeholder={preview.payoutSystemRate}
-                  value={form.payoutExchangeRate}
-                  onChange={(e) => setForm((f) => ({ ...f, payoutExchangeRate: e.target.value }))}
-                  error={fieldErrors.payoutExchangeRate}
-                  className="text-left tabular-nums"
-                />
-                {preview.payoutRateDiffPct !== null && (
-                  <div
-                    className={`text-[12px] ${
-                      Math.abs(preview.payoutRateDiffPct) > 1 ? 'text-error' : 'text-text-secondary'
-                    }`}
-                  >
-                    {preview.payoutSystemRate} •{' '}
-                    <span dir="ltr">{preview.payoutRateDiffPct.toFixed(2)}%</span>
-                    {Math.abs(preview.payoutRateDiffPct) > 1 && ` — ${T.rateNeedsAdmin}`}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
-          {/* DUAL INDEPENDENT COMMISSIONS */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {/* Sender Commission */}
-            <div className="space-y-2.5 rounded-xl border border-border bg-surface p-3.5">
-              <div className="text-[12px] font-semibold text-text">{T.senderFee}</div>
-              <Input
-                label={T.feeValue}
-                type="number"
-                step="any"
-                min="0"
-                dir="ltr"
-                placeholder="0"
-                value={form.senderFeeAmount}
-                onChange={(e) => setForm((f) => ({ ...f, senderFeeAmount: e.target.value }))}
-                error={fieldErrors.senderFeeAmount}
-                className="text-left tabular-nums"
-              />
+          {/* ================= RECEIVER CARD ================= */}
+          <div className="space-y-3.5 rounded-xl border border-border bg-surface p-4">
+            <div className="text-[14px] font-semibold text-text">{T.receiver}</div>
+
+            {/* Full-width Office vs Person segmented selector */}
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-card p-1">
+              {(
+                [
+                  { key: 'OFFICE', label: T.office, Icon: Building2 },
+                  { key: 'PERSON', label: T.person, Icon: User },
+                ] as const
+              ).map(({ key, label, Icon }) => {
+                const active = form.receiverKind === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        receiverKind: key,
+                        receiverPartyId: '',
+                        receiverPersonPartyId: '',
+                        receiverFullName: '',
+                        receiverPhone: '',
+                        receiverNationalId: '',
+                      }))
+                    }
+                    className={`flex items-center justify-center gap-2 rounded-lg py-2 text-[13px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-primary text-on-primary shadow-xs'
+                        : 'text-text-secondary hover:bg-surface hover:text-text'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.75} />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {form.receiverKind === 'OFFICE' && (
               <Select
-                label={C.currency}
-                value={form.senderFeeCurrencyId || form.currencyId}
-                onChange={(e) => setForm((f) => ({ ...f, senderFeeCurrencyId: e.target.value }))}
+                label={T.officeLabel}
+                value={form.receiverPartyId}
+                onChange={(e) => setForm((f) => ({ ...f, receiverPartyId: e.target.value }))}
+                error={fieldErrors.receiverPartyId}
               >
-                {currencies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} ({c.symbol})
+                <option value="">{C.select}</option>
+                {officeParties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.code})
                   </option>
                 ))}
               </Select>
-              <div className="grid grid-cols-2 gap-1.5">
-                {(
-                  [
-                    { key: 'FOR_SYSTEM', label: T.feePays },
-                    { key: 'BY_SYSTEM', label: T.feeTakes },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, senderFeeDirection: opt.key }))}
-                    className={`rounded-lg border px-2 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
-                      form.senderFeeDirection === opt.key
-                        ? 'border-primary/40 bg-primary-tint text-primary'
-                        : 'border-border bg-card text-text-secondary hover:text-text'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+            )}
+
+            <PersonLookupFields
+              persons={personParties}
+              selectedPartyId={form.receiverPersonPartyId}
+              fullName={form.receiverFullName}
+              phone={form.receiverPhone}
+              nationalId={form.receiverNationalId}
+              required
+              autoAddHint={form.receiverKind === 'PERSON'}
+              errors={{
+                fullName: fieldErrors.receiverFullName,
+                phone: fieldErrors.receiverPhone,
+                nationalId: fieldErrors.receiverNationalId,
+              }}
+              onChange={(patch) =>
+                setForm((f) => ({
+                  ...f,
+                  ...(patch.personPartyId !== undefined ? { receiverPersonPartyId: patch.personPartyId } : {}),
+                  ...(patch.fullName !== undefined ? { receiverFullName: patch.fullName } : {}),
+                  ...(patch.phone !== undefined ? { receiverPhone: patch.phone } : {}),
+                  ...(patch.nationalId !== undefined ? { receiverNationalId: patch.nationalId } : {}),
+                }))
+              }
+            />
+
+            {/* Receiver Currency + Auto-Calculated Payout Amount */}
+            <div className="space-y-3 border-t border-divider pt-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Select
+                  label={T.receiveCurrency}
+                  value={form.receiverCurrencyId || form.currencyId}
+                  onChange={(e) => {
+                    const nextRecv = e.target.value;
+                    setForm((f) => ({
+                      ...f,
+                      receiverCurrencyId: nextRecv,
+                      payoutExchangeRate: '',
+                      receiverFeeCurrencyId:
+                        !f.receiverFeeCurrencyId ||
+                        f.receiverFeeCurrencyId === (f.receiverCurrencyId || f.currencyId)
+                          ? nextRecv
+                          : f.receiverFeeCurrencyId,
+                    }));
+                  }}
+                  error={fieldErrors.receiverCurrencyId}
+                >
+                  {currencies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} ({c.symbol})
+                    </option>
+                  ))}
+                </Select>
+
+                <div className="space-y-1.5">
+                  <span className="block text-[13px] font-medium text-text-secondary">
+                    {T.receiveAmount}
+                  </span>
+                  <div className="flex h-[46px] items-center justify-between rounded-xl border border-border bg-card px-3.5 text-[15px] font-semibold text-success tabular-nums">
+                    <bdi dir="ltr">
+                      {formatMoney(preview.receiverAmount, {
+                        symbol: preview.receiverCurrency?.symbol,
+                        decimals: preview.receiverCurrency?.decimalPlaces ?? 2,
+                      })}
+                    </bdi>
+                    <span className="text-[12px] font-normal text-text-secondary">
+                      {preview.receiverCurrency?.code ?? ''}
+                    </span>
+                  </div>
+                </div>
               </div>
+
+              {preview.isCrossCurrency && (
+                <div className="space-y-1">
+                  <Input
+                    label={T.exchangeRateOverride}
+                    type="number"
+                    step="any"
+                    dir="ltr"
+                    placeholder={preview.payoutSystemRate}
+                    value={form.payoutExchangeRate}
+                    onChange={(e) => setForm((f) => ({ ...f, payoutExchangeRate: e.target.value }))}
+                    error={fieldErrors.payoutExchangeRate}
+                    className="text-left tabular-nums"
+                  />
+                  {preview.payoutRateDiffPct !== null && (
+                    <div
+                      className={`text-[12px] ${
+                        Math.abs(preview.payoutRateDiffPct) > 1
+                          ? 'text-error'
+                          : 'text-text-secondary'
+                      }`}
+                    >
+                      {preview.payoutSystemRate} •{' '}
+                      <span dir="ltr">{preview.payoutRateDiffPct.toFixed(2)}%</span>
+                      {Math.abs(preview.payoutRateDiffPct) > 1 && ` — ${T.rateNeedsAdmin}`}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Receiver Commission */}
-            <div className="space-y-2.5 rounded-xl border border-border bg-surface p-3.5">
+            <div className="space-y-2 border-t border-divider pt-3">
               <div className="text-[12px] font-semibold text-text">{T.receiverFee}</div>
-              <Input
-                label={T.feeValue}
-                type="number"
-                step="any"
-                min="0"
-                dir="ltr"
-                placeholder="0"
-                value={form.receiverFeeAmount}
-                onChange={(e) => setForm((f) => ({ ...f, receiverFeeAmount: e.target.value }))}
-                error={fieldErrors.receiverFeeAmount}
-                className="text-left tabular-nums"
-              />
-              <Select
-                label={C.currency}
-                value={form.receiverFeeCurrencyId || form.receiverCurrencyId || form.currencyId}
-                onChange={(e) => setForm((f) => ({ ...f, receiverFeeCurrencyId: e.target.value }))}
-              >
-                {currencies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} ({c.symbol})
-                  </option>
-                ))}
-              </Select>
-              <div className="grid grid-cols-2 gap-1.5">
-                {(
-                  [
-                    { key: 'FOR_SYSTEM', label: T.feePays },
-                    { key: 'BY_SYSTEM', label: T.feeTakes },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, receiverFeeDirection: opt.key }))}
-                    className={`rounded-lg border px-2 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
-                      form.receiverFeeDirection === opt.key
-                        ? 'border-primary/40 bg-primary-tint text-primary'
-                        : 'border-border bg-card text-text-secondary hover:text-text'
-                    }`}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-4">
+                  <Input
+                    label={T.feeValue}
+                    type="number"
+                    step="any"
+                    min="0"
+                    dir="ltr"
+                    placeholder="0"
+                    value={form.receiverFeeAmount}
+                    onChange={(e) => setForm((f) => ({ ...f, receiverFeeAmount: e.target.value }))}
+                    error={fieldErrors.receiverFeeAmount}
+                    className="text-left tabular-nums"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <Select
+                    label={C.currency}
+                    value={form.receiverFeeCurrencyId || form.receiverCurrencyId || form.currencyId}
+                    onChange={(e) => setForm((f) => ({ ...f, receiverFeeCurrencyId: e.target.value }))}
                   >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* LIVE PREVIEW */}
-          <div className="rounded-xl border border-border bg-surface p-3.5 text-[13px] space-y-2 tabular-nums">
-            <div className="text-[12px] font-medium text-text-secondary">{T.summary}</div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <div className="text-[11px] text-text-secondary">
-                  {T.dueFromSender} ({preview.currency?.code ?? ''})
+                    {currencies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} ({c.symbol})
+                      </option>
+                    ))}
+                  </Select>
                 </div>
-                <div className="font-semibold text-text">
-                  {formatMoney(preview.senderTotalDue, {
-                    symbol: preview.currency?.symbol,
-                    decimals: preview.currency?.decimalPlaces ?? 2,
-                  })}
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-text-secondary">
-                  {T.dueToReceiver} ({preview.receiverCurrency?.code ?? ''})
-                </div>
-                <div className="font-semibold text-success">
-                  {formatMoney(preview.receiverTotalDue, {
-                    symbol: preview.receiverCurrency?.symbol,
-                    decimals: preview.receiverCurrency?.decimalPlaces ?? 2,
-                  })}
-                </div>
-              </div>
-
-              {!preview.isSameCurrencySenderFee && toDecimal(preview.senderFeeAmount).gt(0) && (
-                <div className="col-span-2 rounded-lg border border-warning/30 bg-warning-tint px-3 py-1.5 text-[12px]">
-                  {T.senderFee}:{' '}
-                  <strong>
-                    {formatMoney(preview.senderFeeAmount, {
-                      symbol: preview.senderFeeCurrency?.symbol,
-                      decimals: preview.senderFeeCurrency?.decimalPlaces ?? 2,
-                    })}
-                  </strong>{' '}
-                  ({preview.senderFeeDirection === 'FOR_SYSTEM' ? T.feePays : T.feeTakes})
-                </div>
-              )}
-
-              {!preview.isSameCurrencyReceiverFee && toDecimal(preview.receiverFeeAmount).gt(0) && (
-                <div className="col-span-2 rounded-lg border border-warning/30 bg-warning-tint px-3 py-1.5 text-[12px]">
-                  {T.receiverFee}:{' '}
-                  <strong>
-                    {formatMoney(preview.receiverFeeAmount, {
-                      symbol: preview.receiverFeeCurrency?.symbol,
-                      decimals: preview.receiverFeeCurrency?.decimalPlaces ?? 2,
-                    })}
-                  </strong>{' '}
-                  ({preview.receiverFeeDirection === 'FOR_SYSTEM' ? T.feePays : T.feeTakes})
-                </div>
-              )}
-
-              <div>
-                <div className="text-[11px] text-text-secondary">{T.exchangeRate}</div>
-                <div className="text-text-secondary">
-                  {formatMoney(
-                    preview.isCrossCurrency ? preview.payoutAppliedRate : preview.appliedRateToBase,
-                    { decimals: 4 },
-                  )}
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-text-secondary">
-                  {T.baseEquivalent} ({baseCurrency?.code ?? 'BASE'})
-                </div>
-                <div className="font-medium text-text">
-                  {formatMoney(preview.baseEquivalentAmount, {
-                    symbol: baseCurrency?.symbol,
-                    decimals: baseCurrency?.decimalPlaces ?? 2,
-                  })}
+                <div className="sm:col-span-4 grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { key: 'FOR_SYSTEM', label: T.feePays },
+                      { key: 'BY_SYSTEM', label: T.feeTakes },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, receiverFeeDirection: opt.key }))}
+                      className={`h-[46px] rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
+                        form.receiverFeeDirection === opt.key
+                          ? 'border-primary/40 bg-primary-tint text-primary'
+                          : 'border-border bg-card text-text-secondary hover:text-text'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>

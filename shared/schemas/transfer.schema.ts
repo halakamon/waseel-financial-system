@@ -4,22 +4,17 @@ const requiredNonNegativeAmount = (label: string) =>
   z
     .union([z.string(), z.number()])
     .transform((v) => (typeof v === 'string' ? v.trim() : String(v)))
-    .refine((v) => v !== '', { message: `${label} مطلوبة (يمكن إدخال 0)` })
-    .transform((v) => Number(v))
-    .refine((v) => Number.isFinite(v) && v >= 0, {
-      message: `${label} يجب أن تكون رقماً صالحاً (0 أو أكبر)`,
+    .refine((v) => v !== '', { message: `${label} مطلوبة (يمكن إدخال 0)` }) .transform((v) => Number(v)) .refine((v) => Number.isFinite(v) && v >= 0, { message: `${label} يجب أن تكون رقماً صالحاً (0 أو أكبر)`,
     });
 
 export const createTransferSchema = z
   .object({
     senderKind: z.enum(['OFFICE', 'PERSON']).default('OFFICE'),
     receiverKind: z.enum(['OFFICE', 'PERSON']).default('OFFICE'),
-    senderPersonSource: z.enum(['NONE', 'SYSTEM', 'WALK_IN']).default('NONE'),
-    receiverPersonSource: z.enum(['SYSTEM', 'WALK_IN']).default('WALK_IN'),
-    senderPartyId: z.string().uuid('اختر طرف الإرسال'),
-    receiverPartyId: z.string().uuid('اختر طرف الاستلام'),
-    senderPersonPartyId: z.string().uuid('اختر الشخص المرسل من النظام').optional().or(z.literal('')),
-    receiverPersonPartyId: z.string().uuid('اختر الشخص المستلم من النظام').optional().or(z.literal('')),
+    senderPartyId: z.string().uuid('اختر المكتب').optional().or(z.literal('')),
+    receiverPartyId: z.string().uuid('اختر المكتب').optional().or(z.literal('')),
+    senderPersonPartyId: z.string().uuid().optional().or(z.literal('')),
+    receiverPersonPartyId: z.string().uuid().optional().or(z.literal('')),
     senderFullName: z.string().trim().max(150).optional().or(z.literal('')),
     senderPhone: z.string().trim().max(40).optional().or(z.literal('')),
     senderNationalId: z.string().trim().max(50).optional().or(z.literal('')),
@@ -51,118 +46,131 @@ export const createTransferSchema = z
     notes: z.string().trim().max(500).optional().or(z.literal('')),
   })
   .superRefine((data, ctx) => {
-    if (data.senderPartyId === data.receiverPartyId) {
+    const validateNewPerson = (
+      side: 'sender' | 'receiver',
+      name?: string,
+      phone?: string,
+      nationalId?: string,
+    ) => {
+      if (!name || name.length < 2) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [side === 'sender' ? 'senderFullName' : 'receiverFullName'],
+          message: 'أدخل الاسم الكامل (حرفان على الأقل)',
+        });
+      }
+      if (!phone || phone.length < 5) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [side === 'sender' ? 'senderPhone' : 'receiverPhone'],
+          message: 'أدخل رقم الهاتف',
+        });
+      }
+      if (!nationalId || nationalId.length < 4) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [side === 'sender' ? 'senderNationalId' : 'receiverNationalId'],
+          message: 'أدخل الرقم الوطني',
+        });
+      }
+    };
+
+    // Sender checks
+    if (data.senderKind === 'OFFICE') {
+      if (!data.senderPartyId) {
+        ctx.addIssue({ code: 'custom', path: ['senderPartyId'], message: 'اختر مكتب الإرسال' });
+      }
+      const hasAnySenderPerson = Boolean(
+        data.senderFullName || data.senderPhone || data.senderNationalId,
+      );
+      if (!data.senderPersonPartyId && hasAnySenderPerson) {
+        validateNewPerson('sender', data.senderFullName, data.senderPhone, data.senderNationalId);
+      }
+    } else if (!data.senderPersonPartyId) {
+      validateNewPerson('sender', data.senderFullName, data.senderPhone, data.senderNationalId);
+    }
+
+    // Receiver checks
+    if (data.receiverKind === 'OFFICE') {
+      if (!data.receiverPartyId) {
+        ctx.addIssue({ code: 'custom', path: ['receiverPartyId'], message: 'اختر مكتب الاستلام' });
+      }
+      if (!data.receiverPersonPartyId) {
+        validateNewPerson(
+          'receiver',
+          data.receiverFullName,
+          data.receiverPhone,
+          data.receiverNationalId,
+        );
+      }
+    } else if (!data.receiverPersonPartyId) {
+      validateNewPerson(
+        'receiver',
+        data.receiverFullName,
+        data.receiverPhone,
+        data.receiverNationalId,
+      );
+    }
+
+    // Distinct offices / parties
+    const effSender =
+      data.senderKind === 'PERSON'
+        ? data.senderPersonPartyId
+        : data.senderPersonPartyId || data.senderPartyId;
+    const effReceiver =
+      data.receiverKind === 'PERSON'
+        ? data.receiverPersonPartyId
+        : data.receiverPersonPartyId || data.receiverPartyId;
+
+    if (
+      data.senderKind === 'OFFICE' &&
+      data.receiverKind === 'OFFICE' &&
+      data.senderPartyId &&
+      data.senderPartyId === data.receiverPartyId
+    ) {
       ctx.addIssue({
         code: 'custom',
         path: ['receiverPartyId'],
-        message: 'طرف الإرسال وطرف الاستلام يجب أن يكونا مختلفين',
+        message: 'مكتب الإرسال ومكتب الاستلام يجب أن يكونا مختلفين',
       });
     }
-
-    if (data.senderKind === 'OFFICE') {
-      if (data.senderPersonSource === 'SYSTEM' && !data.senderPersonPartyId) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['senderPersonPartyId'],
-          message: 'اختر الشخص المرسل من النظام',
-        });
-      }
-      if (data.senderPersonSource === 'WALK_IN') {
-        if (!data.senderFullName || data.senderFullName.length < 2) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['senderFullName'],
-            message: 'أدخل الاسم الكامل للمرسل الخارجي',
-          });
-        }
-        if (!data.senderPhone || data.senderPhone.length < 5) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['senderPhone'],
-            message: 'أدخل رقم هاتف المرسل الخارجي',
-          });
-        }
-        if (!data.senderNationalId || data.senderNationalId.length < 4) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['senderNationalId'],
-            message: 'أدخل الرقم الوطني للمرسل الخارجي',
-          });
-        }
-      }
-    }
-
-    if (data.receiverKind === 'OFFICE') {
-      if (data.receiverPersonSource === 'SYSTEM' && !data.receiverPersonPartyId) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['receiverPersonPartyId'],
-          message: 'اختر الشخص المستلم من النظام',
-        });
-      }
-      if (data.receiverPersonSource === 'WALK_IN') {
-        if (!data.receiverFullName || data.receiverFullName.length < 2) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['receiverFullName'],
-            message: 'أدخل الاسم الكامل للمستلم',
-          });
-        }
-        if (!data.receiverPhone || data.receiverPhone.length < 5) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['receiverPhone'],
-            message: 'أدخل رقم هاتف المستلم',
-          });
-        }
-        if (!data.receiverNationalId || data.receiverNationalId.length < 4) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['receiverNationalId'],
-            message: 'أدخل الرقم الوطني للمستلم',
-          });
-        }
-      }
-    }
-
-    const effSender =
-      data.senderKind === 'PERSON'
-        ? data.senderPartyId
-        : data.senderPersonSource === 'SYSTEM' && data.senderPersonPartyId
-          ? data.senderPersonPartyId
-          : data.senderPartyId;
-    const effReceiver =
-      data.receiverKind === 'PERSON'
-        ? data.receiverPartyId
-        : data.receiverPersonSource === 'SYSTEM' && data.receiverPersonPartyId
-          ? data.receiverPersonPartyId
-          : data.receiverPartyId;
 
     if (effSender && effReceiver && effSender === effReceiver) {
       ctx.addIssue({
         code: 'custom',
-        path: ['receiverPersonPartyId'],
+        path: ['receiverFullName'],
         message: 'ذمة المرسل وذمة المستلم يجب أن تكونا مختلفتين',
       });
     }
 
+    // Same-currency fee bounds
     const senderFeeSameCurr = !data.senderFeeCurrencyId || data.senderFeeCurrencyId === data.currencyId;
-    if (senderFeeSameCurr && data.senderFeeDirection === 'BY_SYSTEM' && data.senderFeeAmount > data.amount) {
+    if (
+      senderFeeSameCurr &&
+      data.senderFeeDirection === 'BY_SYSTEM' &&
+      data.senderFeeAmount > data.amount
+    ) {
       ctx.addIssue({
         code: 'custom',
         path: ['senderFeeAmount'],
-        message: 'عمولة المرسل المخصومة بنفس عملة الحوالة لا يمكن أن تتجاوز المبلغ',
+        message: 'عمولة المرسل المخصومة لا يمكن أن تتجاوز المبلغ',
       });
     }
 
     const effReceiverCurr = data.receiverCurrencyId || data.currencyId;
     const isSameCurrencyPayout = effReceiverCurr === data.currencyId;
-    const receiverFeeSameCurr = !data.receiverFeeCurrencyId || data.receiverFeeCurrencyId === effReceiverCurr;
-    if (isSameCurrencyPayout && receiverFeeSameCurr && data.receiverFeeDirection === 'FOR_SYSTEM' && data.receiverFeeAmount > data.amount) {
+    const receiverFeeSameCurr =
+      !data.receiverFeeCurrencyId || data.receiverFeeCurrencyId === effReceiverCurr;
+    if (
+      isSameCurrencyPayout &&
+      receiverFeeSameCurr &&
+      data.receiverFeeDirection === 'FOR_SYSTEM' &&
+      data.receiverFeeAmount > data.amount
+    ) {
       ctx.addIssue({
         code: 'custom',
         path: ['receiverFeeAmount'],
-        message: 'عمولة المستلم المخصومة بنفس عملة الحوالة لا يمكن أن تتجاوز المبلغ',
+        message: 'عمولة المستلم المخصومة لا يمكن أن تتجاوز المبلغ',
       });
     }
   });
