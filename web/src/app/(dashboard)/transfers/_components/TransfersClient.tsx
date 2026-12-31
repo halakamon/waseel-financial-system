@@ -6,8 +6,11 @@ import {
   createTransferSchema,
   formatDateTime,
   formatMoney,
+  formatPhrase,
+  getDomainLabel,
   hasPermission,
   PAYMENT_DIRECTION_META,
+  PHRASES,
   SETTLEMENT_STATE_META,
   toDecimal,
   TRANSFER_STATUS_META,
@@ -28,7 +31,6 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
-import { getDomainLabel } from '@/lib/domain-options';
 import { useAuthStore, useReferenceStore, waseelApi } from '@/lib/platform';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -45,6 +47,9 @@ type SettledFilter = 'ALL' | 'UNSETTLED' | 'SETTLED';
 type PartyKind = 'OFFICE' | 'PERSON';
 type SenderPersonSource = 'NONE' | 'SYSTEM' | 'WALK_IN';
 type ReceiverPersonSource = 'SYSTEM' | 'WALK_IN';
+
+const T = PHRASES.transfers;
+const C = PHRASES.common;
 
 const EMPTY_FORM = {
   senderKind: 'OFFICE' as PartyKind,
@@ -156,7 +161,7 @@ export default function TransfersClient() {
         setError(null);
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof WaseelApiError ? err.message : 'تعذر تحميل الحوالات');
+        setError(err instanceof WaseelApiError ? err.message : PHRASES.errors.loadFailed);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -198,7 +203,7 @@ export default function TransfersClient() {
       const full = await waseelApi.transfers.getById(transfer.id);
       setDetail(full);
     } catch (err) {
-      setDetailError(err instanceof WaseelApiError ? err.message : 'تعذر تحميل التفاصيل');
+      setDetailError(err instanceof WaseelApiError ? err.message : PHRASES.errors.loadFailed);
     } finally {
       setDetailLoading(false);
     }
@@ -265,10 +270,10 @@ export default function TransfersClient() {
         notes: d.notes || undefined,
       });
       setCreateOpen(false);
-      setSuccessMsg(`تم إنشاء الحوالة ${created.referenceNo}`);
+      setSuccessMsg(formatPhrase(T.createdSuccess, { ref: created.referenceNo }));
       triggerReload();
     } catch (err) {
-      setFormError(err instanceof WaseelApiError ? err.message : 'تعذر إنشاء الحوالة');
+      setFormError(err instanceof WaseelApiError ? err.message : PHRASES.errors.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -277,7 +282,7 @@ export default function TransfersClient() {
   async function handleCancelTransfer(reason: string) {
     if (!cancelTarget) return;
     await waseelApi.transfers.cancel(cancelTarget.id, reason);
-    setSuccessMsg(`تم إلغاء الحوالة ${cancelTarget.referenceNo}`);
+    setSuccessMsg(formatPhrase(T.cancelledSuccess, { ref: cancelTarget.referenceNo }));
     if (detail && detail.id === cancelTarget.id) {
       const refreshed = await waseelApi.transfers.getById(cancelTarget.id);
       setDetail(refreshed);
@@ -288,8 +293,8 @@ export default function TransfersClient() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="الحوالات"
-        subtitle="إدارة الحوالات"
+        title={T.title}
+        subtitle={T.subtitle}
         action={
           <>
             <Button
@@ -299,7 +304,7 @@ export default function TransfersClient() {
               onClick={triggerReload}
               icon={<RefreshCw className="h-4 w-4" strokeWidth={1.75} />}
             >
-              تحديث
+              {C.refresh}
             </Button>
             {canCreate && (
               <Button
@@ -308,7 +313,7 @@ export default function TransfersClient() {
                 onClick={openCreateModal}
                 icon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
               >
-                حوالة جديدة
+                {T.newButton}
               </Button>
             )}
           </>
@@ -323,7 +328,7 @@ export default function TransfersClient() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
           <div className="md:col-span-4">
             <label className="mb-1.5 block text-[13px] font-medium text-text-secondary">
-              بحث
+              {C.search}
             </label>
             <div className="relative">
               <Search
@@ -338,7 +343,7 @@ export default function TransfersClient() {
                   setLoading(true);
                   resetPage();
                 }}
-                placeholder="مرجع، اسم، هاتف..."
+                placeholder={T.searchPlaceholder}
                 className="w-full rounded-xl border border-border bg-surface py-2.5 ps-10 pe-3.5 text-[14px] text-text placeholder:text-text-secondary focus:border-primary focus:outline-none"
               />
             </div>
@@ -346,7 +351,7 @@ export default function TransfersClient() {
 
           <div className="md:col-span-3">
             <Select
-              label="الطرف"
+              label={C.party}
               value={partyFilter}
               onChange={(e) => {
                 setPartyFilter(e.target.value);
@@ -354,7 +359,7 @@ export default function TransfersClient() {
                 resetPage();
               }}
             >
-              <option value="">الكل</option>
+              <option value="">{C.all}</option>
               {parties.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.code})
@@ -365,7 +370,7 @@ export default function TransfersClient() {
 
           <div className="md:col-span-2">
             <Select
-              label="العملة"
+              label={C.currency}
               value={currencyFilter}
               onChange={(e) => {
                 setCurrencyFilter(e.target.value);
@@ -373,7 +378,7 @@ export default function TransfersClient() {
                 resetPage();
               }}
             >
-              <option value="">الكل</option>
+              <option value="">{C.all}</option>
               {currencies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.code}
@@ -384,7 +389,7 @@ export default function TransfersClient() {
 
           <div className="md:col-span-3">
             <Select
-              label="الحالة"
+              label={C.status}
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -392,7 +397,7 @@ export default function TransfersClient() {
                 resetPage();
               }}
             >
-              <option value="">الكل</option>
+              <option value="">{C.all}</option>
               {(Object.keys(TRANSFER_STATUS_META) as TransferStatus[]).map((st) => (
                 <option key={st} value={st}>
                   {TRANSFER_STATUS_META[st].ar}
@@ -402,12 +407,12 @@ export default function TransfersClient() {
           </div>
 
           <div className="md:col-span-12 flex flex-wrap items-center gap-2 border-t border-divider pt-3">
-            <span className="text-[12px] text-text-secondary">التسوية:</span>
+            <span className="text-[12px] text-text-secondary">{T.settlementStatus}:</span>
             {(
               [
-                { value: 'ALL', label: 'الكل' },
-                { value: 'UNSETTLED', label: 'غير مسوّاة' },
-                { value: 'SETTLED', label: 'مسوّاة' },
+                { value: 'ALL', label: C.all },
+                { value: 'UNSETTLED', label: T.unsettled },
+                { value: 'SETTLED', label: T.settled },
               ] as const
             ).map((chip) => {
               const selected = settledFilter === chip.value;
@@ -440,25 +445,25 @@ export default function TransfersClient() {
           <table className="w-full min-w-[900px] text-right text-[14px]">
             <thead>
               <tr className="border-b border-divider bg-surface text-[12px] font-medium text-text-secondary">
-                <th className="px-4 py-3">المرجع</th>
-                <th className="px-4 py-3">المرسل ← المستلم</th>
-                <th className="px-4 py-3">المبلغ والعمولة</th>
-                <th className="px-4 py-3">الدفع</th>
-                <th className="px-4 py-3">التسوية</th>
-                <th className="px-4 py-3 text-left">إجراءات</th>
+                <th className="px-4 py-3">{C.reference}</th>
+                <th className="px-4 py-3">{T.routeHeader}</th>
+                <th className="px-4 py-3">{T.amountAndFeeHeader}</th>
+                <th className="px-4 py-3">{T.paymentStatus}</th>
+                <th className="px-4 py-3">{T.settlementStatus}</th>
+                <th className="px-4 py-3 text-left">{C.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-divider">
               {loading && items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-text-secondary">
-                    جارٍ التحميل...
+                    {C.loading}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-text-secondary">
-                    لا توجد حوالات.
+                    {T.empty}
                   </td>
                 </tr>
               ) : (
@@ -495,10 +500,10 @@ export default function TransfersClient() {
                         )}
                         <div className="mt-1 flex flex-wrap gap-1">
                           {t.senderSettlementMode === 'ACCOUNT' && (
-                            <Badge tone="info">ذمة المرسل</Badge>
+                            <Badge tone="info">{T.senderDhimma}</Badge>
                           )}
                           {t.receiverSettlementMode === 'ACCOUNT' && (
-                            <Badge tone="success">ذمة المستلم</Badge>
+                            <Badge tone="success">{T.receiverDhimma}</Badge>
                           )}
                         </div>
                       </td>
@@ -519,7 +524,7 @@ export default function TransfersClient() {
                         </div>
                         <div className="mt-1 space-y-0.5 text-[11px] text-text-secondary">
                           <div className="flex flex-wrap items-center gap-1">
-                            <span>مرسل:</span>
+                            <span>{T.sender}:</span>
                             <strong className="text-text">
                               {formatMoney(sFee, {
                                 symbol: sFeeCurr.symbol,
@@ -528,12 +533,12 @@ export default function TransfersClient() {
                             </strong>
                             {sFee.gt(0) && (
                               <Badge tone={(t.senderFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? 'success' : 'warning'}>
-                                {(t.senderFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? 'يدفعها' : 'يأخذها'}
+                                {(t.senderFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? T.feePays : T.feeTakes}
                               </Badge>
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-1">
-                            <span>مستلم:</span>
+                            <span>{T.receiver}:</span>
                             <strong className="text-text">
                               {formatMoney(rFee, {
                                 symbol: rFeeCurr.symbol,
@@ -542,7 +547,7 @@ export default function TransfersClient() {
                             </strong>
                             {rFee.gt(0) && (
                               <Badge tone={(t.receiverFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? 'success' : 'warning'}>
-                                {(t.receiverFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? 'يدفعها' : 'يأخذها'}
+                                {(t.receiverFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM' ? T.feePays : T.feeTakes}
                               </Badge>
                             )}
                           </div>
@@ -562,7 +567,7 @@ export default function TransfersClient() {
                             onClick={() => void openDetailModal(t)}
                             icon={<Eye className="h-3.5 w-3.5" strokeWidth={1.75} />}
                           >
-                            تفاصيل
+                            {C.details}
                           </Button>
                           {canCancelTransfer(t.status, user) && (
                             <Button
@@ -571,7 +576,7 @@ export default function TransfersClient() {
                               onClick={() => setCancelTarget(t)}
                               icon={<Ban className="h-3.5 w-3.5" strokeWidth={1.75} />}
                             >
-                              إلغاء
+                              {C.cancel}
                             </Button>
                           )}
                         </div>
@@ -597,8 +602,8 @@ export default function TransfersClient() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="حوالة جديدة"
-        subtitle="إدخال المعلومات"
+        title={T.newTitle}
+        subtitle={T.newSubtitle}
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleCreate} className="space-y-4" noValidate>
@@ -607,12 +612,12 @@ export default function TransfersClient() {
           {/* SENDER SECTION */}
           <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-text">المرسل</span>
+              <span className="text-[13px] font-semibold text-text">{T.sender}</span>
               <div className="flex gap-1.5">
                 {(
                   [
-                    { key: 'OFFICE', label: 'مكتب' },
-                    { key: 'PERSON', label: 'شخص' },
+                    { key: 'OFFICE', label: T.office },
+                    { key: 'PERSON', label: T.person },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -645,12 +650,12 @@ export default function TransfersClient() {
             {form.senderKind === 'OFFICE' ? (
               <>
                 <Select
-                  label="المكتب *"
+                  label={T.officeLabel}
                   value={form.senderPartyId}
                   onChange={(e) => setForm((f) => ({ ...f, senderPartyId: e.target.value }))}
                   error={fieldErrors.senderPartyId}
                 >
-                  <option value="">اختر</option>
+                  <option value="">{C.select}</option>
                   {officeParties.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} ({p.code})
@@ -660,14 +665,14 @@ export default function TransfersClient() {
 
                 <div>
                   <span className="mb-1.5 block text-[12px] font-medium text-text-secondary">
-                    الشخص (اختياري)
+                    {T.personOptionalLabel}
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
                       [
-                        { key: 'NONE', label: 'بدون' },
-                        { key: 'SYSTEM', label: 'مسجّل' },
-                        { key: 'WALK_IN', label: 'خارجي' },
+                        { key: 'NONE', label: T.none },
+                        { key: 'SYSTEM', label: T.registered },
+                        { key: 'WALK_IN', label: T.walkIn },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -697,7 +702,7 @@ export default function TransfersClient() {
 
                 {form.senderPersonSource === 'SYSTEM' && (
                   <Select
-                    label="الشخص *"
+                    label={T.personLabel}
                     value={form.senderPersonPartyId}
                     onChange={(e) => {
                       const id = e.target.value;
@@ -712,7 +717,7 @@ export default function TransfersClient() {
                     }}
                     error={fieldErrors.senderPersonPartyId}
                   >
-                    <option value="">اختر</option>
+                    <option value="">{C.select}</option>
                     {personParties.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.code})
@@ -724,13 +729,13 @@ export default function TransfersClient() {
                 {form.senderPersonSource === 'WALK_IN' && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <Input
-                      label="الاسم *"
+                      label={T.fullNameLabel}
                       value={form.senderFullName}
                       onChange={(e) => setForm((f) => ({ ...f, senderFullName: e.target.value }))}
                       error={fieldErrors.senderFullName}
                     />
                     <Input
-                      label="الهاتف *"
+                      label={T.phoneLabel}
                       dir="ltr"
                       value={form.senderPhone}
                       onChange={(e) => setForm((f) => ({ ...f, senderPhone: e.target.value }))}
@@ -738,7 +743,7 @@ export default function TransfersClient() {
                       className="text-left"
                     />
                     <Input
-                      label="الرقم الوطني *"
+                      label={T.nationalIdLabel}
                       dir="ltr"
                       value={form.senderNationalId}
                       onChange={(e) => setForm((f) => ({ ...f, senderNationalId: e.target.value }))}
@@ -750,7 +755,7 @@ export default function TransfersClient() {
               </>
             ) : (
               <Select
-                label="الشخص *"
+                label={T.personLabel}
                 value={form.senderPartyId}
                 onChange={(e) => {
                   const id = e.target.value;
@@ -765,7 +770,7 @@ export default function TransfersClient() {
                 }}
                 error={fieldErrors.senderPartyId}
               >
-                <option value="">اختر</option>
+                <option value="">{C.select}</option>
                 {personParties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.code}){p.phone ? ` — ${p.phone}` : ''}
@@ -778,12 +783,12 @@ export default function TransfersClient() {
           {/* RECEIVER SECTION */}
           <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-text">المستلم</span>
+              <span className="text-[13px] font-semibold text-text">{T.receiver}</span>
               <div className="flex gap-1.5">
                 {(
                   [
-                    { key: 'OFFICE', label: 'مكتب' },
-                    { key: 'PERSON', label: 'شخص' },
+                    { key: 'OFFICE', label: T.office },
+                    { key: 'PERSON', label: T.person },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -816,12 +821,12 @@ export default function TransfersClient() {
             {form.receiverKind === 'OFFICE' ? (
               <>
                 <Select
-                  label="المكتب *"
+                  label={T.officeLabel}
                   value={form.receiverPartyId}
                   onChange={(e) => setForm((f) => ({ ...f, receiverPartyId: e.target.value }))}
                   error={fieldErrors.receiverPartyId}
                 >
-                  <option value="">اختر</option>
+                  <option value="">{C.select}</option>
                   {officeParties.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} ({p.code})
@@ -831,13 +836,13 @@ export default function TransfersClient() {
 
                 <div>
                   <span className="mb-1.5 block text-[12px] font-medium text-text-secondary">
-                    الشخص *
+                    {T.personLabel}
                   </span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
-                        { key: 'WALK_IN', label: 'خارجي' },
-                        { key: 'SYSTEM', label: 'مسجّل' },
+                        { key: 'WALK_IN', label: T.walkIn },
+                        { key: 'SYSTEM', label: T.registered },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -867,7 +872,7 @@ export default function TransfersClient() {
 
                 {form.receiverPersonSource === 'SYSTEM' ? (
                   <Select
-                    label="الشخص *"
+                    label={T.personLabel}
                     value={form.receiverPersonPartyId}
                     onChange={(e) => {
                       const id = e.target.value;
@@ -882,7 +887,7 @@ export default function TransfersClient() {
                     }}
                     error={fieldErrors.receiverPersonPartyId}
                   >
-                    <option value="">اختر</option>
+                    <option value="">{C.select}</option>
                     {personParties.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.code})
@@ -892,13 +897,13 @@ export default function TransfersClient() {
                 ) : (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <Input
-                      label="الاسم *"
+                      label={T.fullNameLabel}
                       value={form.receiverFullName}
                       onChange={(e) => setForm((f) => ({ ...f, receiverFullName: e.target.value }))}
                       error={fieldErrors.receiverFullName}
                     />
                     <Input
-                      label="الهاتف *"
+                      label={T.phoneLabel}
                       dir="ltr"
                       value={form.receiverPhone}
                       onChange={(e) => setForm((f) => ({ ...f, receiverPhone: e.target.value }))}
@@ -906,7 +911,7 @@ export default function TransfersClient() {
                       className="text-left"
                     />
                     <Input
-                      label="الرقم الوطني *"
+                      label={T.nationalIdLabel}
                       dir="ltr"
                       value={form.receiverNationalId}
                       onChange={(e) => setForm((f) => ({ ...f, receiverNationalId: e.target.value }))}
@@ -918,7 +923,7 @@ export default function TransfersClient() {
               </>
             ) : (
               <Select
-                label="الشخص *"
+                label={T.personLabel}
                 value={form.receiverPartyId}
                 onChange={(e) => {
                   const id = e.target.value;
@@ -933,7 +938,7 @@ export default function TransfersClient() {
                 }}
                 error={fieldErrors.receiverPartyId}
               >
-                <option value="">اختر</option>
+                <option value="">{C.select}</option>
                 {personParties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.code}){p.phone ? ` — ${p.phone}` : ''}
@@ -947,7 +952,7 @@ export default function TransfersClient() {
           <div className="space-y-3 rounded-xl border border-border bg-surface p-3.5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Select
-                label="عملة الإرسال *"
+                label={T.sendCurrency}
                 value={form.currencyId}
                 onChange={(e) => {
                   const nextCurr = e.target.value;
@@ -972,7 +977,7 @@ export default function TransfersClient() {
                 }}
                 error={fieldErrors.currencyId}
               >
-                <option value="">اختر</option>
+                <option value="">{C.select}</option>
                 {currencies.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code} ({c.symbol})
@@ -981,7 +986,7 @@ export default function TransfersClient() {
               </Select>
 
               <Input
-                label="المبلغ *"
+                label={`${C.amount} *`}
                 type="number"
                 step="any"
                 dir="ltr"
@@ -995,7 +1000,7 @@ export default function TransfersClient() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Select
-                label="عملة الاستلام *"
+                label={T.receiveCurrency}
                 value={form.receiverCurrencyId || form.currencyId}
                 onChange={(e) => {
                   const nextRecv = e.target.value;
@@ -1020,7 +1025,7 @@ export default function TransfersClient() {
 
               <div className="space-y-1.5">
                 <span className="block text-[13px] font-medium text-text-secondary">
-                  مبلغ الاستلام
+                  {T.receiveAmount}
                 </span>
                 <div className="flex h-[46px] items-center justify-between rounded-xl border border-border bg-card px-3.5 text-[15px] font-semibold text-success tabular-nums">
                   <bdi dir="ltr">
@@ -1039,7 +1044,7 @@ export default function TransfersClient() {
             {preview.isCrossCurrency && (
               <div className="space-y-1">
                 <Input
-                  label="سعر الصرف (تلقائي / يدوي)"
+                  label={T.exchangeRateOverride}
                   type="number"
                   step="any"
                   dir="ltr"
@@ -1055,9 +1060,9 @@ export default function TransfersClient() {
                       Math.abs(preview.payoutRateDiffPct) > 1 ? 'text-error' : 'text-text-secondary'
                     }`}
                   >
-                    المعتمد {preview.payoutSystemRate}، الفرق{' '}
+                    {preview.payoutSystemRate} •{' '}
                     <span dir="ltr">{preview.payoutRateDiffPct.toFixed(2)}%</span>
-                    {Math.abs(preview.payoutRateDiffPct) > 1 && ' — يحتاج المدير'}
+                    {Math.abs(preview.payoutRateDiffPct) > 1 && ` — ${T.rateNeedsAdmin}`}
                   </div>
                 )}
               </div>
@@ -1068,9 +1073,9 @@ export default function TransfersClient() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {/* Sender Commission */}
             <div className="space-y-2.5 rounded-xl border border-border bg-surface p-3.5">
-              <div className="text-[12px] font-semibold text-text">عمولة المرسل</div>
+              <div className="text-[12px] font-semibold text-text">{T.senderFee}</div>
               <Input
-                label="القيمة *"
+                label={T.feeValue}
                 type="number"
                 step="any"
                 min="0"
@@ -1082,7 +1087,7 @@ export default function TransfersClient() {
                 className="text-left tabular-nums"
               />
               <Select
-                label="العملة"
+                label={C.currency}
                 value={form.senderFeeCurrencyId || form.currencyId}
                 onChange={(e) => setForm((f) => ({ ...f, senderFeeCurrencyId: e.target.value }))}
               >
@@ -1095,8 +1100,8 @@ export default function TransfersClient() {
               <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
-                    { key: 'FOR_SYSTEM', label: 'يدفعها' },
-                    { key: 'BY_SYSTEM', label: 'يأخذها' },
+                    { key: 'FOR_SYSTEM', label: T.feePays },
+                    { key: 'BY_SYSTEM', label: T.feeTakes },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -1117,9 +1122,9 @@ export default function TransfersClient() {
 
             {/* Receiver Commission */}
             <div className="space-y-2.5 rounded-xl border border-border bg-surface p-3.5">
-              <div className="text-[12px] font-semibold text-text">عمولة المستلم</div>
+              <div className="text-[12px] font-semibold text-text">{T.receiverFee}</div>
               <Input
-                label="القيمة *"
+                label={T.feeValue}
                 type="number"
                 step="any"
                 min="0"
@@ -1131,7 +1136,7 @@ export default function TransfersClient() {
                 className="text-left tabular-nums"
               />
               <Select
-                label="العملة"
+                label={C.currency}
                 value={form.receiverFeeCurrencyId || form.receiverCurrencyId || form.currencyId}
                 onChange={(e) => setForm((f) => ({ ...f, receiverFeeCurrencyId: e.target.value }))}
               >
@@ -1144,8 +1149,8 @@ export default function TransfersClient() {
               <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
-                    { key: 'FOR_SYSTEM', label: 'يدفعها' },
-                    { key: 'BY_SYSTEM', label: 'يأخذها' },
+                    { key: 'FOR_SYSTEM', label: T.feePays },
+                    { key: 'BY_SYSTEM', label: T.feeTakes },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -1167,11 +1172,11 @@ export default function TransfersClient() {
 
           {/* LIVE PREVIEW */}
           <div className="rounded-xl border border-border bg-surface p-3.5 text-[13px] space-y-2 tabular-nums">
-            <div className="text-[12px] font-medium text-text-secondary">الملخص</div>
+            <div className="text-[12px] font-medium text-text-secondary">{T.summary}</div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <div className="text-[11px] text-text-secondary">
-                  على المرسل ({preview.currency?.code ?? ''})
+                  {T.dueFromSender} ({preview.currency?.code ?? ''})
                 </div>
                 <div className="font-semibold text-text">
                   {formatMoney(preview.senderTotalDue, {
@@ -1182,7 +1187,7 @@ export default function TransfersClient() {
               </div>
               <div>
                 <div className="text-[11px] text-text-secondary">
-                  للمستلم ({preview.receiverCurrency?.code ?? ''})
+                  {T.dueToReceiver} ({preview.receiverCurrency?.code ?? ''})
                 </div>
                 <div className="font-semibold text-success">
                   {formatMoney(preview.receiverTotalDue, {
@@ -1194,32 +1199,32 @@ export default function TransfersClient() {
 
               {!preview.isSameCurrencySenderFee && toDecimal(preview.senderFeeAmount).gt(0) && (
                 <div className="col-span-2 rounded-lg border border-warning/30 bg-warning-tint px-3 py-1.5 text-[12px]">
-                  عمولة المرسل:{' '}
+                  {T.senderFee}:{' '}
                   <strong>
                     {formatMoney(preview.senderFeeAmount, {
                       symbol: preview.senderFeeCurrency?.symbol,
                       decimals: preview.senderFeeCurrency?.decimalPlaces ?? 2,
                     })}
                   </strong>{' '}
-                  ({preview.senderFeeDirection === 'FOR_SYSTEM' ? 'يدفعها' : 'يأخذها'})
+                  ({preview.senderFeeDirection === 'FOR_SYSTEM' ? T.feePays : T.feeTakes})
                 </div>
               )}
 
               {!preview.isSameCurrencyReceiverFee && toDecimal(preview.receiverFeeAmount).gt(0) && (
                 <div className="col-span-2 rounded-lg border border-warning/30 bg-warning-tint px-3 py-1.5 text-[12px]">
-                  عمولة المستلم:{' '}
+                  {T.receiverFee}:{' '}
                   <strong>
                     {formatMoney(preview.receiverFeeAmount, {
                       symbol: preview.receiverFeeCurrency?.symbol,
                       decimals: preview.receiverFeeCurrency?.decimalPlaces ?? 2,
                     })}
                   </strong>{' '}
-                  ({preview.receiverFeeDirection === 'FOR_SYSTEM' ? 'يدفعها' : 'يأخذها'})
+                  ({preview.receiverFeeDirection === 'FOR_SYSTEM' ? T.feePays : T.feeTakes})
                 </div>
               )}
 
               <div>
-                <div className="text-[11px] text-text-secondary">سعر الصرف</div>
+                <div className="text-[11px] text-text-secondary">{T.exchangeRate}</div>
                 <div className="text-text-secondary">
                   {formatMoney(
                     preview.isCrossCurrency ? preview.payoutAppliedRate : preview.appliedRateToBase,
@@ -1229,7 +1234,7 @@ export default function TransfersClient() {
               </div>
               <div>
                 <div className="text-[11px] text-text-secondary">
-                  المكافئ ({baseCurrency?.code ?? 'BASE'})
+                  {T.baseEquivalent} ({baseCurrency?.code ?? 'BASE'})
                 </div>
                 <div className="font-medium text-text">
                   {formatMoney(preview.baseEquivalentAmount, {
@@ -1243,24 +1248,24 @@ export default function TransfersClient() {
 
           <div className="space-y-1.5">
             <label htmlFor="trf-notes" className="block text-[13px] font-medium text-text-secondary">
-              ملاحظات
+              {C.notes}
             </label>
             <textarea
               id="trf-notes"
               rows={2}
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-              placeholder="ملاحظات..."
+              placeholder={C.notesPlaceholder}
               className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[14px] text-text placeholder:text-text-secondary focus:border-primary focus:outline-none"
             />
           </div>
 
           <div className="flex items-center justify-end gap-2 border-t border-divider pt-4">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              إلغاء
+              {C.cancel}
             </Button>
             <Button type="submit" variant="primary" loading={saving}>
-              حفظ
+              {C.save}
             </Button>
           </div>
         </form>
@@ -1270,7 +1275,7 @@ export default function TransfersClient() {
       <Modal
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
-        title={detail ? `حوالة ${detail.referenceNo}` : 'تفاصيل الحوالة'}
+        title={detail ? formatPhrase(T.detailTitle, { ref: detail.referenceNo }) : T.detailFallback}
         subtitle={detail ? formatDateTime(detail.recordedAt) : undefined}
         maxWidthClass="max-w-2xl"
       >
@@ -1302,67 +1307,67 @@ export default function TransfersClient() {
                       onClick={() => setCancelTarget(detail)}
                       icon={<Ban className="h-3.5 w-3.5" strokeWidth={1.75} />}
                     >
-                      إلغاء
+                      {C.cancel}
                     </Button>
                   )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-3.5 text-[13px] sm:grid-cols-2">
                   <div>
-                    <div className="text-text-secondary">المرسل</div>
+                    <div className="text-text-secondary">{T.sender}</div>
                     <div className="mt-0.5 font-medium text-text">
                       {detail.senderParty.name} ({detail.senderParty.code})
                     </div>
                     {detail.senderFullName && (
                       <div className="mt-1 text-[12px] text-text-secondary">
-                        الشخص: <span className="font-medium text-text">{detail.senderFullName}</span>
+                        {T.person}: <span className="font-medium text-text">{detail.senderFullName}</span>
                       </div>
                     )}
                     {(detail.senderPhone || detail.senderNationalId) && (
                       <div className="mt-0.5 text-[11px] text-text-secondary tabular-nums">
-                        {detail.senderPhone ? `هاتف: ${detail.senderPhone}` : ''}
+                        {detail.senderPhone ? `${PHRASES.parties.phone}: ${detail.senderPhone}` : ''}
                         {detail.senderPhone && detail.senderNationalId ? ' • ' : ''}
-                        {detail.senderNationalId ? `وطني: ${detail.senderNationalId}` : ''}
+                        {detail.senderNationalId ? `${PHRASES.parties.nationalId}: ${detail.senderNationalId}` : ''}
                       </div>
                     )}
                     <div className="mt-1.5">
                       <Badge tone={detail.senderSettlementMode === 'ACCOUNT' ? 'info' : 'neutral'}>
                         {detail.senderSettlementMode === 'ACCOUNT'
-                          ? `ذمة: ${detail.senderPersonParty?.name ?? detail.senderParty.name}`
-                          : 'ذمة المكتب'}
+                          ? `${T.senderDhimma}: ${detail.senderPersonParty?.name ?? detail.senderParty.name}`
+                          : T.officeDhimma}
                       </Badge>
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-text-secondary">المستلم</div>
+                    <div className="text-text-secondary">{T.receiver}</div>
                     <div className="mt-0.5 font-medium text-text">
                       {detail.receiverParty.name} ({detail.receiverParty.code})
                     </div>
                     {detail.receiverFullName && (
                       <div className="mt-1 text-[12px] text-text-secondary">
-                        الشخص: <span className="font-medium text-text">{detail.receiverFullName}</span>
+                        {T.person}: <span className="font-medium text-text">{detail.receiverFullName}</span>
                       </div>
                     )}
                     {(detail.receiverPhone || detail.receiverNationalId) && (
                       <div className="mt-0.5 text-[11px] text-text-secondary tabular-nums">
-                        {detail.receiverPhone ? `هاتف: ${detail.receiverPhone}` : ''}
+                        {detail.receiverPhone ? `${PHRASES.parties.phone}: ${detail.receiverPhone}` : ''}
                         {detail.receiverPhone && detail.receiverNationalId ? ' • ' : ''}
-                        {detail.receiverNationalId ? `وطني: ${detail.receiverNationalId}` : ''}
+                        {detail.receiverNationalId ? `${PHRASES.parties.nationalId}: ${detail.receiverNationalId}` : ''}
                       </div>
                     )}
                     <div className="mt-1.5">
                       <Badge tone={detail.receiverSettlementMode === 'ACCOUNT' ? 'success' : 'warning'}>
                         {detail.receiverSettlementMode === 'ACCOUNT'
-                          ? `ذمة: ${detail.receiverPersonParty?.name ?? detail.receiverParty.name}`
-                          : 'أمانة بالمكتب'}
+                          ? `${T.receiverDhimma}: ${detail.receiverPersonParty?.name ?? detail.receiverParty.name}`
+                          : T.officeCustody}
                       </Badge>
                     </div>
                   </div>
 
                   <div className="sm:col-span-2 grid grid-cols-2 gap-2 border-t border-divider pt-2.5 sm:grid-cols-4 tabular-nums">
                     <div>
-                      <div className="text-[11px] text-text-secondary">مبلغ الإرسال</div>
+                      <div className="text-[11px] text-text-secondary">{T.sendAmount}</div>
                       <div className="font-semibold text-text">
                         {formatMoney(detail.amount, {
                           symbol: detail.currency.symbol,
@@ -1371,7 +1376,7 @@ export default function TransfersClient() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-text-secondary">مبلغ الاستلام</div>
+                      <div className="text-[11px] text-text-secondary">{T.receiveAmount}</div>
                       <div className="font-semibold text-success">
                         {formatMoney(detail.receiverAmount ?? detail.amount, {
                           symbol: recvCurr.symbol,
@@ -1380,12 +1385,12 @@ export default function TransfersClient() {
                       </div>
                       {isCross && detail.payoutExchangeRate && (
                         <div className="text-[11px] text-text-secondary">
-                          سعر: {formatMoney(detail.payoutExchangeRate, { decimals: 4 })}
+                          {T.exchangeRate}: {formatMoney(detail.payoutExchangeRate, { decimals: 4 })}
                         </div>
                       )}
                     </div>
                     <div>
-                      <div className="text-[11px] text-text-secondary">عمولة المرسل</div>
+                      <div className="text-[11px] text-text-secondary">{T.senderFee}</div>
                       <div className="font-semibold text-text">
                         {formatMoney(detail.senderFeeAmount ?? 0, {
                           symbol: (detail.senderFeeCurrency ?? detail.currency).symbol,
@@ -1394,12 +1399,12 @@ export default function TransfersClient() {
                       </div>
                       <div className="text-[11px] text-text-secondary">
                         {(detail.senderFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM'
-                          ? 'يدفعها'
-                          : 'يأخذها'}
+                          ? T.feePays
+                          : T.feeTakes}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-text-secondary">عمولة المستلم</div>
+                      <div className="text-[11px] text-text-secondary">{T.receiverFee}</div>
                       <div className="font-semibold text-text">
                         {formatMoney(detail.receiverFeeAmount ?? 0, {
                           symbol: (detail.receiverFeeCurrency ?? recvCurr).symbol,
@@ -1408,15 +1413,15 @@ export default function TransfersClient() {
                       </div>
                       <div className="text-[11px] text-text-secondary">
                         {(detail.receiverFeeDirection ?? 'FOR_SYSTEM') === 'FOR_SYSTEM'
-                          ? 'يدفعها'
-                          : 'يأخذها'}
+                          ? T.feePays
+                          : T.feeTakes}
                       </div>
                     </div>
                   </div>
 
                   {detail.notes && (
                     <div className="sm:col-span-2 border-t border-divider pt-2">
-                      <div className="text-text-secondary">ملاحظات</div>
+                      <div className="text-text-secondary">{C.notes}</div>
                       <div className="mt-0.5 text-text">{detail.notes}</div>
                     </div>
                   )}
@@ -1424,16 +1429,16 @@ export default function TransfersClient() {
 
                 {detailLoading ? (
                   <div className="rounded-xl border border-border bg-surface p-4 text-center text-[13px] text-text-secondary">
-                    جارٍ التحميل...
+                    {C.loading}
                   </div>
                 ) : (
                   <>
                     {detail.allocationSummary && (
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="rounded-xl border border-border bg-surface p-3.5 text-[13px] tabular-nums space-y-1">
-                          <div className="font-semibold text-text">تحصيل المرسل</div>
+                          <div className="font-semibold text-text">{T.senderCollection}</div>
                           <div className="flex justify-between text-text-secondary">
-                            <span>المطلوب:</span>
+                            <span>{T.due}:</span>
                             <span className="text-text">
                               {formatMoney(detail.allocationSummary.senderTotalDue, {
                                 symbol: detail.currency.symbol,
@@ -1442,7 +1447,7 @@ export default function TransfersClient() {
                             </span>
                           </div>
                           <div className="flex justify-between text-text-secondary">
-                            <span>مقبوض:</span>
+                            <span>{T.collected}:</span>
                             <span className="text-success">
                               {formatMoney(detail.allocationSummary.receivedFromSender, {
                                 symbol: detail.currency.symbol,
@@ -1451,7 +1456,7 @@ export default function TransfersClient() {
                             </span>
                           </div>
                           <div className="flex justify-between border-t border-divider pt-1 text-text-secondary">
-                            <span>متبقي:</span>
+                            <span>{C.remaining}:</span>
                             <span className="font-semibold text-warning">
                               {formatMoney(detail.allocationSummary.remainingFromSender, {
                                 symbol: detail.currency.symbol,
@@ -1462,9 +1467,9 @@ export default function TransfersClient() {
                         </div>
 
                         <div className="rounded-xl border border-border bg-surface p-3.5 text-[13px] tabular-nums space-y-1">
-                          <div className="font-semibold text-text">صرف المستلم</div>
+                          <div className="font-semibold text-text">{T.receiverPayout}</div>
                           <div className="flex justify-between text-text-secondary">
-                            <span>المستحق:</span>
+                            <span>{T.entitled}:</span>
                             <span className="text-text">
                               {formatMoney(detail.allocationSummary.receiverTotalDue, {
                                 symbol: recvCurr.symbol,
@@ -1473,7 +1478,7 @@ export default function TransfersClient() {
                             </span>
                           </div>
                           <div className="flex justify-between text-text-secondary">
-                            <span>مدفوع:</span>
+                            <span>{T.paid}:</span>
                             <span className="text-success">
                               {formatMoney(detail.allocationSummary.paidToReceiver, {
                                 symbol: recvCurr.symbol,
@@ -1482,7 +1487,7 @@ export default function TransfersClient() {
                             </span>
                           </div>
                           <div className="flex justify-between border-t border-divider pt-1 text-text-secondary">
-                            <span>متبقي:</span>
+                            <span>{C.remaining}:</span>
                             <span className="font-semibold text-warning">
                               {formatMoney(detail.allocationSummary.remainingToReceiver, {
                                 symbol: recvCurr.symbol,
@@ -1496,7 +1501,7 @@ export default function TransfersClient() {
 
                     {detail.paymentAllocations && detail.paymentAllocations.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[13px] font-semibold text-text">الدفعات</div>
+                        <div className="text-[13px] font-semibold text-text">{T.paymentsSection}</div>
                         <div className="divide-y divide-divider rounded-xl border border-border bg-surface text-[13px]">
                           {detail.paymentAllocations.map((alloc) => {
                             const dirMeta = PAYMENT_DIRECTION_META[alloc.payment.direction];
@@ -1527,7 +1532,7 @@ export default function TransfersClient() {
 
                     {detail.statusHistory && detail.statusHistory.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[13px] font-semibold text-text">سجل الحالة</div>
+                        <div className="text-[13px] font-semibold text-text">{T.statusHistory}</div>
                         <div className="divide-y divide-divider rounded-xl border border-border bg-surface text-[12px]">
                           {detail.statusHistory.map((h) => (
                             <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
@@ -1557,9 +1562,9 @@ export default function TransfersClient() {
       <ReasonModal
         open={Boolean(cancelTarget)}
         onClose={() => setCancelTarget(null)}
-        title={cancelTarget ? `إلغاء ${cancelTarget.referenceNo}` : 'إلغاء الحوالة'}
-        subtitle="للحوالات قيد الانتظار فقط"
-        confirmLabel="تأكيد الإلغاء"
+        title={cancelTarget ? formatPhrase(T.cancelTitle, { ref: cancelTarget.referenceNo }) : T.cancelFallback}
+        subtitle={T.cancelSubtitle}
+        confirmLabel={C.confirmCancel}
         onConfirm={handleCancelTransfer}
       />
     </div>

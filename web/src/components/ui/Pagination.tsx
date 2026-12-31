@@ -1,6 +1,6 @@
 'use client';
 
-import type { PaginationMeta } from '@shared';
+import { PHRASES, type PaginationMeta } from '@shared';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from './Button';
 
@@ -17,9 +17,9 @@ export function Pagination({ meta, onPageChange, disabled = false }: PaginationP
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider px-4 py-3 text-[13px] text-text-secondary">
       <div className="tabular-nums">
-        صفحة <span className="font-medium text-text">{meta.page}</span> من{' '}
-        <span className="font-medium text-text">{totalPages}</span> — الإجمالي{' '}
-        <span className="font-medium text-text">{meta.total}</span>
+        {PHRASES.common.page} <span className="font-medium text-text">{meta.page}</span>{' '}
+        {PHRASES.common.of} <span className="font-medium text-text">{totalPages}</span> —{' '}
+        {PHRASES.common.total} <span className="font-medium text-text">{meta.total}</span>
       </div>
       <div className="flex items-center gap-2">
         <Button
@@ -29,7 +29,7 @@ export function Pagination({ meta, onPageChange, disabled = false }: PaginationP
           onClick={() => onPageChange(meta.page - 1)}
           icon={<ChevronRight className="h-4 w-4" strokeWidth={1.75} />}
         >
-          السابق
+          {PHRASES.common.previous}
         </Button>
         <Button
           variant="secondary"
@@ -37,7 +37,7 @@ export function Pagination({ meta, onPageChange, disabled = false }: PaginationP
           disabled={disabled || meta.page >= totalPages}
           onClick={() => onPageChange(meta.page + 1)}
         >
-          <span>التالي</span>
+          <span>{PHRASES.common.next}</span>
           <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
         </Button>
       </div>

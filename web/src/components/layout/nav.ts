@@ -1,11 +1,11 @@
-import type { PermissionCode } from "@shared";
-import type { LucideIcon } from "lucide-react";
+import { PHRASES, type PermissionCode } from '@shared';
+import type { LucideIcon } from 'lucide-react';
 import {
+  ArrowLeftRight,
   Banknote,
   BookOpenText,
   ClipboardCheck,
   ClipboardList,
-  ArrowLeftRight,
   Coins,
   FileCheck2,
   History,
@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Users,
   Wallet,
-} from "lucide-react";
+} from 'lucide-react';
 
 export interface NavItem {
   href: string;
@@ -30,96 +30,96 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    title: "العمليات المالية",
+    title: PHRASES.nav.sections.operations,
     items: [
-      { href: "/", label: "لوحة التحكم", icon: LayoutDashboard },
+      { href: '/', label: PHRASES.nav.items.dashboard, icon: LayoutDashboard },
       {
-        href: "/transfers",
-        label: "الحوالات",
+        href: '/transfers',
+        label: PHRASES.nav.items.transfers,
         icon: ArrowLeftRight,
-        permissions: ["transfers:read"],
+        permissions: ['transfers:read'],
       },
       {
-        href: "/payments",
-        label: "القبض والدفع",
+        href: '/payments',
+        label: PHRASES.nav.items.payments,
         icon: Banknote,
-        permissions: ["payments:read"],
+        permissions: ['payments:read'],
       },
       {
-        href: "/vouchers",
-        label: "سندات الصرف",
+        href: '/vouchers',
+        label: PHRASES.nav.items.vouchers,
         icon: ArrowLeftRight,
-        permissions: ["ledger:read"],
+        permissions: ['ledger:read'],
       },
       {
-        href: "/cash-counts",
-        label: "جرد الصندوق",
+        href: '/cash-counts',
+        label: PHRASES.nav.items.cashCounts,
         icon: ClipboardCheck,
-        permissions: ["ledger:read"],
+        permissions: ['ledger:read'],
       },
       {
-        href: "/daily-report",
-        label: "الملخص اليومي",
+        href: '/daily-report',
+        label: PHRASES.nav.items.dailyReport,
         icon: ClipboardList,
-        permissions: ["ledger:read"],
+        permissions: ['ledger:read'],
       },
       {
-        href: "/settlements",
-        label: "التسويات",
+        href: '/settlements',
+        label: PHRASES.nav.items.settlements,
         icon: FileCheck2,
-        permissions: ["settlements:read"],
+        permissions: ['settlements:read'],
       },
     ],
   },
   {
-    title: "الحسابات والبيانات",
+    title: PHRASES.nav.sections.accounts,
     items: [
       {
-        href: "/parties",
-        label: "الأطراف والعملاء",
+        href: '/parties',
+        label: PHRASES.nav.items.parties,
         icon: Users,
-        permissions: ["parties:read"],
+        permissions: ['parties:read'],
       },
       {
-        href: "/dhimam",
-        label: "الذمم والأمانات",
+        href: '/dhimam',
+        label: PHRASES.nav.items.dhimam,
         icon: Wallet,
-        permissions: ["ledger:read"],
+        permissions: ['ledger:read'],
       },
       {
-        href: "/ledger",
-        label: "الأرصدة وكشف الحساب",
+        href: '/ledger',
+        label: PHRASES.nav.items.ledger,
         icon: BookOpenText,
-        permissions: ["ledger:read"],
+        permissions: ['ledger:read'],
       },
       {
-        href: "/currencies",
-        label: "العملات وأسعار الصرف",
+        href: '/currencies',
+        label: PHRASES.nav.items.currencies,
         icon: Coins,
-        permissions: ["currencies:read"],
+        permissions: ['currencies:read'],
       },
     ],
   },
   {
-    title: "الإدارة والنظام",
+    title: PHRASES.nav.sections.admin,
     items: [
       {
-        href: "/users",
-        label: "المستخدمون والصلاحيات",
+        href: '/users',
+        label: PHRASES.nav.items.users,
         icon: ShieldCheck,
-        permissions: ["users:read"],
+        permissions: ['users:read'],
       },
       {
-        href: "/audit-logs",
-        label: "سجل التدقيق",
+        href: '/audit-logs',
+        label: PHRASES.nav.items.auditLogs,
         icon: History,
-        permissions: ["audit:read"],
+        permissions: ['audit:read'],
       },
       {
-        href: "/sync",
-        label: "أجهزة المزامنة",
+        href: '/sync',
+        label: PHRASES.nav.items.sync,
         icon: RefreshCw,
-        permissions: ["sync:execute", "audit:read"],
+        permissions: ['sync:execute', 'audit:read'],
       },
     ],
   },

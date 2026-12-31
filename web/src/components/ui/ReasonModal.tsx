@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { reasonSchema, WaseelApiError } from '@shared';
+import { PHRASES, reasonSchema, WaseelApiError } from '@shared';
 import { Alert } from './Alert';
 import { Button } from './Button';
 import { Modal } from './Modal';
@@ -22,7 +22,7 @@ export function ReasonModal({
   title,
   subtitle,
   confirmLabel,
-  placeholder = 'أدخل السبب بالتفصيل (3 أحرف على الأقل)...',
+  placeholder = PHRASES.common.reasonPlaceholder,
   onConfirm,
 }: ReasonModalProps) {
   const [reason, setReason] = useState('');
@@ -45,7 +45,7 @@ export function ReasonModal({
 
     const parsed = reasonSchema.safeParse({ reason });
     if (!parsed.success) {
-      setFieldError(parsed.error.issues[0]?.message ?? 'السبب مطلوب');
+      setFieldError(parsed.error.issues[0]?.message ?? PHRASES.common.reason);
       return;
     }
 
@@ -55,7 +55,7 @@ export function ReasonModal({
       setReason('');
       onClose();
     } catch (err) {
-      setApiError(err instanceof WaseelApiError ? err.message : 'تعذر تنفيذ العملية');
+      setApiError(err instanceof WaseelApiError ? err.message : PHRASES.errors.actionFailed);
     } finally {
       setSubmitting(false);
     }
@@ -68,7 +68,7 @@ export function ReasonModal({
 
         <div className="space-y-1.5">
           <label htmlFor="action-reason" className="block text-[13px] font-medium text-text-secondary">
-            السبب
+            {PHRASES.common.reason}
           </label>
           <textarea
             id="action-reason"
@@ -85,7 +85,7 @@ export function ReasonModal({
 
         <div className="flex items-center justify-end gap-2 border-t border-divider pt-4">
           <Button type="button" variant="secondary" onClick={handleClose} disabled={submitting}>
-            تراجع
+            {PHRASES.common.back}
           </Button>
           <Button type="submit" variant="danger" loading={submitting}>
             {confirmLabel}
