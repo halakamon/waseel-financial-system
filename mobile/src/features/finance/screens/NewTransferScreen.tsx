@@ -66,7 +66,7 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
         placeholderTextColor={colors.placeholder}
         keyboardType={keyboardType}
         style={styles.input}
-        textAlign="right"
+        textAlign="left"
       />
     </View>
   );
@@ -244,3 +244,5 @@ export default function NewTransferScreen({ onBack, onReview }: Props) {
     </SafeAreaView>
   );
 }
+
+

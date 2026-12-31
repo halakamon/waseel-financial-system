@@ -60,7 +60,7 @@ export default function LoginForm({
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
-          textAlign="left"
+          textAlign="right"
           editable={!loading}
         />
       </View>
@@ -74,7 +74,7 @@ export default function LoginForm({
           placeholder={T.passwordPlaceholder}
           placeholderTextColor={colors.placeholder}
           secureTextEntry
-          textAlign="right"
+          textAlign="left"
           editable={!loading}
           onSubmitEditing={onSubmit}
         />
@@ -104,3 +104,4 @@ export default function LoginForm({
     </View>
   );
 }
+

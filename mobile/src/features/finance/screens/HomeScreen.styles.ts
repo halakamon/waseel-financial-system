@@ -82,9 +82,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 18,
     paddingVertical: 16,
+    width: "100%",
     flexDirection: "row",
+    
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     marginBottom: 27,
   },
   primaryText: {
@@ -120,7 +122,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 15,
+    // width: "100%",
     alignItems: "flex-start",
+    
   },
   actionIcon: {
     width: 43,
@@ -137,14 +141,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.warningBackground,
   },
   cardTitle: {
+    width: "100%",
     fontSize: 14,
     fontWeight: "800",
     color: colors.text,
+    textAlign: "left",
   },
+
   cardSubtitle: {
+    width: "100%",
     fontSize: 11,
     color: colors.muted,
     marginTop: 5,
+    textAlign: "left",
   },
   sectionHeader: {
     flexDirection: "row",
@@ -185,7 +194,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   transferTop: {
+    width: "100%",
     flexDirection: "row",
+    justifyContent: "space-between",
+    
     alignItems: "center",
     gap: 11,
   },
@@ -206,7 +218,9 @@ const styles = StyleSheet.create({
     marginVertical: 13,
   },
   transferBottom: {
+    width: "100%",
     flexDirection: "row",
+    
     justifyContent: "space-between",
     alignItems: "center",
   },
@@ -252,3 +266,4 @@ const styles = StyleSheet.create({
 });
 
 export default styles;
+

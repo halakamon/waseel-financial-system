@@ -1,11 +1,9 @@
+import '@/core/rtl';
 import { useEffect } from 'react';
-import { I18nManager } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAuthStore } from '@/core/api';
 
-I18nManager.allowRTL(true);
-I18nManager.forceRTL(true);
 
 function AuthGuard() {
   const router = useRouter();
@@ -36,3 +34,4 @@ export default function RootLayout() {
     </AppProviders>
   );
 }
+

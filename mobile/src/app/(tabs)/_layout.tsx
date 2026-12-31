@@ -1,6 +1,6 @@
-import { Tabs } from 'expo-router';
-import { House, MoreHorizontal } from 'lucide-react-native';
-import { colors } from '../../constants/colors';
+import { Tabs } from "expo-router";
+import { House, MoreHorizontal } from "lucide-react-native";
+import { colors } from "../../constants/colors";
 
 export default function TabsLayout() {
   return (
@@ -10,10 +10,10 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          display: 'flex',
-          height: 76,
-          paddingTop: 9,
-          paddingBottom: 10,
+          display: "flex",
+          height: 65,
+          paddingTop: 5,
+          paddingBottom: 5,
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
@@ -24,7 +24,7 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: "600",
           marginTop: 3,
         },
       }}
@@ -32,7 +32,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'الرئيسية',
+          title: "الرئيسية",
           tabBarIcon: ({ color, size }) => (
             <House color={color} size={size} strokeWidth={2} />
           ),
@@ -41,7 +41,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="more"
         options={{
-          title: 'المزيد',
+          title: "المزيد",
           tabBarIcon: ({ color, size }) => (
             <MoreHorizontal color={color} size={size} strokeWidth={2} />
           ),

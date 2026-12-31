@@ -66,19 +66,19 @@ export default function HomeScreen({
   onViewAllTransfers,
 }: Props) {
   return (
-    <SafeAreaView style={[styles.safeArea, { direction: "rtl" }]}>
+    <SafeAreaView style={[styles.safeArea]}>
       <ScrollView
-        contentContainerStyle={[styles.content, { direction: "rtl" }]}
+        contentContainerStyle={[styles.content]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.header, { direction: "rtl" }]}>
-          <View style={[styles.profile, { direction: "rtl" }]}>
+        <View style={[styles.header]}>
+          <View style={[styles.profile]}>
             <View style={styles.avatar}>
               <Text style={[styles.avatarText, rtlText]}>
                 {userName.trim().charAt(0)}
               </Text>
             </View>
-            <View style={{ alignItems: "flex-end" }}>
+            <View style={{ alignItems: "flex-start" }}>
               <Text style={[styles.userName, rtlText]}>{userName}</Text>
             </View>
           </View>
@@ -96,19 +96,19 @@ export default function HomeScreen({
           </TouchableOpacity>
         </View>
 
-        <View style={[styles.connection, { direction: "rtl" }]}>
+        <View style={[styles.connection]}>
           <CheckCircle2 size={15} color={colors.success} />
           <Text style={[styles.muted, rtlText]}>متصل بالخادم</Text>
           <View style={styles.onlineDot} />
         </View>
 
         <TouchableOpacity
-          style={[styles.primaryButton, { direction: "rtl" }]}
+          style={[styles.primaryButton]}
           onPress={onNewTransfer}
           activeOpacity={0.85}
         >
           <Plus size={23} color={colors.text} />
-          <View style={[styles.primaryText, { alignItems: "flex-end" }]}>
+          <View style={[styles.primaryText, { alignItems: "flex-start" }]}>
             <Text style={[styles.primaryTitle, rtlText]}>حوالة جديدة</Text>
             <Text style={[styles.primarySubtitle, rtlText]}>
               إنشاء وتسجيل حوالة مالية جديدة
@@ -119,9 +119,9 @@ export default function HomeScreen({
 
         <Text style={[styles.sectionTitle, rtlText]}>العمليات السريعة</Text>
 
-        <View style={[styles.quickActions, { direction: "rtl" }]}>
+        <View style={[styles.quickActions]}>
           <TouchableOpacity
-            style={[styles.actionCard, { direction: "rtl" }]}
+            style={[styles.actionCard]}
             onPress={() => {
               logInfo("HOME.RECEIVE.PRESS");
               onReceive?.();
@@ -138,7 +138,7 @@ export default function HomeScreen({
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionCard, { direction: "rtl" }]}
+            style={[styles.actionCard]}
             onPress={() => {
               logInfo("HOME.PAY.PRESS");
               onPay?.();
@@ -155,8 +155,8 @@ export default function HomeScreen({
           </TouchableOpacity>
         </View>
 
-        <View style={[styles.sectionHeader, { direction: "rtl" }]}>
-          <View style={[styles.titleWithBadge, { direction: "rtl" }]}>
+        <View style={[styles.sectionHeader]}>
+          <View style={[styles.titleWithBadge]}>
             <Text style={[styles.sectionTitle, rtlText]}>
               حوالات بانتظار الدفع
             </Text>
@@ -179,7 +179,7 @@ export default function HomeScreen({
         {transfers.map((item) => (
           <TouchableOpacity
             key={item.id}
-            style={[styles.transferCard, { direction: "rtl" }]}
+            style={[styles.transferCard]}
             onPress={() => {
               logInfo("HOME.TRANSFER.PRESS", {
                 transferId: item.id,
@@ -188,11 +188,11 @@ export default function HomeScreen({
             }}
             activeOpacity={0.8}
           >
-            <View style={[styles.transferTop, { direction: "rtl" }]}>
+            <View style={[styles.transferTop]}>
               <View style={styles.transferIcon}>
                 <Wallet size={19} color={colors.success} />
               </View>
-              <View style={[styles.transferInfo, { alignItems: "flex-end" }]}>
+              <View style={[styles.transferInfo, { alignItems: "flex-start" }]}>
                 <Text style={[styles.cardTitle, rtlText]}>{item.name}</Text>
                 <Text style={[styles.cardSubtitle, rtlText]}>{item.id}</Text>
               </View>
@@ -201,8 +201,8 @@ export default function HomeScreen({
 
             <View style={styles.divider} />
 
-            <View style={[styles.transferBottom, { direction: "rtl" }]}>
-              <View style={{ alignItems: "flex-end" }}>
+            <View style={[styles.transferBottom]}>
+              <View style={{ alignItems: "flex-start" }}>
                 <Text style={[styles.cardSubtitle, rtlText]}>{item.date}</Text>
                 <Text style={[styles.amount, rtlText]}>
                   {item.amount}{" "}
@@ -210,19 +210,17 @@ export default function HomeScreen({
                 </Text>
               </View>
 
-              <View style={[styles.pendingBadge, { direction: "rtl" }]}>
+              <View style={[styles.pendingBadge]}>
                 <Clock3 size={13} color={colors.warning} />
-                <Text style={[styles.pendingText, rtlText]}>
-                  بانتظار الدفع
-                </Text>
+                <Text style={[styles.pendingText, rtlText]}>بانتظار الدفع</Text>
               </View>
             </View>
           </TouchableOpacity>
         ))}
 
-        <View style={[styles.syncCard, { direction: "rtl" }]}>
+        <View style={[styles.syncCard]}>
           <RefreshCw size={18} color={colors.success} />
-          <View style={[styles.syncInfo, { alignItems: "flex-end" }]}>
+          <View style={[styles.syncInfo, { alignItems: "flex-start" }]}>
             <Text style={[styles.cardTitle, rtlText]}>المزامنة مكتملة</Text>
             <Text style={[styles.cardSubtitle, rtlText]}>
               جميع البيانات متزامنة مع الخادم
@@ -234,3 +232,5 @@ export default function HomeScreen({
     </SafeAreaView>
   );
 }
+
+

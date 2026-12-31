@@ -1,4 +1,4 @@
-﻿import { StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 const styles = StyleSheet.create({
   root: {
@@ -64,12 +64,12 @@ const styles = StyleSheet.create({
     fontSize: 21,
     fontWeight: '800',
     color: '#172F50',
-    textAlign: 'right',
+    textAlign: 'left',
   },
   description: {
     fontSize: 13,
     color: '#8792A1',
-    textAlign: 'right',
+    textAlign: 'left',
     marginTop: 9,
   },
   field: {
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#34445A',
-    textAlign: 'right',
+    textAlign: 'left',
     marginBottom: 9,
   },
   input: {
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#B33A32',
     fontSize: 13,
-    textAlign: 'right',
+    textAlign: 'left',
   },
   button: {
     height: 55,
@@ -144,3 +144,5 @@ const styles = StyleSheet.create({
 });
 
 export default styles;
+
+

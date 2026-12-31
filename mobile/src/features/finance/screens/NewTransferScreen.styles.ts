@@ -13,7 +13,7 @@ export default StyleSheet.create({
   },
   header: {
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     gap: 13,
     marginBottom: 24,
@@ -52,7 +52,7 @@ export default StyleSheet.create({
   },
   personField: {
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     gap: 10,
     marginBottom: 12,
@@ -81,7 +81,7 @@ export default StyleSheet.create({
   },
   warning: {
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     gap: 8,
     backgroundColor: colors.warningBackground,
@@ -97,7 +97,7 @@ export default StyleSheet.create({
   },
   currencyRow: {
     flexDirection: "row",
-    direction: "rtl",
+    
     gap: 10,
   },
   currencyField: {
@@ -111,7 +111,7 @@ export default StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: 12,
     flexDirection: "row",
-    direction: "rtl",
+    
     justifyContent: "space-between",
     alignItems: "center",
   },
@@ -136,7 +136,7 @@ export default StyleSheet.create({
   },
   summaryLine: {
     flexDirection: "row",
-    direction: "rtl",
+    
     justifyContent: "space-between",
     alignItems: "center",
     marginVertical: 6,
@@ -166,7 +166,7 @@ export default StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.primary,
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
@@ -180,3 +180,5 @@ export default StyleSheet.create({
     fontWeight: "800",
   },
 });
+
+

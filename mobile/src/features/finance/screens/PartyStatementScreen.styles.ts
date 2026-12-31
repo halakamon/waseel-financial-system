@@ -14,7 +14,7 @@ export default StyleSheet.create({
   },
   header: {
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     gap: 13,
     marginBottom: 20,
@@ -47,7 +47,7 @@ export default StyleSheet.create({
   },
   partyTop: {
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     gap: 11,
   },
@@ -61,7 +61,7 @@ export default StyleSheet.create({
   },
   partyInfo: {
     flex: 1,
-    alignItems: "flex-end",
+    alignItems: "flex-start",
   },
   partyName: {
     color: colors.text,
@@ -80,7 +80,7 @@ export default StyleSheet.create({
   },
   balanceHeader: {
     flexDirection: "row",
-    direction: "rtl",
+    
     justifyContent: "space-between",
     alignItems: "center",
   },
@@ -95,7 +95,7 @@ export default StyleSheet.create({
   },
   balances: {
     flexDirection: "row",
-    direction: "rtl",
+    
     gap: 8,
     marginTop: 13,
   },
@@ -126,7 +126,7 @@ export default StyleSheet.create({
   },
   filterHeading: {
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     gap: 7,
     marginBottom: 14,
@@ -144,7 +144,7 @@ export default StyleSheet.create({
   },
   chips: {
     flexDirection: "row",
-    direction: "rtl",
+    
     flexWrap: "wrap",
     gap: 7,
     marginBottom: 10,
@@ -171,7 +171,7 @@ export default StyleSheet.create({
   },
   transactionsHeader: {
     flexDirection: "row",
-    direction: "rtl",
+    
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 12,
@@ -187,7 +187,7 @@ export default StyleSheet.create({
   },
   transaction: {
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     gap: 10,
     backgroundColor: colors.surface,
@@ -212,7 +212,7 @@ export default StyleSheet.create({
   },
   transactionInfo: {
     flex: 1,
-    alignItems: "flex-end",
+    alignItems: "flex-start",
   },
   transactionTitle: {
     color: colors.text,
@@ -246,7 +246,7 @@ export default StyleSheet.create({
     borderRadius: 13,
     backgroundColor: colors.primary,
     flexDirection: "row",
-    direction: "rtl",
+    
     alignItems: "center",
     justifyContent: "center",
     gap: 9,
@@ -258,3 +258,5 @@ export default StyleSheet.create({
     fontWeight: "800",
   },
 });
+
+
