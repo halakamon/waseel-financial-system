@@ -1806,7 +1806,7 @@ export function TransferPartyCard(props: Props) {
 }
 
 function Field({ label, value, onChangeText, keyboardType = 'default', error }: { label: string; value: string; onChangeText: (v: string) => void; keyboardType?: 'default' | 'phone-pad'; error?: string }) {
-  return <View style={styles.field}><AppText style={styles.label}>{label}</AppText><TextInput value={value} onChangeText={onChangeText} keyboardType={keyboardType} style={styles.input} placeholderTextColor={colors.placeholder} textAlign="right" />{!!error && <AppText style={styles.error}>{error}</AppText>}</View>;
+  return <View style={styles.field}><AppText style={styles.label}>{label}</AppText><TextInput value={value} onChangeText={onChangeText} keyboardType={keyboardType} style={styles.input} placeholderTextColor={colors.placeholder}  />{!!error && <AppText style={styles.error}>{error}</AppText>}</View>;
 }
 
 

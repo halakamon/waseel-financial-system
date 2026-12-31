@@ -1,188 +1,329 @@
-import { AppText as Text } from "@/shared/ui/AppText";
-import React from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { AppBar } from "@/shared/ui/AppBar";
-import { ScrollView, TouchableOpacity, View } from "react-native";
-import { colors } from "../../../constants/colors";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  ArrowRight,
-  CheckCircle2,
-  Clock3,
-  Share2,
-  XCircle,
-  Plus,
-  UserRound,
-} from "lucide-react-native";
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  View,
+} from "react-native";
+import { CheckCircle2, Clock3, XCircle, UserRound } from "lucide-react-native";
+
+import { AppText } from "@/shared/ui/AppText";
+import { AppBar } from "@/shared/ui/AppBar";
+import { api } from "@/core/api";
+import { colors } from "@/constants/colors";
+
+import type { Transfer } from "../../../../../shared/types";
 import styles from "./TransferDetailsScreen.styles";
-import { logInfo, logWarn } from "@/core/logging/logger";
 
 type Props = {
+  transferId?: string;
   onBack?: () => void;
-  onAddPayment?: () => void;
-  onShareReceipt?: () => void;
-  onCancelTransfer?: () => void;
-  senderFullName?: string;
-  receiverFullName?: string;
 };
 
-const payments = [
-  {
-    id: "PAY-001",
-    date: "29 ديسمبر 2026 - 10:30 ص",
-    amount: "500.00 USD",
-    status: "مدفوعة",
-  },
-  {
-    id: "PAY-002",
-    date: "28 ديسمبر 2026 - 02:15 م",
-    amount: "250.00 USD",
-    status: "مدفوعة",
-  },
-];
+const STATUS_LABELS: Record<Transfer["status"], string> = {
+  PENDING: "قيد الانتظار",
+  PARTIALLY_PAID: "مدفوعة جزئياً",
+  PAID: "مدفوعة بالكامل",
+  CANCELLED: "ملغاة",
+};
 
-export default function TransferDetailsScreen({
-  onBack,
-  onAddPayment,
-  onShareReceipt,
-  onCancelTransfer,
-  senderFullName,
-  receiverFullName,
-}: Props) {
+function amount(value?: string | number | null) {
+  if (value === undefined || value === null || value === "") return "—";
+
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return String(value);
+
+  return parsed.toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  });
+}
+
+function date(value?: string | null) {
+  if (!value) return "—";
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+
+  return parsed.toLocaleString("ar", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+export default function TransferDetailsScreen({ transferId, onBack }: Props) {
+  const [transfer, setTransfer] = useState<Transfer | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadTransfer = useCallback(
+    async (isRefresh = false) => {
+      if (!transferId) {
+        setError("رقم الحوالة غير موجود.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        if (isRefresh) setRefreshing(true);
+        else setLoading(true);
+
+        setError("");
+        const result = await api.transfers.getById(transferId);
+        setTransfer(result);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "تعذر تحميل تفاصيل الحوالة.",
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [transferId],
+  );
+
+  useEffect(() => {
+    void loadTransfer();
+  }, [loadTransfer]);
+
+  const statusColor =
+    transfer?.status === "PAID"
+      ? colors.success
+      : transfer?.status === "CANCELLED"
+        ? colors.error
+        : colors.warning;
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <AppText style={styles.message}>جاري تحميل تفاصيل الحوالة...</AppText>
+      </View>
+    );
+  }
+
+  if (error || !transfer) {
+    return (
+      <View style={styles.safeArea}>
+        <AppBar title="تفاصيل الحوالة" onBack={onBack} />
+        <View style={styles.center}>
+          <AppText style={styles.error}>
+            {error || "الحوالة غير موجودة."}
+          </AppText>
+          <AppText style={styles.retry} onPress={() => void loadTransfer()}>
+            إعادة المحاولة
+          </AppText>
+        </View>
+      </View>
+    );
+  }
+
+  const senderName =
+    transfer.senderFullName ||
+    transfer.senderPersonParty?.name ||
+    transfer.senderParty?.name ||
+    "—";
+
+  const receiverName =
+    transfer.receiverFullName ||
+    transfer.receiverPersonParty?.name ||
+    transfer.receiverParty?.name ||
+    "—";
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <AppBar title="تفاصيل الحوالة" subtitle="TR-2026-001" onBack={onBack} />
+    <View style={styles.safeArea}>
+      <AppBar
+        title="تفاصيل الحوالة"
+        subtitle={transfer.referenceNo}
+        onBack={onBack}
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void loadTransfer(true)}
+            tintColor={colors.primary}
+          />
+        }
       >
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.back} onPress={onBack}>
-            <ArrowRight size={21} color={colors.text} />
-          </TouchableOpacity>
-          <View>
-            <Text style={styles.title}>تفاصيل الحوالة</Text>
-            <Text style={styles.subtitle}>TR-2026-001</Text>
-          </View>
-        </View>
-
         <View style={styles.statusCard}>
-          <View style={styles.statusIcon}>
-            <Clock3 size={23} color={colors.warning} />
-          </View>
-          <Text style={styles.statusTitle}>مدفوعة جزئياً</Text>
-          <Text style={styles.statusDescription}>
-            تم تسجيل جزء من قيمة الحوالة
-          </Text>
-          <Text style={styles.reference}>الرقم المرجعي: TR-2026-001</Text>
+          {transfer.status === "PAID" ? (
+            <CheckCircle2 size={26} color={statusColor} />
+          ) : transfer.status === "CANCELLED" ? (
+            <XCircle size={26} color={statusColor} />
+          ) : (
+            <Clock3 size={26} color={statusColor} />
+          )}
+
+          <AppText style={[styles.statusTitle, { color: statusColor }]}>
+            {STATUS_LABELS[transfer.status]}
+          </AppText>
+
+          <AppText style={styles.reference}>
+            الرقم المرجعي: {transfer.referenceNo}
+          </AppText>
         </View>
 
         <View style={styles.amountCard}>
           <View style={styles.amountColumn}>
-            <Text style={styles.label}>مبلغ الاستلام</Text>
-            <Text style={styles.amount}>10,125,000</Text>
-            <Text style={styles.currency}>SYP</Text>
+            <AppText style={styles.label}>مبلغ الإرسال</AppText>
+            <AppText style={styles.amount}>{amount(transfer.amount)}</AppText>
+            <AppText style={styles.currency}>
+              {transfer.currency?.code || "—"}
+            </AppText>
           </View>
+
           <View style={styles.amountDivider} />
+
           <View style={styles.amountColumn}>
-            <Text style={styles.label}>مبلغ الإرسال</Text>
-            <Text style={styles.amount}>750.00</Text>
-            <Text style={styles.currency}>USD</Text>
+            <AppText style={styles.label}>مبلغ الاستلام</AppText>
+            <AppText style={styles.amount}>
+              {amount(transfer.receiverAmount ?? transfer.amount)}
+            </AppText>
+            <AppText style={styles.currency}>
+              {transfer.receiverCurrency?.code ||
+                transfer.currency?.code ||
+                "—"}
+            </AppText>
           </View>
+
           <View style={styles.exchange}>
-            <Text style={styles.exchangeText}>سعر الصرف: 13,500</Text>
-            <Text style={styles.exchangeText}>العمولة: 5 USD</Text>
+            <AppText style={styles.exchangeText}>
+              سعر الصرف:{" "}
+              {amount(
+                transfer.payoutExchangeRate || transfer.appliedRateToBase,
+              )}
+            </AppText>
+            <AppText style={styles.exchangeText}>
+              العمولة: {amount(transfer.feeAmount)}{" "}
+              {transfer.feeCurrency?.code || transfer.currency?.code || ""}
+            </AppText>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>أطراف الحوالة</Text>
+          <AppText style={styles.sectionTitle}>أطراف الحوالة</AppText>
+
           <View style={styles.partyRow}>
             <View style={styles.partyIcon}>
               <UserRound size={19} color={colors.success} />
             </View>
             <View style={styles.partyInfo}>
-              <Text style={styles.partyLabel}>المرسل</Text>
-              <Text style={styles.partyName}>{senderFullName || "—"}</Text>
-              <Text style={styles.partyPhone}>09XXXXXXXX</Text>
+              <AppText style={styles.partyLabel}>المرسل</AppText>
+              <AppText style={styles.partyName}>{senderName}</AppText>
+              <AppText style={styles.partyPhone}>
+                {transfer.senderPhone || "—"}
+              </AppText>
             </View>
           </View>
+
           <View style={styles.divider} />
+
           <View style={styles.partyRow}>
             <View style={styles.partyIcon}>
-              <UserRound size={19} color="#34B98A" />
+              <UserRound size={19} color={colors.success} />
             </View>
             <View style={styles.partyInfo}>
-              <Text style={styles.partyLabel}>المستلم</Text>
-              <Text style={styles.partyName}>{receiverFullName || "—"}</Text>
-              <Text style={styles.partyPhone}>09XXXXXXXX</Text>
+              <AppText style={styles.partyLabel}>المستلم</AppText>
+              <AppText style={styles.partyName}>{receiverName}</AppText>
+              <AppText style={styles.partyPhone}>
+                {transfer.receiverPhone || "—"}
+              </AppText>
             </View>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>تقدم الدفع</Text>
-          <View style={styles.progressLabels}>
-            <Text style={styles.progressPercent}>75%</Text>
-            <Text style={styles.progressCaption}>المدفوع من قيمة الحوالة</Text>
+          <AppText style={styles.sectionTitle}>معلومات الحوالة</AppText>
+
+          <View style={styles.infoRow}>
+            <AppText style={styles.infoLabel}>تاريخ التسجيل</AppText>
+            <AppText style={styles.infoValue}>
+              {date(transfer.recordedAt)}
+            </AppText>
           </View>
-          <View style={styles.progressTrack}>
-            <View style={styles.progressFill} />
+
+          <View style={styles.infoRow}>
+            <AppText style={styles.infoLabel}>حالة التسوية</AppText>
+            <AppText style={styles.infoValue}>
+              {transfer.settlementSummary?.isSettled
+                ? "تمت التسوية"
+                : "غير مكتملة"}
+            </AppText>
           </View>
-          <View style={styles.progressNumbers}>
-            <Text style={styles.remaining}>المتبقي: 250 USD</Text>
-            <Text style={styles.paid}>المدفوع: 750 USD</Text>
-          </View>
+
+          {!!transfer.notes && (
+            <View style={styles.notes}>
+              <AppText style={styles.infoLabel}>ملاحظات</AppText>
+              <AppText style={styles.infoValue}>{transfer.notes}</AppText>
+            </View>
+          )}
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>الدفعات المسجلة</Text>
-          {payments.map((payment) => (
-            <View key={payment.id} style={styles.paymentRow}>
-              <View style={styles.paymentIcon}>
-                <CheckCircle2 size={18} color={colors.success} />
+          <AppText style={styles.sectionTitle}>الدفعات المرتبطة</AppText>
+
+          {!transfer.paymentAllocations?.length ? (
+            <AppText style={styles.empty}>
+              لا توجد دفعات مسجلة لهذه الحوالة.
+            </AppText>
+          ) : (
+            transfer.paymentAllocations.map((allocation) => (
+              <View key={allocation.id} style={styles.paymentRow}>
+                <View style={styles.paymentIcon}>
+                  <CheckCircle2 size={18} color={colors.success} />
+                </View>
+
+                <View style={styles.paymentInfo}>
+                  <AppText style={styles.paymentAmount}>
+                    {amount(allocation.allocatedAmount)}{" "}
+                    {transfer.currency?.code || ""}
+                  </AppText>
+                  <AppText style={styles.paymentDate}>
+                    {date(allocation.payment.paidAt)}
+                  </AppText>
+                  <AppText style={styles.paymentId}>
+                    {allocation.payment.referenceNo}
+                  </AppText>
+                </View>
               </View>
-              <View style={styles.paymentInfo}>
-                <Text style={styles.paymentAmount}>{payment.amount}</Text>
-                <Text style={styles.paymentDate}>{payment.date}</Text>
-                <Text style={styles.paymentId}>{payment.id}</Text>
-              </View>
-              <Text style={styles.paidStatus}>{payment.status}</Text>
-            </View>
-          ))}
-          <TouchableOpacity
-            style={styles.addPayment}
-            onPress={() => {
-              logInfo("TRANSFER.DETAILS.ADD_PAYMENT");
-              onAddPayment?.();
-            }}
-          >
-            <Plus size={18} color={colors.onPrimary} />
-            <Text style={styles.addPaymentText}>تسجيل دفعة جديدة</Text>
-          </TouchableOpacity>
+            ))
+          )}
         </View>
 
-        <TouchableOpacity
-          style={styles.shareButton}
-          onPress={() => {
-            logInfo("TRANSFER.DETAILS.SHARE_RECEIPT");
-            onShareReceipt?.();
-          }}
-        >
-          <Share2 size={18} color={colors.primary} />
-          <Text style={styles.shareText}>مشاركة الإيصال</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.cancelButton}
-          onPress={() => {
-            logWarn("TRANSFER.DETAILS.CANCEL_REQUESTED");
-            onCancelTransfer?.();
-          }}
-        >
-          <XCircle size={18} color={colors.error} />
-          <Text style={styles.cancelText}>إلغاء الحوالة</Text>
-        </TouchableOpacity>
+        <View style={styles.section}>
+          <AppText style={styles.sectionTitle}>سجل حالة الحوالة</AppText>
+
+          {!transfer.statusHistory?.length ? (
+            <AppText style={styles.empty}>لا يوجد سجل تغييرات.</AppText>
+          ) : (
+            transfer.statusHistory.map((item) => (
+              <View key={item.id} style={styles.historyRow}>
+                <AppText style={styles.historyStatus}>
+                  {STATUS_LABELS[item.toStatus]}
+                </AppText>
+                <AppText style={styles.paymentDate}>
+                  {date(item.changedAt)}
+                </AppText>
+                {!!item.reason && (
+                  <AppText style={styles.paymentDate}>
+                    السبب: {item.reason}
+                  </AppText>
+                )}
+                {!!item.changedBy?.fullName && (
+                  <AppText style={styles.paymentDate}>
+                    بواسطة: {item.changedBy.fullName}
+                  </AppText>
+                )}
+              </View>
+            ))
+          )}
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

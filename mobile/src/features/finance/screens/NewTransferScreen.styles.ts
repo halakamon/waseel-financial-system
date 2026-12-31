@@ -166,7 +166,7 @@ export default StyleSheet.create({
   },
 
   summaryGrid: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     flexWrap: "wrap",
     rowGap: 16,
     width: "100%",

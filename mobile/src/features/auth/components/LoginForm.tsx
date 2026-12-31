@@ -1,13 +1,8 @@
-import { AppText as Text } from '@/shared/ui/AppText';
-import {
-  ActivityIndicator,
-  Pressable,
-  TextInput,
-  View,
-} from 'react-native';
-import styles from '../screens/LoginScreen.styles';
-import { ShieldCheck } from 'lucide-react-native';
-import { colors } from '../../../constants/colors';
+﻿import { AppText as Text } from "@/shared/ui/AppText";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import styles from "../screens/LoginScreen.styles";
+import { ShieldCheck } from "lucide-react-native";
+import { colors } from "../../../constants/colors";
 
 type Props = {
   email: string;
@@ -20,13 +15,13 @@ type Props = {
 };
 
 const T = {
-  title: 'مرحباً بك في وسيل',
-  description: 'أدخل بياناتك للوصول إلى حسابك',
-  email: 'البريد الإلكتروني',
-  emailPlaceholder: 'اكتب بريدك الإلكتروني',
-  password: 'كلمة المرور',
-  passwordPlaceholder: 'اكتب كلمة المرور',
-  submit: 'دخول إلى الحساب',
+  title: "مرحباً بك في وسيل",
+  description: "أدخل بياناتك للوصول إلى حسابك",
+  email: "البريد الإلكتروني",
+  emailPlaceholder: "اكتب بريدك الإلكتروني",
+  password: "كلمة المرور",
+  passwordPlaceholder: "اكتب كلمة المرور",
+  submit: "دخول إلى الحساب",
 };
 
 export default function LoginForm({
@@ -43,10 +38,10 @@ export default function LoginForm({
       <View style={styles.cardHeader}>
         <Text style={styles.title}>{T.title}</Text>
         <Text style={styles.description}>{T.description}</Text>
-    <View style={styles.security}>
-  <ShieldCheck size={17} color={colors.security} />
-  <Text style={styles.securityText}>اتصال آمن ومحمي</Text>
-</View>
+        <View style={styles.security}>
+          <ShieldCheck size={17} color={colors.security} />
+          <Text style={styles.securityText}>اتصال آمن ومحمي</Text>
+        </View>
       </View>
 
       <View style={styles.field}>
@@ -60,7 +55,6 @@ export default function LoginForm({
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
-          textAlign="right"
           editable={!loading}
         />
       </View>
@@ -104,4 +98,3 @@ export default function LoginForm({
     </View>
   );
 }
-

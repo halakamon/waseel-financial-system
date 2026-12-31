@@ -46,7 +46,6 @@ export function TransferFeeCard({
             onChangeText={onAmountChange}
             keyboardType="decimal-pad"
             style={styles.input}
-            textAlign="right"
             placeholder="0"
             placeholderTextColor={colors.placeholder}
           />

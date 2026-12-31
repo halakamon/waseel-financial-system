@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { House, MoreHorizontal } from "lucide-react-native";
+import { House, MoreHorizontal, ArrowLeftRight } from "lucide-react-native";
 import { colors } from "../../constants/colors";
 
 export default function TabsLayout() {
@@ -38,6 +38,17 @@ export default function TabsLayout() {
           ),
         }}
       />
+
+      <Tabs.Screen
+        name="transfers"
+        options={{
+          title: "الحوالات",
+          tabBarIcon: ({ color, size }) => (
+            <ArrowLeftRight color={color} size={size} strokeWidth={2} />
+          ),
+        }}
+      />
+
       <Tabs.Screen
         name="more"
         options={{

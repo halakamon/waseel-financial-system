@@ -363,7 +363,6 @@ export default function NewTransferScreen({ onBack, onSubmit }: Props) {
               onChangeText={setAmount}
               keyboardType="decimal-pad"
               style={styles.inputOnBackground}
-              textAlign="right"
             />
           </View>
         </View>
@@ -390,7 +389,6 @@ export default function NewTransferScreen({ onBack, onSubmit }: Props) {
               onChangeText={setPayoutRate}
               keyboardType="decimal-pad"
               style={styles.inputOnBackground}
-              textAlign="right"
             />
           </View>
         </View>
