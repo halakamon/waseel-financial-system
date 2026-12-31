@@ -191,6 +191,9 @@ export interface Transfer {
   receiverNationalId?: string | null;
   currencyId: string;
   amount: string;
+  receiverCurrencyId?: string;
+  receiverAmount?: string;
+  payoutExchangeRate?: string;
   feeAmount: string;
   feeCurrencyId?: string;
   feeDirection?: FeeDirection;
@@ -221,6 +224,7 @@ export interface Transfer {
   senderPersonParty?: (PartyRef & { type?: PartyType }) | null;
   receiverPersonParty?: (PartyRef & { type?: PartyType }) | null;
   currency: CurrencyRef;
+  receiverCurrency?: CurrencyRef;
   feeCurrency?: CurrencyRef;
   createdBy?: { id: string; fullName: string; email?: string };
   isSettled?: boolean;
@@ -262,6 +266,7 @@ export interface Payment {
   createdById: string;
   party: PartyRef;
   currency: CurrencyRef;
+  receiverCurrency?: CurrencyRef;
   feeCurrency?: CurrencyRef;
   createdBy?: { id: string; fullName: string; email?: string };
   allocations?: PaymentAllocationDetail[];
@@ -312,6 +317,7 @@ export interface Settlement {
   createdById: string;
   party: PartyRef;
   currency: CurrencyRef;
+  receiverCurrency?: CurrencyRef;
   feeCurrency?: CurrencyRef;
   createdBy?: { id: string; fullName: string; email?: string };
   reviewedBy?: { id: string; fullName: string; email?: string } | null;
@@ -600,6 +606,9 @@ export interface AccountEntry {
   transferId?: string | null;
   currencyId: string;
   amount: string;
+  receiverCurrencyId?: string;
+  receiverAmount?: string;
+  payoutExchangeRate?: string;
   appliedRateToBase: string;
   baseEquivalentAmount: string;
   dueDate?: string | null;

@@ -217,7 +217,7 @@ export class LedgerService {
 
           UNION ALL
 
-          SELECT -amount AS delta
+          SELECT -receiver_amount AS delta
           FROM transfers
           WHERE (
               CASE
@@ -226,7 +226,7 @@ export class LedgerService {
                 ELSE receiver_party_id
               END
             ) = ${partyId}::uuid
-            AND currency_id = ${query.currencyId}::uuid
+            AND receiver_currency_id = ${query.currencyId}::uuid
             AND status <> 'CANCELLED'
             AND recorded_at < ${fromDate}::timestamptz
 
@@ -345,8 +345,8 @@ export class LedgerService {
           'TRANSFER_RECEIVED'::text AS entry_type,
           t.reference_no,
           0::numeric(18,4) AS debit,
-          t.amount AS credit,
-          -t.amount AS delta,
+          t.receiver_amount AS credit,
+          -t.receiver_amount AS delta,
           t.status::text AS status,
           sp.name AS counterparty_name,
           t.sender_full_name,
@@ -361,7 +361,7 @@ export class LedgerService {
               ELSE t.receiver_party_id
             END
           ) = ${partyId}::uuid
-          AND t.currency_id = ${query.currencyId}::uuid
+          AND t.receiver_currency_id = ${query.currencyId}::uuid
           AND t.status <> 'CANCELLED'
 
         UNION ALL

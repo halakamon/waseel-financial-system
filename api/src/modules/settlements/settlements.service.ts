@@ -20,6 +20,8 @@ interface LockedTransferRow {
   sender_party_id: string;
   receiver_party_id: string;
   currency_id: string;
+  receiver_currency_id: string;
+  receiver_amount: string;
   sender_fee_currency_id: string;
   sender_fee_direction: string;
   sender_fee_amount: string;
@@ -113,7 +115,7 @@ export class SettlementsService {
           SELECT id, reference_no,
                  CASE WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL THEN sender_person_party_id ELSE sender_party_id END AS sender_party_id,
                  CASE WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL THEN receiver_person_party_id ELSE receiver_party_id END AS receiver_party_id,
-                 currency_id, sender_fee_currency_id, sender_fee_direction::text, sender_fee_amount::text, receiver_fee_currency_id, receiver_fee_direction::text, receiver_fee_amount::text, amount::text, status
+                 currency_id, receiver_currency_id, receiver_amount::text, sender_fee_currency_id, sender_fee_direction::text, sender_fee_amount::text, receiver_fee_currency_id, receiver_fee_direction::text, receiver_fee_amount::text, amount::text, status
           FROM transfers
           WHERE id = ANY(${sortedTransferIds}::uuid[])
           ORDER BY id ASC
@@ -155,17 +157,20 @@ export class SettlementsService {
           if (transfer.status === TransferStatus.CANCELLED) {
             throw new BadRequestException(`Transfer ${transfer.reference_no} is cancelled`);
           }
-          if (transfer.currency_id !== dto.currencyId) {
-            throw new BadRequestException(
-              `Transfer ${transfer.reference_no} currency does not match settlement currency`,
-            );
-          }
-
           const isSender = transfer.sender_party_id === dto.partyId;
           const isReceiver = transfer.receiver_party_id === dto.partyId;
           if (!isSender && !isReceiver) {
             throw new BadRequestException(
               `Transfer ${transfer.reference_no} does not belong to the settlement party`,
+            );
+          }
+
+          const expectedCurrencyId = isSender
+            ? transfer.currency_id
+            : transfer.receiver_currency_id;
+          if (expectedCurrencyId !== dto.currencyId) {
+            throw new BadRequestException(
+              `Transfer ${transfer.reference_no} currency does not match settlement currency`,
             );
           }
 
@@ -181,20 +186,21 @@ export class SettlementsService {
           });
 
           const alreadyReserved = existingSum._sum.settledAmount ?? new Prisma.Decimal(0);
-          const principalDec = new Prisma.Decimal(transfer.amount);
+          const senderPrincipalDec = new Prisma.Decimal(transfer.amount);
+          const receiverPrincipalDec = new Prisma.Decimal(transfer.receiver_amount);
           const senderFeeDec = new Prisma.Decimal(transfer.sender_fee_amount);
           const receiverFeeDec = new Prisma.Decimal(transfer.receiver_fee_amount);
           const cap = isSender
             ? transfer.sender_fee_currency_id === transfer.currency_id && senderFeeDec.gt(0)
               ? transfer.sender_fee_direction === 'FOR_SYSTEM'
-                ? principalDec.plus(senderFeeDec)
-                : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(senderFeeDec))
-              : principalDec
-            : transfer.receiver_fee_currency_id === transfer.currency_id && receiverFeeDec.gt(0)
+                ? senderPrincipalDec.plus(senderFeeDec)
+                : Prisma.Decimal.max(new Prisma.Decimal(0), senderPrincipalDec.minus(senderFeeDec))
+              : senderPrincipalDec
+            : transfer.receiver_fee_currency_id === transfer.receiver_currency_id && receiverFeeDec.gt(0)
               ? transfer.receiver_fee_direction === 'BY_SYSTEM'
-                ? principalDec.plus(receiverFeeDec)
-                : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(receiverFeeDec))
-              : principalDec;
+                ? receiverPrincipalDec.plus(receiverFeeDec)
+                : Prisma.Decimal.max(new Prisma.Decimal(0), receiverPrincipalDec.minus(receiverFeeDec))
+              : receiverPrincipalDec;
 
           if (alreadyReserved.plus(settledAmount).gt(cap)) {
             throw new BadRequestException(

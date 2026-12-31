@@ -78,10 +78,10 @@ interface LockedTransferCustodyRow {
   receiver_party_id: string;
   receiver_person_party_id: string | null;
   receiver_settlement_mode: SettlementMode;
-  currency_id: string;
+  receiver_currency_id: string;
   receiver_fee_currency_id: string;
   receiver_fee_direction: FeeDirection;
-  amount: string;
+  receiver_amount: string;
   receiver_fee_amount: string;
   applied_rate_to_base: string;
   status: TransferStatus;
@@ -143,16 +143,16 @@ export class DhimamService {
       unclaimed_per_transfer AS (
         SELECT
           t.receiver_party_id AS party_id,
-          t.currency_id,
+          t.receiver_currency_id AS currency_id,
           GREATEST(
             0,
             (
               CASE
-                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
-                  THEN t.amount + t.receiver_fee_amount
-                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
-                  THEN GREATEST(0, t.amount - t.receiver_fee_amount)
-                ELSE t.amount
+                WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
+                  THEN t.receiver_amount + t.receiver_fee_amount
+                WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
+                  THEN GREATEST(0, t.receiver_amount - t.receiver_fee_amount)
+                ELSE t.receiver_amount
               END
             ) - COALESCE(cp.paid_cash, 0) - COALESCE(cd.deposited_amount, 0)
           ) AS remaining_unclaimed
@@ -308,7 +308,7 @@ export class DhimamService {
       conditions.push(Prisma.sql`t.receiver_person_party_id = ${query.personPartyId}::uuid`);
     }
     if (query.currencyId) {
-      conditions.push(Prisma.sql`t.currency_id = ${query.currencyId}::uuid`);
+      conditions.push(Prisma.sql`t.receiver_currency_id = ${query.currencyId}::uuid`);
     }
     if (query.search?.trim()) {
       const pattern = `%${query.search.trim()}%`;
@@ -367,14 +367,14 @@ export class DhimamService {
             c.code AS currency_code,
             c.symbol AS currency_symbol,
             c.decimal_places,
-            t.amount,
+            t.receiver_amount AS amount,
             (
               CASE
-                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
-                  THEN t.amount + t.receiver_fee_amount
-                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
-                  THEN GREATEST(0, t.amount - t.receiver_fee_amount)
-                ELSE t.amount
+                WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
+                  THEN t.receiver_amount + t.receiver_fee_amount
+                WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
+                  THEN GREATEST(0, t.receiver_amount - t.receiver_fee_amount)
+                ELSE t.receiver_amount
               END
             ) AS receiver_due,
             COALESCE(cp.paid_cash, 0) AS paid_cash,
@@ -385,7 +385,7 @@ export class DhimamService {
           JOIN parties rp ON rp.id = t.receiver_party_id
           LEFT JOIN parties spp ON spp.id = t.sender_person_party_id
           LEFT JOIN parties rpp ON rpp.id = t.receiver_person_party_id
-          JOIN currencies c ON c.id = t.currency_id
+          JOIN currencies c ON c.id = t.receiver_currency_id
           LEFT JOIN cash_payouts cp ON cp.transfer_id = t.id
           LEFT JOIN custody_deposits cd ON cd.transfer_id = t.id
           WHERE ${whereClause}
@@ -451,11 +451,11 @@ export class DhimamService {
           AND (
             (
               CASE
-                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
-                  THEN t.amount + t.receiver_fee_amount
-                WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
-                  THEN GREATEST(0, t.amount - t.receiver_fee_amount)
-                ELSE t.amount
+                WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
+                  THEN t.receiver_amount + t.receiver_fee_amount
+                WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
+                  THEN GREATEST(0, t.receiver_amount - t.receiver_fee_amount)
+                ELSE t.receiver_amount
               END
             ) - COALESCE(cp.paid_cash, 0) - COALESCE(cd.deposited_amount, 0)
           ) > 0
@@ -675,10 +675,10 @@ export class DhimamService {
           receiver_party_id,
           receiver_person_party_id,
           receiver_settlement_mode,
-          currency_id,
+          receiver_currency_id,
           receiver_fee_currency_id,
           receiver_fee_direction,
-          amount::text,
+          receiver_amount::text,
           receiver_fee_amount::text,
           applied_rate_to_base::text,
           status
@@ -716,9 +716,9 @@ export class DhimamService {
         }),
       ]);
 
-      const principal = new Prisma.Decimal(transfer.amount);
+      const principal = new Prisma.Decimal(transfer.receiver_amount);
       const fee = new Prisma.Decimal(transfer.receiver_fee_amount);
-      const sameCurrencyFee = transfer.receiver_fee_currency_id === transfer.currency_id && fee.gt(0);
+      const sameCurrencyFee = transfer.receiver_fee_currency_id === transfer.receiver_currency_id && fee.gt(0);
       const receiverDue = sameCurrencyFee
         ? transfer.receiver_fee_direction === FeeDirection.BY_SYSTEM
           ? principal.plus(fee)
@@ -744,7 +744,7 @@ export class DhimamService {
         );
       }
 
-      const rateToBase = new Prisma.Decimal(transfer.applied_rate_to_base);
+      const rateToBase = await this.resolveRateToBase(transfer.receiver_currency_id);
       const baseEquivalentAmount = rateToBase.gt(0)
         ? depositAmount.div(rateToBase).toDecimalPlaces(4)
         : new Prisma.Decimal(0);
@@ -759,7 +759,7 @@ export class DhimamService {
           partyId: transfer.receiver_party_id,
           counterpartyId: dto.personPartyId,
           transferId: transfer.id,
-          currencyId: transfer.currency_id,
+          currencyId: transfer.receiver_currency_id,
           amount: depositAmount,
           appliedRateToBase: rateToBase,
           baseEquivalentAmount,

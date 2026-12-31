@@ -266,6 +266,8 @@ export function createWaseelApi(config: ApiClientConfig) {
         receiverNationalId?: string;
         currencyId: string;
         amount: number;
+        receiverCurrencyId?: string;
+        payoutExchangeRate?: number;
         senderFeeAmount: number;
         senderFeeCurrencyId?: string;
         senderFeeDirection?: FeeDirection;
@@ -333,6 +335,8 @@ export function createWaseelApi(config: ApiClientConfig) {
         direction?: AccountEntryDirection;
         currencyId: string;
         amount: number;
+        receiverCurrencyId?: string;
+        payoutExchangeRate?: number;
         dueDate?: string;
         notes?: string;
       }) => http.request<AccountEntry>('/dhimam/entries', { method: 'POST', body }),

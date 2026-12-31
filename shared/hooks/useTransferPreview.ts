@@ -6,6 +6,8 @@ export function useTransferPreview(params: {
   amount: NumericInput;
   feeAmount?: NumericInput;
   currencyId: string;
+  receiverCurrencyId?: string;
+  payoutExchangeRate?: NumericInput;
   feeCurrencyId?: string;
   feeDirection?: FeeDirection;
   feePartySide?: FeePartySide;
@@ -22,6 +24,8 @@ export function useTransferPreview(params: {
     amount,
     feeAmount = 0,
     currencyId,
+    receiverCurrencyId,
+    payoutExchangeRate,
     feeCurrencyId,
     feeDirection = 'FOR_SYSTEM',
     feePartySide = 'SENDER',
@@ -43,18 +47,29 @@ export function useTransferPreview(params: {
       return { curr, rate };
     };
 
+    const effReceiverCurrId = receiverCurrencyId || currencyId;
+    const isCrossCurrency = Boolean(currencyId && effReceiverCurrId && effReceiverCurrId !== currencyId);
+
     const main = resolveCurrencyRate(currencyId);
+    const recv = resolveCurrencyRate(effReceiverCurrId);
     const effSenderFeeCurrId = senderFeeCurrencyId || feeCurrencyId || currencyId;
-    const effReceiverFeeCurrId = receiverFeeCurrencyId || currencyId;
+    const effReceiverFeeCurrId = receiverFeeCurrencyId || effReceiverCurrId;
     const senderFee = resolveCurrencyRate(effSenderFeeCurrId);
     const receiverFee = resolveCurrencyRate(effReceiverFeeCurrId);
 
     return {
       currency: main.curr,
+      receiverCurrency: recv.curr ?? main.curr,
       feeCurrency: senderFee.curr ?? main.curr,
       senderFeeCurrency: senderFee.curr ?? main.curr,
-      receiverFeeCurrency: receiverFee.curr ?? main.curr,
+      receiverFeeCurrency: receiverFee.curr ?? recv.curr ?? main.curr,
       ...computeTransferPreview(amount, feeAmount, main.rate, {
+        isCrossCurrency,
+        fromSellRate: main.curr?.sellRate,
+        toRateToBase: recv.rate,
+        toBuyRate: recv.curr?.buyRate,
+        toDecimals: recv.curr?.decimalPlaces ?? 2,
+        overridePayoutRate: payoutExchangeRate,
         feeRateToBase: senderFee.rate,
         isSameCurrencyFee: effSenderFeeCurrId === currencyId,
         feeDirection,
@@ -65,7 +80,7 @@ export function useTransferPreview(params: {
         senderFeeDirection,
         receiverFeeAmount,
         receiverFeeRateToBase: receiverFee.rate,
-        isSameCurrencyReceiverFee: effReceiverFeeCurrId === currencyId,
+        isSameCurrencyReceiverFee: effReceiverFeeCurrId === effReceiverCurrId,
         receiverFeeDirection,
       }),
     };
@@ -73,6 +88,8 @@ export function useTransferPreview(params: {
     amount,
     feeAmount,
     currencyId,
+    receiverCurrencyId,
+    payoutExchangeRate,
     feeCurrencyId,
     feeDirection,
     feePartySide,

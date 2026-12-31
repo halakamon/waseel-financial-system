@@ -1,4 +1,4 @@
-import { ids, ledger, prisma, reset, transfers } from './world';
+import { ids, ledger, payout, prisma, reset, transfers } from './world';
 
 beforeEach(reset);
 afterAll(() => prisma.$disconnect());
@@ -95,4 +95,63 @@ test('registered person linked under an office routes dhimma to the person, not 
   expect(await balance(ids.office, ids.usd)).toBe(310);
   expect(await balance(office2.id, ids.usd)).toBe(0);
   expect(await balance(ids.person, ids.usd)).toBe(-305);
+});
+test('cross-currency receiving uses buy/sell rates, enforces 1% non-admin cap, and pays out in receiver currency', async () => {
+  await prisma.currency.update({ where: { id: ids.syp }, data: { buyRate: 13900, sellRate: 14100 } });
+  const office2 = await prisma.party.create({ data: { code: 'OFF-2', name: 'Office 2', type: 'COMPANY' } });
+
+  // Non-admin cannot override rate by more than 1%
+  await expect(
+    transfers.create(
+      {
+        senderPartyId: ids.office,
+        receiverPartyId: office2.id,
+        currencyId: ids.usd,
+        amount: 100,
+        receiverCurrencyId: ids.syp,
+        payoutExchangeRate: 14200,
+        senderFeeAmount: 5,
+        receiverFeeAmount: 0,
+        receiverFullName: 'Receiver Name',
+        receiverPhone: '+963944000111',
+        receiverNationalId: '11223344',
+      },
+      ids.user,
+    ),
+  ).rejects.toThrow('أكثر من 1%');
+
+  // Auto-calculated using SYP buyRate (13900): 100 USD -> 1,390,000 SYP
+  const trf = await transfers.create(
+    {
+      senderPartyId: ids.office,
+      receiverPartyId: office2.id,
+      currencyId: ids.usd,
+      amount: 100,
+      receiverCurrencyId: ids.syp,
+      senderFeeAmount: 5,
+      receiverFeeAmount: 10_000,
+      receiverFeeDirection: 'FOR_SYSTEM',
+      receiverFullName: 'Receiver Name',
+      receiverPhone: '+963944000111',
+      receiverNationalId: '11223344',
+    },
+    ids.user,
+  );
+
+  expect(trf.receiverAmount.toString()).toBe('1390000');
+  expect(trf.payoutExchangeRate.toString()).toBe('13900');
+  expect(await balance(ids.office, ids.usd)).toBe(105);
+  expect(await balance(office2.id, ids.syp)).toBe(-1_380_000);
+
+  // Payout allocation in SYP marks transfer PAID
+  await payout(1_380_000, {
+    partyId: office2.id,
+    currencyId: ids.syp,
+    method: 'BANK_TRANSFER',
+    allocations: [{ transferId: trf.id, allocatedAmount: 1_380_000 }],
+  });
+
+  const saved = await prisma.transfer.findUniqueOrThrow({ where: { id: trf.id } });
+  expect(saved.status).toBe('PAID');
+  expect(await balance(office2.id, ids.syp)).toBe(0);
 });

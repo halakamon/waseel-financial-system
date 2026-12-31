@@ -220,6 +220,7 @@ model Currency {
   feeTransfers         Transfer[]   @relation("TransferFeeCurrency")
   senderFeeTransfers   Transfer[]   @relation("TransferSenderFeeCurrency")
   receiverFeeTransfers Transfer[]   @relation("TransferReceiverFeeCurrency")
+  receiverTransfers    Transfer[]   @relation("TransferReceiverCurrency")
   payments     Payment[]
   settlements    Settlement[]
   accountEntries AccountEntry[]
@@ -270,6 +271,9 @@ model Transfer {
   receiverNationalId        String?        @map("receiver_national_id") @db.VarChar(50)
   currencyId            String         @map("currency_id") @db.Uuid
   amount                Decimal        @db.Decimal(18, 4)
+  receiverCurrencyId    String         @map("receiver_currency_id") @db.Uuid
+  receiverAmount        Decimal        @map("receiver_amount") @db.Decimal(18, 4)
+  payoutExchangeRate    Decimal        @default(1) @map("payout_exchange_rate") @db.Decimal(18, 6)
   feeAmount                 Decimal        @default(0) @map("fee_amount") @db.Decimal(18, 4)
   feeCurrencyId             String         @map("fee_currency_id") @db.Uuid
   feeDirection              FeeDirection   @default(FOR_SYSTEM) @map("fee_direction")
@@ -302,7 +306,8 @@ model Transfer {
   receiverParty       Party                   @relation("TransferReceiver", fields: [receiverPartyId], references: [id])
   senderPersonParty   Party?                  @relation("TransferSenderPerson", fields: [senderPersonPartyId], references: [id])
   receiverPersonParty Party?                  @relation("TransferReceiverPerson", fields: [receiverPersonPartyId], references: [id])
-  currency           Currency                @relation("TransferCurrency", fields: [currencyId], references: [id])
+  currency            Currency                @relation("TransferCurrency", fields: [currencyId], references: [id])
+  receiverCurrency    Currency                @relation("TransferReceiverCurrency", fields: [receiverCurrencyId], references: [id])
   feeCurrency         Currency                @relation("TransferFeeCurrency", fields: [feeCurrencyId], references: [id])
   senderFeeCurrency   Currency                @relation("TransferSenderFeeCurrency", fields: [senderFeeCurrencyId], references: [id])
   receiverFeeCurrency Currency                @relation("TransferReceiverFeeCurrency", fields: [receiverFeeCurrencyId], references: [id])
@@ -317,6 +322,8 @@ model Transfer {
   @@unique([syncDeviceId, clientMutationId])
   @@index([senderPartyId, currencyId, recordedAt])
   @@index([receiverPartyId, currencyId, recordedAt])
+  @@index([receiverPartyId, receiverCurrencyId, recordedAt])
+  @@index([receiverPersonPartyId, receiverCurrencyId, recordedAt])
   @@index([status, recordedAt])
   @@index([feeCurrencyId, recordedAt])
   @@index([senderFeeCurrencyId, recordedAt])

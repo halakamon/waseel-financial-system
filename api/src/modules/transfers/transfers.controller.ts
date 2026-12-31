@@ -33,7 +33,7 @@ export class TransfersController {
     @CurrentUser() actor: AuthenticatedUser,
     @Ip() ip: string,
   ) {
-    return this.transfersService.create(dto, actor.id, ip);
+    return this.transfersService.create(dto, actor.id, ip, undefined, actor.roleName === 'ADMIN');
   }
 
   @Get()

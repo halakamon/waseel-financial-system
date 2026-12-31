@@ -87,6 +87,17 @@ export class CreateTransferDto {
   @IsPositive()
   amount!: number;
 
+  @ApiPropertyOptional({ description: 'Receiving currency UUID; defaults to transfer currencyId' })
+  @IsOptional()
+  @IsUUID()
+  receiverCurrencyId?: string;
+
+  @ApiPropertyOptional({ description: 'Optional manual payout exchange rate override (1% cap for non-admins)' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @IsPositive()
+  payoutExchangeRate?: number;
+
   @ApiProperty({ example: 10, description: 'Sender commission amount (required, 0 allowed)' })
   @IsDefined()
   @IsNumber({ maxDecimalPlaces: 4 })

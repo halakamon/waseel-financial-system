@@ -155,8 +155,8 @@ export default function PaymentsClient() {
                 ? t.receiverPersonPartyId
                 : t.receiverPartyId;
             return direction === 'RECEIPT'
-              ? effSender === partyId
-              : effReceiver === partyId;
+              ? effSender === partyId && t.currencyId === currencyId
+              : effReceiver === partyId && (t.receiverCurrencyId ?? t.currencyId) === currencyId;
           }),
         );
       } catch {
@@ -687,7 +687,7 @@ export default function PaymentsClient() {
                         <option value="">اختر الحوالة</option>
                         {candidateTransfers.map((t) => (
                           <option key={t.id} value={t.id}>
-                            {t.referenceNo} — {formatMoney(t.amount, { symbol: t.currency.symbol })}
+                            {t.referenceNo} — {formatMoney(direction === 'RECEIPT' ? t.amount : (t.receiverAmount ?? t.amount), { symbol: (direction === 'RECEIPT' ? t.currency : (t.receiverCurrency ?? t.currency)).symbol })}
                             {t.senderFullName || t.receiverFullName
                               ? ` • ${t.senderFullName || '—'} ← ${t.receiverFullName || '—'}`
                               : ''}{' '}

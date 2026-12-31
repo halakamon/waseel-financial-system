@@ -165,7 +165,7 @@ export default function SettlementsClient() {
               t.receiverSettlementMode === 'ACCOUNT' && t.receiverPersonPartyId
                 ? t.receiverPersonPartyId
                 : t.receiverPartyId;
-            return effSender === partyId || effReceiver === partyId;
+            return (effSender === partyId && t.currencyId === currencyId) || (effReceiver === partyId && (t.receiverCurrencyId ?? t.currencyId) === currencyId);
           }),
         );
         setCandidatePayments(payRes.items.filter((p) => !p.cancelledAt));
@@ -361,11 +361,12 @@ export default function SettlementsClient() {
       t.senderSettlementMode === 'ACCOUNT' && t.senderPersonPartyId
         ? t.senderPersonPartyId
         : t.senderPartyId;
-    const rem =
-      effSender === partyId
-        ? t.settlementSummary.senderRemainingToSettle
-        : t.settlementSummary.receiverRemainingToSettle;
-    return ` — متبقي: ${formatMoney(rem, { symbol: t.currency.symbol })}`;
+    const isSender = effSender === partyId && t.currencyId === currencyId;
+    const rem = isSender
+      ? t.settlementSummary.senderRemainingToSettle
+      : t.settlementSummary.receiverRemainingToSettle;
+    const sym = (isSender ? t.currency : (t.receiverCurrency ?? t.currency)).symbol;
+    return ` — متبقي: ${formatMoney(rem, { symbol: sym })}`;
   }
 
   return (

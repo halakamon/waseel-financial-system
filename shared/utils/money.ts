@@ -68,6 +68,11 @@ export function formatCrossRate(rateInput: NumericInput): string {
 
 export interface TransferPreview {
   amount: string;
+  receiverAmount: string;
+  isCrossCurrency: boolean;
+  payoutSystemRate: string;
+  payoutAppliedRate: string;
+  payoutRateDiffPct: number | null;
   feeAmount: string;
   isSameCurrencyFee: boolean;
   feeDirection: FeeDirection;
@@ -99,6 +104,12 @@ export function computeTransferPreview(
     isSameCurrencyFee?: boolean;
     feeDirection?: FeeDirection;
     feePartySide?: FeePartySide;
+    isCrossCurrency?: boolean;
+    fromSellRate?: NumericInput;
+    toRateToBase?: NumericInput;
+    toBuyRate?: NumericInput;
+    toDecimals?: number;
+    overridePayoutRate?: NumericInput;
     senderFeeAmount?: NumericInput;
     senderFeeRateToBase?: NumericInput;
     isSameCurrencySenderFee?: boolean;
@@ -112,6 +123,52 @@ export function computeTransferPreview(
   const amount = toDecimal(amountInput);
   const rateToBase = toDecimal(rateToBaseInput);
   const zero = new Decimal(0);
+
+  const isCrossCurrency = Boolean(options.isCrossCurrency);
+  let receiverAmount = amount;
+  let payoutSystemRate = new Decimal(1);
+  let payoutAppliedRate = new Decimal(1);
+  let payoutRateDiffPct: number | null = null;
+
+  if (isCrossCurrency) {
+    const toRateToBase = toDecimal(options.toRateToBase);
+    const fromSell = toDecimal(options.fromSellRate);
+    const toBuy = toDecimal(options.toBuyRate);
+    const fromRate = fromSell.gt(0) ? fromSell : rateToBase;
+    const toRate = toBuy.gt(0) ? toBuy : toRateToBase;
+    const toDecimals = options.toDecimals ?? 2;
+
+    if (fromRate.gt(0) && toRate.gt(0)) {
+      const toIsWeaker = toRateToBase.gte(rateToBase);
+      payoutSystemRate = (
+        toIsWeaker ? toRate.div(fromRate) : fromRate.div(toRate)
+      ).toDecimalPlaces(6);
+
+      const override = toDecimal(options.overridePayoutRate);
+      if (override.gt(0)) {
+        payoutAppliedRate = override.toDecimalPlaces(6);
+        receiverAmount = amount.gt(0)
+          ? (toIsWeaker ? amount.mul(override) : amount.div(override)).toDecimalPlaces(toDecimals)
+          : zero;
+        if (payoutSystemRate.gt(0)) {
+          payoutRateDiffPct = override
+            .minus(payoutSystemRate)
+            .div(payoutSystemRate)
+            .mul(100)
+            .toNumber();
+        }
+      } else {
+        payoutAppliedRate = payoutSystemRate;
+        receiverAmount = amount.gt(0)
+          ? amount.mul(toRate).div(fromRate).toDecimalPlaces(toDecimals)
+          : zero;
+      }
+    } else {
+      receiverAmount = zero;
+      payoutSystemRate = zero;
+      payoutAppliedRate = zero;
+    }
+  }
 
   const hasDualFees =
     options.senderFeeAmount !== undefined || options.receiverFeeAmount !== undefined;
@@ -153,12 +210,12 @@ export function computeTransferPreview(
         : Decimal.max(zero, amount.minus(senderFeeAmount));
   }
 
-  let receiverTotalDue = amount;
+  let receiverTotalDue = receiverAmount;
   if (isSameCurrencyReceiverFee && receiverFeeAmount.gt(0)) {
     receiverTotalDue =
       receiverFeeDirection === 'BY_SYSTEM'
-        ? amount.plus(receiverFeeAmount)
-        : Decimal.max(zero, amount.minus(receiverFeeAmount));
+        ? receiverAmount.plus(receiverFeeAmount)
+        : Decimal.max(zero, receiverAmount.minus(receiverFeeAmount));
   }
 
   const baseEquivalent = rateToBase.gt(0) && amount.gt(0) ? amount.div(rateToBase) : zero;
@@ -173,6 +230,11 @@ export function computeTransferPreview(
 
   return {
     amount: amount.toFixed(4),
+    receiverAmount: receiverAmount.toFixed(4),
+    isCrossCurrency,
+    payoutSystemRate: payoutSystemRate.toFixed(6),
+    payoutAppliedRate: payoutAppliedRate.toFixed(6),
+    payoutRateDiffPct,
     feeAmount: senderFeeAmount.toFixed(4),
     isSameCurrencyFee: isSameCurrencySenderFee,
     feeDirection: senderFeeDirection,

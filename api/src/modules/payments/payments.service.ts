@@ -25,6 +25,8 @@ interface LockedTransferRow {
   sender_party_id: string;
   receiver_party_id: string;
   currency_id: string;
+  receiver_currency_id: string;
+  receiver_amount: string;
   sender_fee_currency_id: string;
   sender_fee_direction: string;
   sender_fee_amount: string;
@@ -144,7 +146,7 @@ export class PaymentsService {
           SELECT id, reference_no,
                  CASE WHEN sender_settlement_mode = 'ACCOUNT' AND sender_person_party_id IS NOT NULL THEN sender_person_party_id ELSE sender_party_id END AS sender_party_id,
                  CASE WHEN receiver_settlement_mode = 'ACCOUNT' AND receiver_person_party_id IS NOT NULL THEN receiver_person_party_id ELSE receiver_party_id END AS receiver_party_id,
-                 currency_id, sender_fee_currency_id, sender_fee_direction::text, sender_fee_amount::text, receiver_fee_currency_id, receiver_fee_direction::text, receiver_fee_amount::text, amount::text, status
+                 currency_id, receiver_currency_id, receiver_amount::text, sender_fee_currency_id, sender_fee_direction::text, sender_fee_amount::text, receiver_fee_currency_id, receiver_fee_direction::text, receiver_fee_amount::text, amount::text, status
           FROM transfers
           WHERE id = ANY(${sortedIds}::uuid[])
           ORDER BY id ASC
@@ -166,7 +168,11 @@ export class PaymentsService {
               `Transfer ${transfer.reference_no} is cancelled`,
             );
           }
-          if (transfer.currency_id !== dto.currencyId) {
+          const expectedCurrencyId =
+            dto.direction === PaymentDirection.RECEIPT
+              ? transfer.currency_id
+              : transfer.receiver_currency_id;
+          if (expectedCurrencyId !== dto.currencyId) {
             throw new BadRequestException(
               `Transfer ${transfer.reference_no} currency does not match payment currency`,
             );
@@ -219,21 +225,22 @@ export class PaymentsService {
               custodySum._sum.amount ?? new Prisma.Decimal(0),
             );
           }
-          const principalDec = new Prisma.Decimal(transfer.amount);
+          const senderPrincipalDec = new Prisma.Decimal(transfer.amount);
+          const receiverPrincipalDec = new Prisma.Decimal(transfer.receiver_amount);
           const senderFeeDec = new Prisma.Decimal(transfer.sender_fee_amount);
           const receiverFeeDec = new Prisma.Decimal(transfer.receiver_fee_amount);
           const maxCap =
             dto.direction === PaymentDirection.RECEIPT
               ? transfer.sender_fee_currency_id === transfer.currency_id && senderFeeDec.gt(0)
                 ? transfer.sender_fee_direction === 'FOR_SYSTEM'
-                  ? principalDec.plus(senderFeeDec)
-                  : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(senderFeeDec))
-                : principalDec
-              : transfer.receiver_fee_currency_id === transfer.currency_id && receiverFeeDec.gt(0)
+                  ? senderPrincipalDec.plus(senderFeeDec)
+                  : Prisma.Decimal.max(new Prisma.Decimal(0), senderPrincipalDec.minus(senderFeeDec))
+                : senderPrincipalDec
+              : transfer.receiver_fee_currency_id === transfer.receiver_currency_id && receiverFeeDec.gt(0)
                 ? transfer.receiver_fee_direction === 'BY_SYSTEM'
-                  ? principalDec.plus(receiverFeeDec)
-                  : Prisma.Decimal.max(new Prisma.Decimal(0), principalDec.minus(receiverFeeDec))
-                : principalDec;
+                  ? receiverPrincipalDec.plus(receiverFeeDec)
+                  : Prisma.Decimal.max(new Prisma.Decimal(0), receiverPrincipalDec.minus(receiverFeeDec))
+                : receiverPrincipalDec;
 
           const newTotal = alreadyAllocated.plus(allocAmount);
           if (newTotal.gt(maxCap)) {
@@ -466,13 +473,13 @@ export class PaymentsService {
     );
 
     const sameCurrencyFee =
-      transfer.receiverFeeCurrencyId === transfer.currencyId &&
+      transfer.receiverFeeCurrencyId === transfer.receiverCurrencyId &&
       transfer.receiverFeeAmount.gt(0);
     const receiverDue = !sameCurrencyFee
-      ? transfer.amount
+      ? transfer.receiverAmount
       : transfer.receiverFeeDirection === 'BY_SYSTEM'
-        ? transfer.amount.plus(transfer.receiverFeeAmount)
-        : Prisma.Decimal.max(zero, transfer.amount.minus(transfer.receiverFeeAmount));
+        ? transfer.receiverAmount.plus(transfer.receiverFeeAmount)
+        : Prisma.Decimal.max(zero, transfer.receiverAmount.minus(transfer.receiverFeeAmount));
 
     const nextStatus = covered.lte(0)
       ? TransferStatus.PENDING

@@ -35,6 +35,7 @@ export interface TransferSettlementSummary {
 interface TransferSettlementAggRow {
   transfer_id: string;
   party_id: string;
+  currency_id: string;
   status: string;
   sum_amount: string;
 }
@@ -52,22 +53,32 @@ export class TransfersService {
     actorId: string,
     ipAddress?: string,
     syncDeviceId?: string,
+    isAdmin = false,
   ) {
     if (dto.senderPartyId === dto.receiverPartyId) {
       throw new BadRequestException('طرف الإرسال وطرف الاستلام يجب أن يكونا مختلفين');
     }
 
-    const [sender, receiver, senderPerson, receiverPerson, rateInfo] = await Promise.all([
-      this.prisma.party.findUnique({ where: { id: dto.senderPartyId } }),
-      this.prisma.party.findUnique({ where: { id: dto.receiverPartyId } }),
-      dto.senderPersonPartyId
-        ? this.prisma.party.findUnique({ where: { id: dto.senderPersonPartyId } })
-        : Promise.resolve(null),
-      dto.receiverPersonPartyId
-        ? this.prisma.party.findUnique({ where: { id: dto.receiverPersonPartyId } })
-        : Promise.resolve(null),
-      this.exchangeRatesService.resolveRateToBase(dto.currencyId),
-    ]);
+    const receiverCurrencyId = dto.receiverCurrencyId ?? dto.currencyId;
+
+    const [sender, receiver, senderPerson, receiverPerson, rateInfo, receiverRateInfo, pairCurrencies] =
+      await Promise.all([
+        this.prisma.party.findUnique({ where: { id: dto.senderPartyId } }),
+        this.prisma.party.findUnique({ where: { id: dto.receiverPartyId } }),
+        dto.senderPersonPartyId
+          ? this.prisma.party.findUnique({ where: { id: dto.senderPersonPartyId } })
+          : Promise.resolve(null),
+        dto.receiverPersonPartyId
+          ? this.prisma.party.findUnique({ where: { id: dto.receiverPersonPartyId } })
+          : Promise.resolve(null),
+        this.exchangeRatesService.resolveRateToBase(dto.currencyId),
+        receiverCurrencyId === dto.currencyId
+          ? Promise.resolve(null)
+          : this.exchangeRatesService.resolveRateToBase(receiverCurrencyId),
+        this.prisma.currency.findMany({
+          where: { id: { in: Array.from(new Set([dto.currencyId, receiverCurrencyId])) } },
+        }),
+      ]);
 
     if (!sender || !sender.isActive) {
       throw new BadRequestException('طرف الإرسال غير موجود أو موقوف');
@@ -88,10 +99,13 @@ export class TransfersService {
       throw new BadRequestException('حساب ذمة المستلم يجب أن يكون من نوع شخص');
     }
 
-    // Resolve settlement mode & person link per manager rules:
-    // - Direct INDIVIDUAL party => ACCOUNT on that person
-    // - COMPANY office + registered person => ACCOUNT on that person
-    // - COMPANY office without registered person => CASH on that office
+    const fromCurr = pairCurrencies.find((c) => c.id === dto.currencyId);
+    const toCurr = pairCurrencies.find((c) => c.id === receiverCurrencyId);
+    if (!fromCurr || !fromCurr.isActive || !toCurr || !toCurr.isActive) {
+      throw new BadRequestException('عملة الإرسال أو الاستلام غير موجودة أو موقوفة');
+    }
+
+    // Resolve sender settlement mode & identity
     let senderSettlementMode: SettlementMode;
     let senderPersonPartyId: string | null = null;
     let senderFullName: string | null = dto.senderFullName?.trim() || null;
@@ -127,6 +141,7 @@ export class TransfersService {
       }
     }
 
+    // Resolve receiver settlement mode & identity
     let receiverSettlementMode: SettlementMode;
     let receiverPersonPartyId: string | null = null;
     let receiverFullName: string | null = dto.receiverFullName?.trim() || null;
@@ -172,24 +187,64 @@ export class TransfersService {
       throw new BadRequestException('ذمة المرسل وذمة المستلم يجب أن تكونا مختلفتين');
     }
 
-    const amount = new Prisma.Decimal(dto.amount.toString());
+    const amount = new Prisma.Decimal(dto.amount.toString()).toDecimalPlaces(4);
+
+    // Compute receiverAmount & payoutExchangeRate using the same Buy/Sell convention as ExchangeVouchersService
+    let receiverAmount = amount;
+    let payoutExchangeRate = new Prisma.Decimal(1);
+
+    if (receiverCurrencyId !== dto.currencyId) {
+      const toRateToBase = receiverRateInfo!.rateToBase;
+      const toIsWeaker = toRateToBase.gte(rateInfo.rateToBase);
+      const fromRate = fromCurr.sellRate ?? rateInfo.rateToBase;
+      const toRate = toCurr.buyRate ?? toRateToBase;
+      const systemRate = (
+        toIsWeaker ? toRate.div(fromRate) : fromRate.div(toRate)
+      ).toDecimalPlaces(6);
+
+      const override = dto.payoutExchangeRate
+        ? new Prisma.Decimal(dto.payoutExchangeRate.toString()).toDecimalPlaces(6)
+        : null;
+
+      if (
+        !isAdmin &&
+        override &&
+        override.minus(systemRate).abs().gt(systemRate.mul('0.01'))
+      ) {
+        throw new BadRequestException(
+          `لا يمكن تعديل سعر الصرف بأكثر من 1% عن السعر المعتمد (${systemRate.toString()})، يلزم المدير`,
+        );
+      }
+
+      payoutExchangeRate = override ?? systemRate;
+      receiverAmount = override
+        ? (toIsWeaker ? amount.mul(override) : amount.div(override)).toDecimalPlaces(
+            toCurr.decimalPlaces,
+          )
+        : amount.mul(toRate).div(fromRate).toDecimalPlaces(toCurr.decimalPlaces);
+
+      if (receiverAmount.lte(0)) {
+        throw new BadRequestException('مبلغ الاستلام صغير جداً للتحويل');
+      }
+    }
+
     const senderFeeAmount = new Prisma.Decimal(dto.senderFeeAmount.toString());
     const senderFeeCurrencyId = dto.senderFeeCurrencyId ?? dto.currencyId;
     const senderFeeDirection = dto.senderFeeDirection ?? FeeDirection.FOR_SYSTEM;
 
     const receiverFeeAmount = new Prisma.Decimal(dto.receiverFeeAmount.toString());
-    const receiverFeeCurrencyId = dto.receiverFeeCurrencyId ?? dto.currencyId;
+    const receiverFeeCurrencyId = dto.receiverFeeCurrencyId ?? receiverCurrencyId;
     const receiverFeeDirection = dto.receiverFeeDirection ?? FeeDirection.FOR_SYSTEM;
 
+    const resolveKnownRate = async (currId: string) => {
+      if (currId === dto.currencyId) return rateInfo;
+      if (currId === receiverCurrencyId && receiverRateInfo) return receiverRateInfo;
+      return this.exchangeRatesService.resolveRateToBase(currId);
+    };
+
     const [senderFeeRateInfo, receiverFeeRateInfo] = await Promise.all([
-      senderFeeCurrencyId === dto.currencyId
-        ? Promise.resolve(rateInfo)
-        : this.exchangeRatesService.resolveRateToBase(senderFeeCurrencyId),
-      receiverFeeCurrencyId === dto.currencyId
-        ? Promise.resolve(rateInfo)
-        : receiverFeeCurrencyId === senderFeeCurrencyId
-          ? this.exchangeRatesService.resolveRateToBase(senderFeeCurrencyId)
-          : this.exchangeRatesService.resolveRateToBase(receiverFeeCurrencyId),
+      resolveKnownRate(senderFeeCurrencyId),
+      resolveKnownRate(receiverFeeCurrencyId),
     ]);
 
     if (
@@ -197,14 +252,14 @@ export class TransfersService {
       senderFeeDirection === FeeDirection.BY_SYSTEM &&
       senderFeeAmount.gt(amount)
     ) {
-      throw new BadRequestException('عمولة المرسل المخصومة بنفس عملة الحوالة لا يمكن أن تتجاوز قيمة المبلغ');
+      throw new BadRequestException('عمولة المرسل المخصومة بنفس عملة الحوالة لا يمكن أن تتجاوز المبلغ');
     }
     if (
-      receiverFeeCurrencyId === dto.currencyId &&
+      receiverFeeCurrencyId === receiverCurrencyId &&
       receiverFeeDirection === FeeDirection.FOR_SYSTEM &&
-      receiverFeeAmount.gt(amount)
+      receiverFeeAmount.gt(receiverAmount)
     ) {
-      throw new BadRequestException('عمولة المستلم المخصومة بنفس عملة الحوالة لا يمكن أن تتجاوز قيمة المبلغ');
+      throw new BadRequestException('عمولة المستلم المخصومة بنفس عملة الاستلام لا يمكن أن تتجاوز مبلغ الاستلام');
     }
 
     const baseEquivalentAmount = amount.div(rateInfo.rateToBase).toDecimalPlaces(4);
@@ -215,7 +270,6 @@ export class TransfersService {
       ? receiverFeeAmount.div(receiverFeeRateInfo.rateToBase).toDecimalPlaces(4)
       : new Prisma.Decimal(0);
 
-    // Populate legacy fee columns for backward compatibility with read-only clients
     const useReceiverForLegacy = senderFeeAmount.isZero() && receiverFeeAmount.gt(0);
     const legacyFeeAmount = useReceiverForLegacy ? receiverFeeAmount : senderFeeAmount;
     const legacyFeeCurrencyId = useReceiverForLegacy ? receiverFeeCurrencyId : senderFeeCurrencyId;
@@ -248,6 +302,9 @@ export class TransfersService {
           receiverNationalId,
           currencyId: dto.currencyId,
           amount,
+          receiverCurrencyId,
+          receiverAmount,
+          payoutExchangeRate,
           feeAmount: legacyFeeAmount,
           feeCurrencyId: legacyFeeCurrencyId,
           feeDirection: legacyFeeDirection,
@@ -280,6 +337,7 @@ export class TransfersService {
           senderPersonParty: { select: { id: true, code: true, name: true, type: true } },
           receiverPersonParty: { select: { id: true, code: true, name: true, type: true } },
           currency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
+          receiverCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
           feeCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
           senderFeeCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
           receiverFeeCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
@@ -308,18 +366,17 @@ export class TransfersService {
             receiverPartyId: transfer.receiverPartyId,
             senderSettlementMode: transfer.senderSettlementMode,
             receiverSettlementMode: transfer.receiverSettlementMode,
-            senderFullName: transfer.senderFullName,
-            receiverFullName: transfer.receiverFullName,
             currencyId: transfer.currencyId,
             amount: transfer.amount.toString(),
+            receiverCurrencyId: transfer.receiverCurrencyId,
+            receiverAmount: transfer.receiverAmount.toString(),
+            payoutExchangeRate: transfer.payoutExchangeRate.toString(),
             senderFeeAmount: transfer.senderFeeAmount.toString(),
             senderFeeCurrencyId: transfer.senderFeeCurrencyId,
             senderFeeDirection: transfer.senderFeeDirection,
             receiverFeeAmount: transfer.receiverFeeAmount.toString(),
             receiverFeeCurrencyId: transfer.receiverFeeCurrencyId,
             receiverFeeDirection: transfer.receiverFeeDirection,
-            appliedRateToBase: transfer.appliedRateToBase.toString(),
-            baseEquivalentAmount: transfer.baseEquivalentAmount.toString(),
           },
           ipAddress,
         },
@@ -365,6 +422,16 @@ export class TransfersService {
               },
             ]
           : []),
+        ...(query.currencyId
+          ? [
+              {
+                OR: [
+                  { currencyId: query.currencyId },
+                  { receiverCurrencyId: query.currencyId },
+                ],
+              },
+            ]
+          : []),
         ...(search
           ? [
               {
@@ -383,7 +450,6 @@ export class TransfersService {
       ],
       ...(query.senderPartyId ? { senderPartyId: query.senderPartyId } : {}),
       ...(query.receiverPartyId ? { receiverPartyId: query.receiverPartyId } : {}),
-      ...(query.currencyId ? { currencyId: query.currencyId } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.from || query.to
         ? {
@@ -407,6 +473,7 @@ export class TransfersService {
           senderPersonParty: { select: { id: true, code: true, name: true, type: true } },
           receiverPersonParty: { select: { id: true, code: true, name: true, type: true } },
           currency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
+          receiverCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
           feeCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
           senderFeeCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
           receiverFeeCurrency: { select: { id: true, code: true, symbol: true, decimalPlaces: true } },
@@ -441,6 +508,7 @@ export class TransfersService {
         senderPersonParty: { select: { id: true, code: true, name: true, type: true } },
         receiverPersonParty: { select: { id: true, code: true, name: true, type: true } },
         currency: { select: { id: true, code: true, name: true, symbol: true, decimalPlaces: true } },
+        receiverCurrency: { select: { id: true, code: true, name: true, symbol: true, decimalPlaces: true } },
         feeCurrency: { select: { id: true, code: true, name: true, symbol: true, decimalPlaces: true } },
         senderFeeCurrency: { select: { id: true, code: true, name: true, symbol: true, decimalPlaces: true } },
         receiverFeeCurrency: { select: { id: true, code: true, name: true, symbol: true, decimalPlaces: true } },
@@ -588,17 +656,19 @@ export class TransfersService {
         SELECT
           si.transfer_id,
           s.party_id,
+          s.currency_id,
           SUM(si.settled_amount) AS total_settled
         FROM settlement_items si
         JOIN settlements s ON s.id = si.settlement_id
         WHERE si.transfer_id IS NOT NULL
           AND s.status = 'POSTED'
-        GROUP BY si.transfer_id, s.party_id
+        GROUP BY si.transfer_id, s.party_id, s.currency_id
       )
       SELECT t.id
       FROM transfers t
       LEFT JOIN posted_sums ps_s
         ON ps_s.transfer_id = t.id
+        AND ps_s.currency_id = t.currency_id
         AND ps_s.party_id = (
           CASE
             WHEN t.sender_settlement_mode = 'ACCOUNT' AND t.sender_person_party_id IS NOT NULL
@@ -608,6 +678,7 @@ export class TransfersService {
         )
       LEFT JOIN posted_sums ps_r
         ON ps_r.transfer_id = t.id
+        AND ps_r.currency_id = t.receiver_currency_id
         AND ps_r.party_id = (
           CASE
             WHEN t.receiver_settlement_mode = 'ACCOUNT' AND t.receiver_person_party_id IS NOT NULL
@@ -627,11 +698,11 @@ export class TransfersService {
         )
         AND COALESCE(ps_r.total_settled, 0) >= (
           CASE
-            WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
-              THEN t.amount + t.receiver_fee_amount
-            WHEN t.receiver_fee_currency_id = t.currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
-              THEN GREATEST(0, t.amount - t.receiver_fee_amount)
-            ELSE t.amount
+            WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'BY_SYSTEM'
+              THEN t.receiver_amount + t.receiver_fee_amount
+            WHEN t.receiver_fee_currency_id = t.receiver_currency_id AND t.receiver_fee_amount > 0 AND t.receiver_fee_direction = 'FOR_SYSTEM'
+              THEN GREATEST(0, t.receiver_amount - t.receiver_fee_amount)
+            ELSE t.receiver_amount
           END
         )
     `;
@@ -641,6 +712,8 @@ export class TransfersService {
   private computeTransferDues(t: {
     currencyId: string;
     amount: Prisma.Decimal;
+    receiverCurrencyId: string;
+    receiverAmount: Prisma.Decimal;
     senderFeeCurrencyId: string;
     senderFeeDirection: FeeDirection;
     senderFeeAmount: Prisma.Decimal;
@@ -657,11 +730,11 @@ export class TransfersService {
         : t.amount;
 
     const receiverDue =
-      t.receiverFeeCurrencyId === t.currencyId && t.receiverFeeAmount.gt(0)
+      t.receiverFeeCurrencyId === t.receiverCurrencyId && t.receiverFeeAmount.gt(0)
         ? t.receiverFeeDirection === FeeDirection.BY_SYSTEM
-          ? t.amount.plus(t.receiverFeeAmount)
-          : Prisma.Decimal.max(zero, t.amount.minus(t.receiverFeeAmount))
-        : t.amount;
+          ? t.receiverAmount.plus(t.receiverFeeAmount)
+          : Prisma.Decimal.max(zero, t.receiverAmount.minus(t.receiverFeeAmount))
+        : t.receiverAmount;
 
     return { senderDue, receiverDue };
   }
@@ -677,6 +750,8 @@ export class TransfersService {
       receiverSettlementMode?: SettlementMode;
       currencyId: string;
       amount: Prisma.Decimal;
+      receiverCurrencyId: string;
+      receiverAmount: Prisma.Decimal;
       senderFeeCurrencyId: string;
       senderFeeDirection: FeeDirection;
       senderFeeAmount: Prisma.Decimal;
@@ -694,13 +769,14 @@ export class TransfersService {
       SELECT
         si.transfer_id,
         s.party_id,
+        s.currency_id,
         s.status::text AS status,
         COALESCE(SUM(si.settled_amount), 0)::numeric(18,4)::text AS sum_amount
       FROM settlement_items si
       JOIN settlements s ON s.id = si.settlement_id
       WHERE si.transfer_id = ANY(${ids}::uuid[])
         AND s.status NOT IN ('REJECTED', 'VOIDED')
-      GROUP BY si.transfer_id, s.party_id, s.status
+      GROUP BY si.transfer_id, s.party_id, s.currency_id, s.status
     `;
 
     const grouped = new Map<string, TransferSettlementAggRow[]>();
@@ -727,10 +803,10 @@ export class TransfersService {
           t.receiverSettlementMode === SettlementMode.ACCOUNT && t.receiverPersonPartyId
             ? t.receiverPersonPartyId
             : t.receiverPartyId;
-        if (row.party_id === effSender) {
+        if (row.party_id === effSender && row.currency_id === t.currencyId) {
           if (row.status === 'POSTED') senderPosted = senderPosted.plus(amt);
           else senderPending = senderPending.plus(amt);
-        } else if (row.party_id === effReceiver) {
+        } else if (row.party_id === effReceiver && row.currency_id === t.receiverCurrencyId) {
           if (row.status === 'POSTED') receiverPosted = receiverPosted.plus(amt);
           else receiverPending = receiverPending.plus(amt);
         }

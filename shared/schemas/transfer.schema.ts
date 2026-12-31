@@ -26,8 +26,21 @@ export const createTransferSchema = z
     receiverFullName: z.string().trim().max(150).optional().or(z.literal('')),
     receiverPhone: z.string().trim().max(40).optional().or(z.literal('')),
     receiverNationalId: z.string().trim().max(50).optional().or(z.literal('')),
-    currencyId: z.string().uuid('اختر عملة الحوالة'),
+    currencyId: z.string().uuid('اختر العملة'),
     amount: z.coerce.number().positive('المبلغ يجب أن يكون أكبر من صفر'),
+    receiverCurrencyId: z.string().uuid('اختر عملة الاستلام').optional().or(z.literal('')),
+    payoutExchangeRate: z
+      .union([z.string(), z.number()])
+      .optional()
+      .transform((v) => {
+        if (v === undefined || v === null) return undefined;
+        const s = typeof v === 'string' ? v.trim() : String(v);
+        if (!s) return undefined;
+        return Number(s);
+      })
+      .refine((v) => v === undefined || (Number.isFinite(v) && v > 0), {
+        message: 'سعر الصرف يجب أن يكون أكبر من صفر',
+      }),
     senderFeeAmount: requiredNonNegativeAmount('عمولة المرسل'),
     senderFeeCurrencyId: z.string().uuid('اختر عملة عمولة المرسل').optional().or(z.literal('')),
     senderFeeDirection: z.enum(['FOR_SYSTEM', 'BY_SYSTEM']).default('FOR_SYSTEM'),
@@ -142,8 +155,10 @@ export const createTransferSchema = z
       });
     }
 
-    const receiverFeeSameCurr = !data.receiverFeeCurrencyId || data.receiverFeeCurrencyId === data.currencyId;
-    if (receiverFeeSameCurr && data.receiverFeeDirection === 'FOR_SYSTEM' && data.receiverFeeAmount > data.amount) {
+    const effReceiverCurr = data.receiverCurrencyId || data.currencyId;
+    const isSameCurrencyPayout = effReceiverCurr === data.currencyId;
+    const receiverFeeSameCurr = !data.receiverFeeCurrencyId || data.receiverFeeCurrencyId === effReceiverCurr;
+    if (isSameCurrencyPayout && receiverFeeSameCurr && data.receiverFeeDirection === 'FOR_SYSTEM' && data.receiverFeeAmount > data.amount) {
       ctx.addIssue({
         code: 'custom',
         path: ['receiverFeeAmount'],
